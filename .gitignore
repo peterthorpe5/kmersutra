@@ -49,8 +49,6 @@ venv/
 *.tar.gz
 benchmark_runs/
 stage_work/
-test_results/*
-!test_results/README.md
 
 # Keep deliberately versioned small examples and benchmark specifications.
 !examples/*.fna
@@ -60,3 +58,12 @@ test_results/*
 
 # Site-specific benchmark paths should remain local.
 benchmarks/**/config.cluster.json
+
+# Local checks and generated documentation
+/test_results
+/test_results_*.txt
+/PACKAGE_FILE_INVENTORY_*.txt
+/docs/html/
+/documentation_html/
+/coverage.json
+*.tmp
