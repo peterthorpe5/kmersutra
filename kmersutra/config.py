@@ -35,26 +35,16 @@ NON_TARGET_ROLES = VALID_ROLES - TARGET_ROLES - {"exclude"}
 class GenomeConfig:
     """Genome metadata used to build a k-mer panel.
 
-    Attributes
-    ----------
-    genome_fasta : pathlib.Path
-        Path to genome FASTA.
-    species_name : str
-        Species or taxon label.
-    strain_name : str
-        Optional strain label.
-    taxid : str
-        Optional NCBI taxonomy identifier.
-    role : str
-        Biological role in the panel. Roles are used to distinguish target
-        species from near-neighbours, outgroups, host/background records, and
-        other non-target genomes.
-    clade : str
-        Optional clade/group label.
-    assembly_accession : str
-        Optional assembly accession.
-    source : str
-        Optional source database label.
+    Attributes:
+        genome_fasta (pathlib.Path): Path to genome FASTA.
+        species_name (str): Species or taxon label.
+        strain_name (str): Optional strain label.
+        taxid (str): Optional NCBI taxonomy identifier.
+        role (str): Biological role in the panel. Roles are used to distinguish target species from
+            near-neighbours, outgroups, host/background records, and other non-target genomes.
+        clade (str): Optional clade/group label.
+        assembly_accession (str): Optional assembly accession.
+        source (str): Optional source database label.
     """
 
     genome_fasta: Path
@@ -70,9 +60,7 @@ class GenomeConfig:
     def genome_id(self) -> str:
         """Return a stable genome identifier.
 
-        Returns
-        -------
-        str
+        Returns:
             Assembly accession if available, otherwise FASTA stem.
         """
         return self.assembly_accession or self.genome_fasta.stem.replace(".fna", "")
@@ -81,28 +69,23 @@ class GenomeConfig:
     def is_target(self) -> bool:
         """Return whether this genome represents a target species.
 
-        Returns
-        -------
-        bool
+        Returns:
             True for target roles.
         """
         return self.role in TARGET_ROLES
 
 
-def load_genome_config(*, config_path: str | Path, require_target: bool = True) -> list[GenomeConfig]:
+def load_genome_config(
+    *, config_path: str | Path, require_target: bool = True
+) -> list[GenomeConfig]:
     """Load genome configuration records from a TSV file.
 
-    Parameters
-    ----------
-    config_path : str or pathlib.Path
-        Path to genome configuration TSV.
-    require_target : bool, optional
-        Require at least one record with a target role. Set to False for
-        query-agnostic all-candidate panel builds.
+    Args:
+        config_path: Path to genome configuration TSV.
+        require_target: Require at least one record with a target role. Set to False for
+            query-agnostic all-candidate panel builds.
 
-    Returns
-    -------
-    list[GenomeConfig]
+    Returns:
         Parsed genome records.
     """
     records = read_tsv(input_path=config_path)
@@ -113,8 +96,7 @@ def load_genome_config(*, config_path: str | Path, require_target: bool = True) 
     missing = required - set(records[0].keys())
     if missing:
         raise ValueError(
-            "Genome configuration is missing required columns: "
-            + ", ".join(sorted(missing))
+            "Genome configuration is missing required columns: " + ", ".join(sorted(missing))
         )
 
     configs: list[GenomeConfig] = []

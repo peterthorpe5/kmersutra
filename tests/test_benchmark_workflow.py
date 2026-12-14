@@ -45,7 +45,11 @@ PANEL_COLUMNS = [
 
 
 def locked_config() -> dict[str, object]:
-    """Return the minimal locked settings used by validation tests."""
+    """Return the minimal locked settings used by validation tests.
+
+    Returns:
+        The minimal locked settings used by validation tests.
+    """
     return {
         "benchmark_id": LOCKED_ATCC_BENCHMARK_ID,
         "allow_primary_threshold_tuning": False,
@@ -245,7 +249,14 @@ class TestBenchmarkStageState(unittest.TestCase):
     """Test completion-state validation independently of scientific stages."""
 
     def build_workflow(self, root: Path) -> BenchmarkWorkflow:
-        """Create a workflow with a temporary run root."""
+        """Create a workflow with a temporary run root.
+
+        Args:
+            root: Base directory for the test data.
+
+        Returns:
+            Controller configured for a temporary test directory.
+        """
         options = WorkflowOptions(
             output_root=root,
             run_name="run",
@@ -312,6 +323,14 @@ class TestBenchmarkStageState(unittest.TestCase):
             task_root = stage_dir / "sample_single_k_77"
 
             def fail_screen(**kwargs: object) -> None:
+                """Simulate a child failure after writing a diagnostic log.
+
+                Args:
+                    **kwargs: Additional named arguments forwarded to the wrapped operation.
+
+                Returns:
+                    None.
+                """
                 log_path = Path(str(kwargs["log_path"]))
                 log_path.write_text("child traceback\n", encoding="utf-8")
                 raise RuntimeError("synthetic child failure")
@@ -433,8 +452,7 @@ class TestBenchmarkWorkflowIntegration(unittest.TestCase):
             reads = root / "reads.fastq"
             reads.write_text(
                 "".join(
-                    f"@read{index}\nCCCAAAAAAACCC\n+\nFFFFFFFFFFFFF\n"
-                    for index in range(1, 9)
+                    f"@read{index}\nCCCAAAAAAACCC\n+\nFFFFFFFFFFFFF\n" for index in range(1, 9)
                 ),
                 encoding="utf-8",
             )
@@ -482,17 +500,15 @@ class TestBenchmarkWorkflowIntegration(unittest.TestCase):
                 logger=logging.getLogger("workflow_integration"),
             )
             workflow.run()
-            run_status = (
-                workflow.stage_dir("09_provenance") / "run_status.tsv"
-            ).read_text(encoding="utf-8")
+            run_status = (workflow.stage_dir("09_provenance") / "run_status.tsv").read_text(
+                encoding="utf-8"
+            )
             self.assertIn("09_provenance\tsuccess", run_status)
             for stage in STAGES:
                 self.assertTrue(workflow.stage_is_complete(stage), stage)
 
             calls = (
-                workflow.stage_dir("03_screen_full")
-                / "synthetic"
-                / "species_detection_calls.tsv"
+                workflow.stage_dir("03_screen_full") / "synthetic" / "species_detection_calls.tsv"
             )
             before = calls.stat().st_mtime_ns
             workflow.run()

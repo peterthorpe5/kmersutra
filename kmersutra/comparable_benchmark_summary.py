@@ -90,42 +90,24 @@ N_GENOMES_BY_FAMILY = {
 class SummaryPaths:
     """Output paths produced by the summary workflow.
 
-    Attributes
-    ----------
-    out_dir : Path
-        Main summary output directory.
-    sample_status : Path
-        Sample-level progress/status TSV.
-    calls_long : Path
-        Long-form detection calls TSV.
-    evidence_long : Path
-        Long-form evidence TSV.
-    sample_summary : Path
-        One-row-per-sample summary TSV.
-    progress_by_family : Path
-        Progress table by benchmark family TSV.
-    qc_by_family_spike : Path
-        QC table by family, panel, and spike level TSV.
-    performance_by_target : Path
-        Tracked-target performance table TSV.
-    real_world_by_sample : Path
-        Observation-level real-world interpretability table TSV.
-    real_world_summary : Path
-        Run-level real-world interpretability summary TSV.
-    off_target_summary : Path
-        Off-target taxon frequency summary TSV.
-    background_candidate_summary : Path
-        Plausible empirical-background candidate summary TSV.
-    neighbour_lineage_summary : Path
-        Expected-genus neighbouring-lineage evidence summary TSV.
-    runtime_summary : Path
-        Runtime summary TSV.
-    workbook : Path
-        Formatted Excel workbook.
-    html_report : Path
-        HTML summary report.
-    log_path : Path
-        Log file path.
+    Attributes:
+        out_dir (Path): Main summary output directory.
+        sample_status (Path): Sample-level progress/status TSV.
+        calls_long (Path): Long-form detection calls TSV.
+        evidence_long (Path): Long-form evidence TSV.
+        sample_summary (Path): One-row-per-sample summary TSV.
+        progress_by_family (Path): Progress table by benchmark family TSV.
+        qc_by_family_spike (Path): QC table by family, panel, and spike level TSV.
+        performance_by_target (Path): Tracked-target performance table TSV.
+        real_world_by_sample (Path): Observation-level real-world interpretability table TSV.
+        real_world_summary (Path): Run-level real-world interpretability summary TSV.
+        off_target_summary (Path): Off-target taxon frequency summary TSV.
+        background_candidate_summary (Path): Plausible empirical-background candidate summary TSV.
+        neighbour_lineage_summary (Path): Expected-genus neighbouring-lineage evidence summary TSV.
+        runtime_summary (Path): Runtime summary TSV.
+        workbook (Path): Formatted Excel workbook.
+        html_report (Path): HTML summary report.
+        log_path (Path): Log file path.
     """
 
     out_dir: Path
@@ -150,9 +132,7 @@ class SummaryPaths:
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -262,12 +242,12 @@ def parse_args() -> argparse.Namespace:
 def configure_logging(*, log_path: Path, verbose: bool) -> None:
     """Configure console and file logging.
 
-    Parameters
-    ----------
-    log_path : Path
-        Path to the log file.
-    verbose : bool
-        Whether to emit debug-level console logging.
+    Args:
+        log_path: Path to the log file.
+        verbose: Whether to emit debug-level console logging.
+
+    Returns:
+        None.
     """
     log_path.parent.mkdir(parents=True, exist_ok=True)
     level = logging.DEBUG if verbose else logging.INFO
@@ -295,16 +275,11 @@ def configure_logging(*, log_path: Path, verbose: bool) -> None:
 def build_summary_paths(*, out_dir: Path, summary_name: str) -> SummaryPaths:
     """Build standard output paths.
 
-    Parameters
-    ----------
-    out_dir : Path
-        Summary output directory.
-    summary_name : str
-        Output file prefix for workbook and HTML report.
+    Args:
+        out_dir: Summary output directory.
+        summary_name: Output file prefix for workbook and HTML report.
 
-    Returns
-    -------
-    SummaryPaths
+    Returns:
         Standard output path bundle.
     """
     return SummaryPaths(
@@ -331,14 +306,10 @@ def build_summary_paths(*, out_dir: Path, summary_name: str) -> SummaryPaths:
 def safe_read_tsv(*, path: Path) -> pd.DataFrame:
     """Read a TSV file safely.
 
-    Parameters
-    ----------
-    path : Path
-        TSV path to read.
+    Args:
+        path: TSV path to read.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Parsed table, or an empty table if the file is missing or unusable.
     """
     if not path.exists() or path.stat().st_size == 0:
@@ -355,12 +326,12 @@ def safe_read_tsv(*, path: Path) -> pd.DataFrame:
 def write_tsv(*, dataframe: pd.DataFrame, path: Path) -> None:
     """Write a table as tab-separated text, optionally gzip-compressed.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Table to write.
-    path : Path
-        Output path. Paths ending ``.gz`` are written as gzip-compressed TSV.
+    Args:
+        dataframe: Table to write.
+        path: Output path. Paths ending ``.gz`` are written as gzip-compressed TSV.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     dataframe.to_csv(path, sep="\t", index=False)
@@ -370,14 +341,10 @@ def write_tsv(*, dataframe: pd.DataFrame, path: Path) -> None:
 def normalise_taxon_name(*, value: object) -> str:
     """Normalise a taxon name for matching.
 
-    Parameters
-    ----------
-    value : object
-        Raw taxon value.
+    Args:
+        value: Raw taxon value.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised taxon name.
     """
     text = "" if value is None or pd.isna(value) else str(value)
@@ -389,14 +356,10 @@ def normalise_taxon_name(*, value: object) -> str:
 def split_label_string(*, value: object) -> list[str]:
     """Split a semicolon/comma-separated target label string.
 
-    Parameters
-    ----------
-    value : object
-        Raw label string.
+    Args:
+        value: Raw label string.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Cleaned labels.
     """
     if value is None or pd.isna(value):
@@ -405,18 +368,13 @@ def split_label_string(*, value: object) -> list[str]:
     return [normalise_taxon_name(value=part) for part in text.split(";") if part.strip()]
 
 
-
 def read_taxon_list(*, path: Path | None) -> list[str]:
     """Read one taxon label per line from a text file.
 
-    Parameters
-    ----------
-    path : pathlib.Path or None
-        Optional text file. Blank lines and comment lines are ignored.
+    Args:
+        path: Optional text file. Blank lines and comment lines are ignored.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Normalised taxon labels.
     """
     if path is None:
@@ -442,16 +400,11 @@ def build_background_candidate_taxa(
 ) -> set[str]:
     """Build the set of empirical-background candidate taxon labels.
 
-    Parameters
-    ----------
-    direct_taxa : sequence of str
-        Taxa supplied directly on the command line.
-    taxa_file : pathlib.Path or None
-        Optional one-label-per-line text file.
+    Args:
+        direct_taxa: Taxa supplied directly on the command line.
+        taxa_file: Optional one-label-per-line text file.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Normalised lower-case taxon labels.
     """
     labels = {
@@ -466,31 +419,24 @@ def build_background_candidate_taxa(
 def truthy_value(*, value: object) -> bool:
     """Return True for common truthy values from TSV columns.
 
-    Parameters
-    ----------
-    value : object
-        Raw value.
+    Args:
+        value: Raw value.
 
-    Returns
-    -------
-    bool
+    Returns:
         Parsed truth value.
     """
     if value is None or pd.isna(value):
         return False
     return str(value).strip().lower() in {"1", "true", "yes", "y"}
 
+
 def safe_identifier(*, value: str) -> str:
     """Create a safe identifier from a free-text label.
 
-    Parameters
-    ----------
-    value : str
-        Raw label.
+    Args:
+        value: Raw label.
 
-    Returns
-    -------
-    str
+    Returns:
         Safe identifier.
     """
     value = value.strip().replace(" ", "_")
@@ -502,25 +448,17 @@ def safe_identifier(*, value: str) -> str:
 def resolve_manifest_path(*, out_root: Path, manifest_path: Path | None = None) -> Path:
     """Resolve a comparable benchmark manifest path robustly.
 
-    Parameters
-    ----------
-    out_root : Path
-        KmerSutra comparable benchmark output root.
-    manifest_path : Path | None
-        Explicit manifest path supplied by the user. If provided, this path is
-        validated and returned.
+    Args:
+        out_root: KmerSutra comparable benchmark output root.
+        manifest_path: Explicit manifest path supplied by the user. If provided, this path is
+            validated and returned.
 
-    Returns
-    -------
-    Path
+    Returns:
         Resolved non-empty manifest TSV path.
 
-    Raises
-    ------
-    FileNotFoundError
-        If no suitable manifest file can be found.
-    ValueError
-        If multiple ambiguous manifest files are found.
+    Raises:
+        FileNotFoundError: If no suitable manifest file can be found.
+        ValueError: If multiple ambiguous manifest files are found.
     """
     if manifest_path is not None:
         if not manifest_path.exists() or manifest_path.stat().st_size == 0:
@@ -557,16 +495,12 @@ def resolve_manifest_path(*, out_root: Path, manifest_path: Path | None = None) 
 def normalise_manifest_columns(*, manifest: pd.DataFrame) -> pd.DataFrame:
     """Normalise manifest column names across KmerSutra run versions.
 
-    Parameters
-    ----------
-    manifest : pd.DataFrame
-        Comparable benchmark manifest table loaded from TSV.
+    Args:
+        manifest: Comparable benchmark manifest table loaded from TSV.
 
-    Returns
-    -------
-    pd.DataFrame
-        Manifest with version-specific aliases normalised to the canonical
-        column names used by the summary workflow.
+    Returns:
+        Manifest with version-specific aliases normalised to the canonical column names used by the
+            summary workflow.
     """
     manifest = manifest.copy()
     column_aliases = {
@@ -588,9 +522,7 @@ def normalise_manifest_columns(*, manifest: pd.DataFrame) -> pd.DataFrame:
 
     if "source_relative_dir" not in manifest.columns:
         if "input_fastq" in manifest.columns:
-            manifest["source_relative_dir"] = manifest["input_fastq"].map(
-                infer_source_relative_dir
-            )
+            manifest["source_relative_dir"] = manifest["input_fastq"].map(infer_source_relative_dir)
         else:
             manifest["source_relative_dir"] = ""
 
@@ -600,14 +532,10 @@ def normalise_manifest_columns(*, manifest: pd.DataFrame) -> pd.DataFrame:
 def infer_source_relative_dir(input_fastq: str) -> str:
     """Infer a source-relative sample directory from an input FASTQ path.
 
-    Parameters
-    ----------
-    input_fastq : str
-        Input FASTQ path from the comparable benchmark manifest.
+    Args:
+        input_fastq: Input FASTQ path from the comparable benchmark manifest.
 
-    Returns
-    -------
-    str
+    Returns:
         Parent directory name for the FASTQ, or an empty string if unavailable.
     """
     if not input_fastq:
@@ -618,22 +546,15 @@ def infer_source_relative_dir(input_fastq: str) -> str:
 def load_manifest(*, path: Path) -> pd.DataFrame:
     """Load and validate the comparable-run manifest.
 
-    Parameters
-    ----------
-    path : Path
-        Manifest TSV path.
+    Args:
+        path: Manifest TSV path.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Manifest table with required columns.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the manifest is missing.
-    ValueError
-        If required columns are absent.
+    Raises:
+        FileNotFoundError: If the manifest is missing.
+        ValueError: If required columns are absent.
     """
     if not path.exists() or path.stat().st_size == 0:
         raise FileNotFoundError(f"Manifest missing or empty: {path}")
@@ -642,8 +563,7 @@ def load_manifest(*, path: Path) -> pd.DataFrame:
     missing = [column for column in REQUIRED_MANIFEST_COLUMNS if column not in manifest]
     if missing:
         raise ValueError(
-            "Manifest is missing required columns after alias normalisation: "
-            + ", ".join(missing)
+            "Manifest is missing required columns after alias normalisation: " + ", ".join(missing)
         )
     LOGGER.info("Loaded manifest: %s (%s rows)", path, len(manifest))
     return manifest
@@ -652,14 +572,10 @@ def load_manifest(*, path: Path) -> pd.DataFrame:
 def read_panel_targets(*, path: Path | None) -> list[str]:
     """Read expected target labels from a pathogen panel TSV.
 
-    Parameters
-    ----------
-    path : Path | None
-        Path to panel TSV.
+    Args:
+        path: Path to panel TSV.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Target labels found in the panel.
     """
     if path is None or not path.exists() or path.stat().st_size == 0:
@@ -706,18 +622,12 @@ def build_expected_target_map(
 ) -> dict[str, list[str]]:
     """Build expected target labels by panel.
 
-    Parameters
-    ----------
-    panel1_targets : Sequence[str]
-        Expected target labels for panel1/single-genome samples.
-    panel2_tsv : Path | None
-        Optional panel 2 TSV.
-    panel3_tsv : Path | None
-        Optional panel 3 TSV.
+    Args:
+        panel1_targets: Expected target labels for panel1/single-genome samples.
+        panel2_tsv: Optional panel 2 TSV.
+        panel3_tsv: Optional panel 3 TSV.
 
-    Returns
-    -------
-    dict[str, list[str]]
+    Returns:
         Expected target labels keyed by panel name.
     """
     panel1 = [normalise_taxon_name(value=value) for value in panel1_targets]
@@ -744,18 +654,13 @@ def expected_targets_for_row(
 ) -> list[str]:
     """Return expected targets for one manifest row.
 
-    Parameters
-    ----------
-    row : Mapping[str, object]
-        Manifest row.
-    expected_targets_by_panel : Mapping[str, Sequence[str]]
-        Expected target map keyed by panel.
+    Args:
+        row: Manifest row.
+        expected_targets_by_panel: Expected target map keyed by panel.
 
-    Returns
-    -------
-    list[str]
-        Expected target labels. Shuffled samples return contextual targets but
-        are still treated as negative controls by downstream metrics.
+    Returns:
+        Expected target labels. Shuffled samples return contextual targets but are still treated as
+            negative controls by downstream metrics.
     """
     panel = str(row.get("panel", "")).strip()
     family = str(row.get("benchmark_family", "")).strip()
@@ -782,18 +687,13 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
     ``mix_rep1_n100``. The suffix match is deliberately exact to avoid matching
     ``n1`` to ``n10`` or ``n100``.
 
-    Parameters
-    ----------
-    out_root : Path
-        Comparable run output root.
-    row : Mapping[str, object]
-        Manifest row.
+    Args:
+        out_root: Comparable run output root.
+        row: Manifest row.
 
-    Returns
-    -------
-    Path
-        Resolved sample output directory, or the preferred nested path if no
-        existing output directory can be found.
+    Returns:
+        Resolved sample output directory, or the preferred nested path if no existing output
+            directory can be found.
     """
     family = str(row.get("benchmark_family", "unclassified")).strip()
     sample_id = str(row.get("sample_id", "unknown_sample")).strip()
@@ -843,13 +743,9 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
 
     for suffix in suffixes:
         matches = sorted(
-            path for path in family_dir.iterdir()
-            if path.is_dir() and path.name.endswith(suffix)
+            path for path in family_dir.iterdir() if path.is_dir() and path.name.endswith(suffix)
         )
-        call_matches = [
-            path for path in matches
-            if (path / "species_detection_calls.tsv").exists()
-        ]
+        call_matches = [path for path in matches if (path / "species_detection_calls.tsv").exists()]
         if len(call_matches) == 1:
             return call_matches[0]
         if len(call_matches) > 1:
@@ -863,13 +759,11 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
     if sample_id.startswith("kmersutra_v014_"):
         versionless_suffix = sample_id.replace("kmersutra_v014_", "", 1)
         matches = sorted(
-            path for path in family_dir.iterdir()
+            path
+            for path in family_dir.iterdir()
             if path.is_dir() and path.name.endswith(versionless_suffix)
         )
-        call_matches = [
-            path for path in matches
-            if (path / "species_detection_calls.tsv").exists()
-        ]
+        call_matches = [path for path in matches if (path / "species_detection_calls.tsv").exists()]
         if len(call_matches) == 1:
             return call_matches[0]
         if len(call_matches) > 1:
@@ -884,16 +778,11 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
 def coerce_numeric(*, dataframe: pd.DataFrame, columns: Iterable[str]) -> pd.DataFrame:
     """Convert selected columns to numeric when present.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Input table.
-    columns : Iterable[str]
-        Columns to convert.
+    Args:
+        dataframe: Input table.
+        columns: Columns to convert.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Table with numeric conversions applied.
     """
     output = dataframe.copy()
@@ -906,16 +795,11 @@ def coerce_numeric(*, dataframe: pd.DataFrame, columns: Iterable[str]) -> pd.Dat
 def positive_call_mask(*, dataframe: pd.DataFrame, positive_calls: set[str]) -> pd.Series:
     """Return a positive-call mask for a KmerSutra calls table.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        KmerSutra calls table.
-    positive_calls : set[str]
-        Call labels treated as positive.
+    Args:
+        dataframe: KmerSutra calls table.
+        positive_calls: Call labels treated as positive.
 
-    Returns
-    -------
-    pd.Series
+    Returns:
         Boolean mask indexed like the input table.
     """
     if dataframe.empty or "call" not in dataframe.columns:
@@ -926,14 +810,10 @@ def positive_call_mask(*, dataframe: pd.DataFrame, positive_calls: set[str]) -> 
 def get_report_label(*, row: Mapping[str, object]) -> str:
     """Return the best available taxon/report label from a call row.
 
-    Parameters
-    ----------
-    row : Mapping[str, object]
-        KmerSutra call row.
+    Args:
+        row: KmerSutra call row.
 
-    Returns
-    -------
-    str
+    Returns:
         Report label.
     """
     for column in ("species_name", "evidence_name", "taxon_name", "target_label"):
@@ -947,14 +827,10 @@ def get_report_label(*, row: Mapping[str, object]) -> str:
 def is_species_level_row(*, row: Mapping[str, object]) -> bool:
     """Return whether a KmerSutra call row is species-level.
 
-    Parameters
-    ----------
-    row : Mapping[str, object]
-        KmerSutra call row.
+    Args:
+        row: KmerSutra call row.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if the row appears to describe species-level evidence.
     """
     evidence_rank = str(row.get("evidence_rank", "")).strip().lower()
@@ -977,25 +853,18 @@ def add_call_metadata(
 ) -> pd.DataFrame:
     """Add manifest and classification metadata to KmerSutra call rows.
 
-    Parameters
-    ----------
-    calls_df : pd.DataFrame
-        Raw KmerSutra detection calls table.
-    row : Mapping[str, object]
-        Manifest row.
-    out_root : Path
-        Comparable run output root.
-    expected_targets : Sequence[str]
-        Expected target labels for the sample context.
-    positive_calls : set[str]
-        Positive KmerSutra call labels.
-    demote_expected_genus_neighbours : bool, optional
-        Whether to treat non-expected same-genus species in positive spike-in
-        samples as expected-lineage neighbour evidence.
+    Args:
+        calls_df: Raw KmerSutra detection calls table.
+        row: Manifest row.
+        out_root: Comparable run output root.
+        expected_targets: Expected target labels for the sample context.
+        positive_calls: Positive KmerSutra call labels.
+        background_candidate_calls: Call labels that should be counted as background evidence.
+        background_candidate_taxa: Taxon labels supplied directly.
+        demote_expected_genus_neighbours: Whether to treat non-expected same-genus species in
+            positive spike-in samples as expected-lineage neighbour evidence.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Annotated long-form calls table.
     """
     if calls_df.empty:
@@ -1030,10 +899,15 @@ def add_call_metadata(
     )
     background_calls = background_candidate_calls or set()
     background_taxa = background_candidate_taxa or set()
-    output["is_background_candidate_call"] = output.get(
-        "call",
-        pd.Series("", index=output.index),
-    ).fillna("").astype(str).isin(background_calls)
+    output["is_background_candidate_call"] = (
+        output.get(
+            "call",
+            pd.Series("", index=output.index),
+        )
+        .fillna("")
+        .astype(str)
+        .isin(background_calls)
+    )
     if "is_background_candidate" in output.columns:
         output["is_background_candidate_column"] = output["is_background_candidate"].map(
             lambda value: truthy_value(value=value)
@@ -1048,12 +922,8 @@ def add_call_metadata(
         | output["is_background_candidate_column"]
         | output["is_background_candidate_taxon"]
     )
-    output["is_expected_target"] = output["normalised_report_label"].isin(
-        expected_normalised
-    )
-    output["is_positive_expected"] = (
-        output["is_positive_call"] & output["is_expected_target"]
-    )
+    output["is_expected_target"] = output["normalised_report_label"].isin(expected_normalised)
+    output["is_positive_expected"] = output["is_positive_call"] & output["is_expected_target"]
     output["is_positive_background_candidate"] = (
         output["is_species_level"] & output["is_background_candidate_signal"]
     )
@@ -1063,9 +933,7 @@ def add_call_metadata(
             expected_targets=expected_targets,
             is_expected_target=bool(record.get("is_expected_target", False)),
             is_negative_sample=sample_is_negative,
-            is_background_candidate=bool(
-                record.get("is_background_candidate_signal", False)
-            ),
+            is_background_candidate=bool(record.get("is_background_candidate_signal", False)),
             demote_expected_genus_neighbours=demote_expected_genus_neighbours,
         ),
         axis=1,
@@ -1083,21 +951,16 @@ def add_call_metadata(
         & ~output["is_background_candidate_signal"]
         & ~output["is_expected_genus_neighbour"]
     )
-    output["is_positive_plasmodium_off_target"] = (
-        output["is_positive_off_target"]
-        & output["normalised_report_label"].str.contains("plasmodium", na=False)
-    )
+    output["is_positive_plasmodium_off_target"] = output["is_positive_off_target"] & output[
+        "normalised_report_label"
+    ].str.contains("plasmodium", na=False)
     output["benchmark_report_layer"] = output.apply(
         lambda record: reporting_layer_for_call(
             is_positive_call=bool(record.get("is_positive_call", False)),
             is_species_level=bool(record.get("is_species_level", False)),
             is_expected_target=bool(record.get("is_expected_target", False)),
-            is_background_candidate=bool(
-                record.get("is_background_candidate_signal", False)
-            ),
-            is_expected_genus_neighbour_call=bool(
-                record.get("is_expected_genus_neighbour", False)
-            ),
+            is_background_candidate=bool(record.get("is_background_candidate_signal", False)),
+            is_expected_genus_neighbour_call=bool(record.get("is_expected_genus_neighbour", False)),
         ),
         axis=1,
     )
@@ -1118,18 +981,12 @@ def metadata_from_manifest_row(
 ) -> dict[str, object]:
     """Build common sample metadata from a manifest row.
 
-    Parameters
-    ----------
-    row : Mapping[str, object]
-        Manifest row.
-    out_root : Path
-        Comparable run output root.
-    expected_targets : Sequence[str]
-        Expected target labels.
+    Args:
+        row: Manifest row.
+        out_root: Comparable run output root.
+        expected_targets: Expected target labels.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Common sample metadata.
     """
     family = str(row.get("benchmark_family", ""))
@@ -1161,19 +1018,13 @@ def metadata_from_manifest_row(
 def resolve_sample_file(*, sample_dir: Path, candidate_names: Sequence[str]) -> Path:
     """Resolve a sample-level output file from version-specific names.
 
-    Parameters
-    ----------
-    sample_dir : Path
-        Directory containing one KmerSutra sample output.
-    candidate_names : Sequence[str]
-        Candidate file names in preference order.
+    Args:
+        sample_dir: Directory containing one KmerSutra sample output.
+        candidate_names: Candidate file names in preference order.
 
-    Returns
-    -------
-    Path
-        First existing non-empty candidate, or the first candidate path if no
-        candidate exists. Returning the first path preserves status reporting
-        for missing outputs.
+    Returns:
+        First existing non-empty candidate, or the first candidate path if no candidate exists.
+            Returning the first path preserves status reporting for missing outputs.
     """
     candidates = [sample_dir / candidate_name for candidate_name in candidate_names]
     for candidate in candidates:
@@ -1194,20 +1045,17 @@ def read_sample_outputs(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Read all sample-level KmerSutra outputs.
 
-    Parameters
-    ----------
-    out_root : Path
-        Comparable benchmark output root.
-    manifest : pd.DataFrame
-        Comparable-run manifest.
-    expected_targets_by_panel : Mapping[str, Sequence[str]]
-        Expected target labels by panel.
-    positive_calls : set[str]
-        KmerSutra call labels treated as positive.
+    Args:
+        out_root: Comparable benchmark output root.
+        manifest: Comparable-run manifest.
+        expected_targets_by_panel: Expected target labels by panel.
+        positive_calls: KmerSutra call labels treated as positive.
+        background_candidate_calls: Call labels that should be counted as background evidence.
+        background_candidate_taxa: Taxon labels supplied directly.
+        demote_expected_genus_neighbours: Whether benchmark-aware expected-genus demotion is
+            enabled.
 
-    Returns
-    -------
-    tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]
+    Returns:
         Sample status, annotated calls, annotated evidence, and timing tables.
     """
     status_rows: list[dict[str, object]] = []
@@ -1305,9 +1153,7 @@ def read_sample_outputs(
             for key, value in metadata.items():
                 timing_out[key] = value
             metadata_columns = list(metadata.keys())
-            remaining_columns = [
-                column for column in timing_out.columns if column not in metadata
-            ]
+            remaining_columns = [column for column in timing_out.columns if column not in metadata]
             timing_frames.append(timing_out[metadata_columns + remaining_columns])
 
     status_df = pd.DataFrame(status_rows)
@@ -1329,16 +1175,11 @@ def build_sample_summary(
 ) -> pd.DataFrame:
     """Build one-row-per-sample KmerSutra summary.
 
-    Parameters
-    ----------
-    status_df : pd.DataFrame
-        Sample status table.
-    calls_long : pd.DataFrame
-        Annotated detection calls.
+    Args:
+        status_df: Sample status table.
+        calls_long: Annotated detection calls.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Sample-level summary table.
     """
     base_columns = [
@@ -1385,7 +1226,7 @@ def build_sample_summary(
             "off_target_labels",
             "plasmodium_off_target_labels",
             "background_candidate_labels",
-        "neighbour_lineage_labels",
+            "neighbour_lineage_labels",
             "neighbour_lineage_labels",
         ]:
             summary[column] = 0 if column.startswith("n_") else ""
@@ -1396,9 +1237,7 @@ def build_sample_summary(
     for sample_id, group in grouped:
         positives = group.loc[group["is_positive_call"].astype(bool)].copy()
         positive_species = positives.loc[positives["is_species_level"].astype(bool)].copy()
-        expected_detected = positives.loc[
-            positives["is_positive_expected"].astype(bool)
-        ].copy()
+        expected_detected = positives.loc[positives["is_positive_expected"].astype(bool)].copy()
         off_target = positive_species.loc[
             positive_species["is_positive_off_target"].astype(bool)
         ].copy()
@@ -1445,21 +1284,15 @@ def build_sample_summary(
                 "n_positive_species": int(positive_species["report_label"].nunique()),
                 "n_expected_species_detected": int(len(expected_detected_labels)),
                 "n_off_target_species": int(off_target["report_label"].nunique()),
-                "n_plasmodium_off_target_species": int(
-                    plasmodium_off["report_label"].nunique()
-                ),
+                "n_plasmodium_off_target_species": int(plasmodium_off["report_label"].nunique()),
                 "n_background_candidate_species": int(
                     background_candidates["report_label"].nunique()
                 ),
-                "n_neighbour_lineage_species": int(
-                    neighbour_lineage["report_label"].nunique()
-                ),
+                "n_neighbour_lineage_species": int(neighbour_lineage["report_label"].nunique()),
                 "n_raw_off_target_species_including_background": raw_off_target_count,
                 "any_expected_detected": int(len(expected_detected_labels) > 0),
                 "all_expected_detected": int(all_expected_detected),
-                "any_off_target_detected": int(
-                    off_target["report_label"].nunique() > 0
-                ),
+                "any_off_target_detected": int(off_target["report_label"].nunique() > 0),
                 "any_background_candidate_detected": int(
                     background_candidates["report_label"].nunique() > 0
                 ),
@@ -1529,16 +1362,11 @@ def build_sample_summary(
 def first_spike_meeting_rate(*, dataframe: pd.DataFrame, min_rate: float) -> float:
     """Return the first spike level meeting a detection-rate threshold.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Table containing ``spike_n`` and ``detected`` columns.
-    min_rate : float
-        Minimum detection rate.
+    Args:
+        dataframe: Table containing ``spike_n`` and ``detected`` columns.
+        min_rate: Minimum detection rate.
 
-    Returns
-    -------
-    float
+    Returns:
         First spike level meeting the rate, or NaN if none do.
     """
     if dataframe.empty:
@@ -1558,16 +1386,11 @@ def first_spike_meeting_rate(*, dataframe: pd.DataFrame, min_rate: float) -> flo
 def safe_divide(*, numerator: float, denominator: float) -> float:
     """Divide safely and return NaN for zero denominators.
 
-    Parameters
-    ----------
-    numerator : float
-        Numerator.
-    denominator : float
-        Denominator.
+    Args:
+        numerator: Numerator.
+        denominator: Denominator.
 
-    Returns
-    -------
-    float
+    Returns:
         Ratio, or NaN.
     """
     if denominator == 0 or pd.isna(denominator):
@@ -1581,14 +1404,10 @@ def compute_target_performance(
 ) -> pd.DataFrame:
     """Compute tracked-target performance metrics.
 
-    Parameters
-    ----------
-    sample_summary : pd.DataFrame
-        One-row-per-sample summary table.
+    Args:
+        sample_summary: One-row-per-sample summary table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Target-level performance summary.
     """
     if sample_summary.empty:
@@ -1609,12 +1428,18 @@ def compute_target_performance(
         for target in expected_targets:
             target_norm = normalise_taxon_name(value=target).lower()
             work = panel_df.copy()
-            work["detected"] = work["expected_detected_labels"].fillna("").map(
-                lambda value: target_norm
-                in {
-                    normalise_taxon_name(value=part).lower()
-                    for part in split_label_string(value=value)
-                }
+            work["detected"] = (
+                work["expected_detected_labels"]
+                .fillna("")
+                .map(
+                    lambda value: (
+                        target_norm
+                        in {
+                            normalise_taxon_name(value=part).lower()
+                            for part in split_label_string(value=value)
+                        }
+                    )
+                )
             )
             positives = work.loc[~work["is_negative"].astype(bool)].copy()
             negatives = work.loc[work["is_negative"].astype(bool)].copy()
@@ -1662,14 +1487,10 @@ def compute_target_performance(
 def build_real_world_by_sample(*, sample_summary: pd.DataFrame) -> pd.DataFrame:
     """Build observation-level real-world interpretability metrics.
 
-    Parameters
-    ----------
-    sample_summary : pd.DataFrame
-        One-row-per-sample summary table.
+    Args:
+        sample_summary: One-row-per-sample summary table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Observation-level interpretability table.
     """
     if sample_summary.empty:
@@ -1720,14 +1541,10 @@ def build_real_world_by_sample(*, sample_summary: pd.DataFrame) -> pd.DataFrame:
 def summarise_real_world(*, real_world_by_sample: pd.DataFrame) -> pd.DataFrame:
     """Summarise real-world interpretability metrics by family and panel.
 
-    Parameters
-    ----------
-    real_world_by_sample : pd.DataFrame
-        Observation-level interpretability table.
+    Args:
+        real_world_by_sample: Observation-level interpretability table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Family/panel-level real-world summary table.
     """
     if real_world_by_sample.empty:
@@ -1803,18 +1620,22 @@ def summarise_real_world(*, real_world_by_sample: pd.DataFrame) -> pd.DataFrame:
                     else math.nan
                 ),
                 "mean_background_candidate_species_positive_samples": (
-                    float(positives.get(
-                        "n_background_candidate_species",
-                        pd.Series(dtype=float),
-                    ).mean())
+                    float(
+                        positives.get(
+                            "n_background_candidate_species",
+                            pd.Series(dtype=float),
+                        ).mean()
+                    )
                     if not positives.empty
                     else math.nan
                 ),
                 "mean_neighbour_lineage_species_positive_samples": (
-                    float(positives.get(
-                        "n_neighbour_lineage_species",
-                        pd.Series(dtype=float),
-                    ).mean())
+                    float(
+                        positives.get(
+                            "n_neighbour_lineage_species",
+                            pd.Series(dtype=float),
+                        ).mean()
+                    )
                     if not positives.empty
                     else math.nan
                 ),
@@ -1831,14 +1652,10 @@ def summarise_real_world(*, real_world_by_sample: pd.DataFrame) -> pd.DataFrame:
 def summarise_progress(*, sample_summary: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Build progress and QC tables.
 
-    Parameters
-    ----------
-    sample_summary : pd.DataFrame
-        One-row-per-sample summary table.
+    Args:
+        sample_summary: One-row-per-sample summary table.
 
-    Returns
-    -------
-    tuple[pd.DataFrame, pd.DataFrame]
+    Returns:
         Progress-by-family table and QC-by-family-spike table.
     """
     if sample_summary.empty:
@@ -1879,14 +1696,10 @@ def summarise_progress(*, sample_summary: pd.DataFrame) -> tuple[pd.DataFrame, p
 def summarise_off_targets(*, calls_long: pd.DataFrame) -> pd.DataFrame:
     """Summarise positive off-target calls.
 
-    Parameters
-    ----------
-    calls_long : pd.DataFrame
-        Annotated calls table.
+    Args:
+        calls_long: Annotated calls table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Off-target summary table.
     """
     if calls_long.empty:
@@ -1916,18 +1729,13 @@ def summarise_off_targets(*, calls_long: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-
 def summarise_background_candidates(*, calls_long: pd.DataFrame) -> pd.DataFrame:
     """Summarise plausible empirical-background candidate calls.
 
-    Parameters
-    ----------
-    calls_long : pd.DataFrame
-        Annotated calls table.
+    Args:
+        calls_long: Annotated calls table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Background-candidate taxon summary table.
     """
     if calls_long.empty or "is_background_candidate_signal" not in calls_long.columns:
@@ -1958,17 +1766,14 @@ def summarise_background_candidates(*, calls_long: pd.DataFrame) -> pd.DataFrame
         .sort_values(by=["n_samples", "report_label"], ascending=[False, True])
     )
 
+
 def summarise_neighbour_lineages(*, calls_long: pd.DataFrame) -> pd.DataFrame:
     """Summarise expected-genus neighbouring-lineage evidence.
 
-    Parameters
-    ----------
-    calls_long : pd.DataFrame
-        Annotated calls table.
+    Args:
+        calls_long: Annotated calls table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Neighbour-lineage evidence summary table.
     """
     if calls_long.empty or "is_positive_neighbour_lineage" not in calls_long.columns:
@@ -2002,14 +1807,10 @@ def summarise_neighbour_lineages(*, calls_long: pd.DataFrame) -> pd.DataFrame:
 def summarise_runtime(*, status_df: pd.DataFrame) -> pd.DataFrame:
     """Summarise runtime by benchmark family.
 
-    Parameters
-    ----------
-    status_df : pd.DataFrame
-        Sample status table.
+    Args:
+        status_df: Sample status table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Runtime summary table.
     """
     if status_df.empty or "runtime_seconds" not in status_df.columns:
@@ -2032,12 +1833,12 @@ def summarise_runtime(*, status_df: pd.DataFrame) -> pd.DataFrame:
 def write_excel_workbook(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
     """Write a formatted Excel workbook.
 
-    Parameters
-    ----------
-    tables : Mapping[str, pd.DataFrame]
-        Sheet names and tables.
-    path : Path
-        Output workbook path.
+    Args:
+        tables: Sheet names and tables.
+        path: Output workbook path.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
@@ -2077,16 +1878,11 @@ def write_excel_workbook(*, tables: Mapping[str, pd.DataFrame], path: Path) -> N
 def html_table(*, dataframe: pd.DataFrame, max_rows: int = 200) -> str:
     """Render a DataFrame as an HTML table.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Table to render.
-    max_rows : int
-        Maximum rows to include.
+    Args:
+        dataframe: Table to render.
+        max_rows: Maximum rows to include.
 
-    Returns
-    -------
-    str
+    Returns:
         HTML table or placeholder paragraph.
     """
     if max_rows < 1:
@@ -2105,31 +1901,43 @@ def write_html_report(
 ) -> None:
     """Write an HTML summary report.
 
-    Parameters
-    ----------
-    tables : Mapping[str, pd.DataFrame]
-        Tables to include.
-    path : Path
-        Output HTML path.
-    out_root : Path
-        Benchmark output root.
-    title : str
-        Report title.
+    Args:
+        tables: Tables to include.
+        path: Output HTML path.
+        out_root: Benchmark output root.
+        title: Report title.
+
+    Returns:
+        None.
     """
-    priority = ("progress_by_family", "qc_by_family_spike", "real_world_summary",
-                "tracked_target_performance", "off_target_summary", "background_candidate_summary",
-                "neighbour_lineage_summary", "runtime_summary", "sample_status")
+    priority = (
+        "progress_by_family",
+        "qc_by_family_spike",
+        "real_world_summary",
+        "tracked_target_performance",
+        "off_target_summary",
+        "background_candidate_summary",
+        "neighbour_lineage_summary",
+        "runtime_summary",
+        "sample_status",
+    )
     sample = tables.get("sample_status", tables.get("sample_summary", pd.DataFrame()))
     completed = int((sample["screen_status"] == "ok").sum()) if "screen_status" in sample else None
     status = f"{completed} / {len(sample)}" if completed is not None else "Unknown"
     sections = [
-        (name.replace("_", " ").title(),
-         html_table(dataframe=tables[name], max_rows=200 if name in priority else 100))
-        for name in dict.fromkeys([*priority, *tables]) if name in tables
+        (
+            name.replace("_", " ").title(),
+            html_table(dataframe=tables[name], max_rows=200 if name in priority else 100),
+        )
+        for name in dict.fromkeys([*priority, *tables])
+        if name in tables
     ]
-    page = report_page(title=title, metrics={"Completed samples":status, "Output root":out_root},
+    page = report_page(
+        title=title,
+        metrics={"Completed samples": status, "Output root": out_root},
         guide="Check the completion count before interpreting recovery. Missing or failed samples have no usable result. Compare the expected targets with the full list of species reported per sample.",
-        sections=sections)
+        sections=sections,
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
     LOGGER.info("Wrote HTML report to %s", path)
@@ -2138,19 +1946,16 @@ def write_html_report(
 def validate_completion(*, status_df: pd.DataFrame, strict: bool, allow_partial: bool) -> None:
     """Validate whether missing/non-zero sample outputs should fail the run.
 
-    Parameters
-    ----------
-    status_df : pd.DataFrame
-        Sample status table.
-    strict : bool
-        Whether to fail on any incomplete sample.
-    allow_partial : bool
-        Whether partial summaries are explicitly allowed.
+    Args:
+        status_df: Sample status table.
+        strict: Whether to fail on any incomplete sample.
+        allow_partial: Whether partial summaries are explicitly allowed.
 
-    Raises
-    ------
-    RuntimeError
-        If strict validation fails.
+    Returns:
+        None.
+
+    Raises:
+        RuntimeError: If strict validation fails.
     """
     if status_df.empty or "screen_status" not in status_df.columns:
         return
@@ -2184,32 +1989,23 @@ def run_summary(
 ) -> SummaryPaths:
     """Run the full summary workflow.
 
-    Parameters
-    ----------
-    out_root : Path
-        Comparable benchmark output root.
-    manifest_path : Path
-        Manifest TSV path.
-    out_dir : Path
-        Summary output directory.
-    panel1_targets : Sequence[str]
-        Expected target labels for panel1.
-    panel2_tsv : Path | None
-        Optional panel2 TSV.
-    panel3_tsv : Path | None
-        Optional panel3 TSV.
-    positive_calls : set[str]
-        Positive KmerSutra call labels.
-    summary_name : str
-        Output prefix.
-    allow_partial : bool
-        Allow missing sample outputs.
-    strict : bool
-        Fail if outputs are incomplete.
+    Args:
+        out_root: Comparable benchmark output root.
+        manifest_path: Manifest TSV path.
+        out_dir: Summary output directory.
+        panel1_targets: Expected target labels for panel1.
+        panel2_tsv: Optional panel2 TSV.
+        panel3_tsv: Optional panel3 TSV.
+        positive_calls: Positive KmerSutra call labels.
+        summary_name: Output prefix.
+        allow_partial: Allow missing sample outputs.
+        strict: Fail if outputs are incomplete.
+        background_candidate_calls: Call labels that should be counted as background evidence.
+        background_candidate_taxa: Taxon labels supplied directly.
+        demote_expected_genus_neighbours: Whether benchmark-aware expected-genus demotion is
+            enabled.
 
-    Returns
-    -------
-    SummaryPaths
+    Returns:
         Output paths written by the workflow.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2320,13 +2116,15 @@ def run_summary(
 
 
 def main() -> None:
-    """Run the command-line entry point."""
+    """Run the command-line entry point.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_root = Path(args.out_root).expanduser().resolve()
     user_manifest_path = (
-        Path(args.manifest).expanduser().resolve()
-        if args.manifest is not None
-        else None
+        Path(args.manifest).expanduser().resolve() if args.manifest is not None else None
     )
     manifest_path = resolve_manifest_path(
         out_root=out_root,

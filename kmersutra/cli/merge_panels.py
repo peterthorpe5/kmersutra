@@ -12,9 +12,7 @@ from kmersutra.taxonomy import CORE_RANK_ORDER, TaxonomyDatabase
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(
@@ -22,7 +20,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--panels", nargs="+", required=True, help="Input panel TSV/TSV.GZ files.")
     parser.add_argument("--out_dir", required=True, help="Output directory for the master panel.")
-    parser.add_argument("--taxonomy_dir", default=None, help="Optional NCBI taxonomy dump directory.")
+    parser.add_argument(
+        "--taxonomy_dir", default=None, help="Optional NCBI taxonomy dump directory."
+    )
     parser.add_argument(
         "--download_taxonomy_if_missing",
         action="store_true",
@@ -39,7 +39,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run the panel merge command."""
+    """Run the panel merge command.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     logger = configure_logging(verbose=args.verbose)
     taxonomy_db = None

@@ -12,9 +12,7 @@ from kmersutra.logging_utils import configure_logging
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -81,7 +79,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run call-calibrator training and evaluation."""
+    """Run call-calibrator training and evaluation.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     training_table = args.training_table or args.training_tsv
     summary_table = args.out_summary_table or args.out_summary_tsv

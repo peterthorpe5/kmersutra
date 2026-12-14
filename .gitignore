@@ -67,3 +67,7 @@ benchmarks/**/config.cluster.json
 /documentation_html/
 /coverage.json
 *.tmp
+
+# Local examples and standalone quality results
+/demo/
+/htmlcov/

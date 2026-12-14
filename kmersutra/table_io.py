@@ -21,20 +21,14 @@ SUPPORTED_TABLE_FORMATS = {"tsv", "tsv.gz", "parquet"}
 def infer_table_format(*, path: str | Path) -> str:
     """Infer the table format from a file suffix.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input or output path.
+    Args:
+        path: Input or output path.
 
-    Returns
-    -------
-    str
+    Returns:
         One of ``tsv``, ``tsv.gz`` or ``parquet``.
 
-    Raises
-    ------
-    ValueError
-        If the suffix is unsupported.
+    Raises:
+        ValueError: If the suffix is unsupported.
     """
     file_path = Path(path)
     suffixes = [suffix.lower() for suffix in file_path.suffixes]
@@ -58,19 +52,16 @@ def validate_required_columns(
 ) -> None:
     """Validate that records contain required columns.
 
-    Parameters
-    ----------
-    records : sequence of mappings
-        Records to validate.
-    required_columns : sequence of str or None, optional
-        Required column names. If omitted, no validation is performed.
-    source_path : str or pathlib.Path or None, optional
-        Optional path included in error messages.
+    Args:
+        records: Records to validate.
+        required_columns: Required column names. If omitted, no validation is performed.
+        source_path: Optional path included in error messages.
 
-    Raises
-    ------
-    ValueError
-        If one or more required columns are absent.
+    Returns:
+        None.
+
+    Raises:
+        ValueError: If one or more required columns are absent.
     """
     required = list(required_columns or [])
     if not required:
@@ -79,9 +70,7 @@ def validate_required_columns(
     missing = [column for column in required if column not in observed]
     if missing:
         location = f" in {source_path}" if source_path is not None else ""
-        raise ValueError(
-            "Missing required table column(s)" + location + ": " + ", ".join(missing)
-        )
+        raise ValueError("Missing required table column(s)" + location + ": " + ", ".join(missing))
 
 
 def read_records_table(
@@ -92,19 +81,13 @@ def read_records_table(
 ) -> list[dict[str, str]]:
     """Read a KmerSutra records table from TSV, TSV.GZ or Parquet.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Input table path. Supported suffixes are ``.tsv``, ``.tsv.gz`` and
-        ``.parquet``.
-    required_columns : sequence of str or None, optional
-        Columns that must be present in the parsed table.
-    logger : logging.Logger or None, optional
-        Optional logger used for shape and format messages.
+    Args:
+        input_path: Input table path. Supported suffixes are ``.tsv``, ``.tsv.gz`` and
+            ``.parquet``.
+        required_columns: Columns that must be present in the parsed table.
+        logger: Optional logger used for shape and format messages.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Parsed records with string values.
     """
     table_format = infer_table_format(path=input_path)
@@ -136,21 +119,14 @@ def write_records_table(
 ) -> int:
     """Write a KmerSutra records table as TSV, TSV.GZ or Parquet.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Records to write.
-    output_path : str or pathlib.Path
-        Output table path. Supported suffixes are ``.tsv``, ``.tsv.gz`` and
-        ``.parquet``.
-    fieldnames : sequence of str or None, optional
-        Optional output column order.
-    logger : logging.Logger or None, optional
-        Optional logger used for shape and format messages.
+    Args:
+        records: Records to write.
+        output_path: Output table path. Supported suffixes are ``.tsv``, ``.tsv.gz`` and
+            ``.parquet``.
+        fieldnames: Optional output column order.
+        logger: Optional logger used for shape and format messages.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of records written.
     """
     table_format = infer_table_format(path=output_path)

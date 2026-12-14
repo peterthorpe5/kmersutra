@@ -22,9 +22,7 @@ class TestThresholdSweep(unittest.TestCase):
 
     def test_parse_threshold_spec(self) -> None:
         """Compact threshold specifications should parse predictably."""
-        observed = parse_threshold_spec(
-            "final_stress:k1,u8,p1,e8,best101,conf0.50,conflict0.10"
-        )
+        observed = parse_threshold_spec("final_stress:k1,u8,p1,e8,best101,conf0.50,conflict0.10")
         self.assertEqual(observed.name, "final_stress")
         self.assertEqual(observed.min_k_values_positive, 1)
         self.assertEqual(observed.min_unique_kmers, 8)
@@ -37,10 +35,11 @@ class TestThresholdSweep(unittest.TestCase):
     def make_calls(self, path: Path) -> None:
         """Write a minimal long-call table for testing.
 
-        Parameters
-        ----------
-        path : pathlib.Path
-            Output table path.
+        Args:
+            path: Output table path.
+
+        Returns:
+            None.
         """
         rows = [
             {

@@ -20,7 +20,14 @@ class TestPanelCache(unittest.TestCase):
     """Tests for cached KmerSutra panel indexes."""
 
     def _write_panel(self, path: Path) -> None:
-        """Write a tiny diagnostic panel for cache tests."""
+        """Write a tiny diagnostic panel for cache tests.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            None.
+        """
         write_tsv(
             records=[
                 {

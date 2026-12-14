@@ -49,9 +49,7 @@ class TestAtccReference(unittest.TestCase):
         )
         (self.taxonomy_dir / "merged.dmp").write_text("", encoding="utf-8")
         (self.taxonomy_dir / "delnodes.dmp").write_text("", encoding="utf-8")
-        self.taxonomy = TaxonomyDatabase.from_taxdump(
-            taxonomy_dir=self.taxonomy_dir
-        )
+        self.taxonomy = TaxonomyDatabase.from_taxdump(taxonomy_dir=self.taxonomy_dir)
         self.truth_manifest = self.root / "truth.tsv"
         self.truth_manifest.write_text(
             "benchmark_id\torganism_id\tspecies_name\taccepted_species_names\t"
@@ -80,6 +78,67 @@ class TestAtccReference(unittest.TestCase):
         path = self.root / name
         path.write_text(f">{header}\nACGTACGTACGT\n", encoding="utf-8")
         return path
+
+    def test_invalid_plans_and_missing_taxa(self) -> None:
+        """Ensure invalid reference plans fail before downloading any assemblies."""
+        options = dict(
+            truth_manifest=self.truth_manifest,
+            taxonomy=self.taxonomy,
+            output_path=self.root / "plan.tsv",
+        )
+        for key in ("target_assemblies", "near_neighbour_assemblies_per_genus"):
+            with self.assertRaises(ValueError):
+                create_taxid_plan(**options, **{key: 0})
+        self.truth_manifest.write_text(
+            self.truth_manifest.read_text(encoding="utf-8").replace("\t11\t", "\t\t"),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "lack NCBI taxids"):
+            create_taxid_plan(**options)
+
+    def test_reference_count_and_missing_species(self) -> None:
+        """Write an audit for incomplete input before failing the coverage check."""
+        import logging
+
+        config = self.root / "references.tsv"
+        background = self.root / "background.tsv"
+        header = "genome_fasta\tspecies_name\ttaxid\trole\tclade\tassembly_accession\n"
+        background.write_text(
+            header + "unused.fna\tignored\t\t exclude \tx\tABC\n", encoding="utf-8"
+        )
+        self._fasta(name="one.fna", header="local")
+        options = dict(
+            downloaded_config=config,
+            background_config=background,
+            truth_manifest=self.truth_manifest,
+            taxonomy=self.taxonomy,
+            output_config=self.root / "final.tsv",
+            coverage_table=self.root / "coverage.tsv",
+            logger=logging.getLogger(__name__),
+        )
+        with self.assertRaisesRegex(ValueError, "positive"):
+            finalise_reference_config(**options, minimum_target_references=0)
+        with self.assertRaisesRegex(ValueError, "positive"):
+            evaluate_reference_gate(
+                audit_table=config,
+                truth_manifest=self.truth_manifest,
+                coverage_table=self.root / "coverage.tsv",
+                summary_table=self.root / "audit.tsv",
+                minimum_target_references=0,
+            )
+        for name, taxid, role, reason in [
+            ("Alpha one", 11, "invalid", "Unsupported"),
+            ("Alpha neighbour", 12, "target_species", "expected ATCC"),
+            ("Alpha one", 11, "exclude", "must use"),
+            ("Alpha one", 11, "target_species", "incomplete"),
+        ]:
+            config.write_text(
+                header + f"one.fna\t{name}\t{taxid}\t{role}\texample\tGCF_000001.1\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, reason):
+                finalise_reference_config(**options)
+        self.assertIn("Beta two", (self.root / "coverage.tsv").read_text(encoding="utf-8"))
 
     def test_plan_contains_targets_and_unique_genera(self) -> None:
         """The plan should contain two targets but only two genus queries."""
@@ -167,8 +226,7 @@ class TestAtccReference(unittest.TestCase):
             )
         )
         metrics = {
-            row["metric"]: row["value"]
-            for row in read_records_table(input_path=gate_summary)
+            row["metric"]: row["value"] for row in read_records_table(input_path=gate_summary)
         }
         self.assertEqual(metrics["represented_species"], "2")
         self.assertEqual(metrics["gate_status"], "PASS")
@@ -200,10 +258,7 @@ class TestAtccReference(unittest.TestCase):
                 summary_table=summary,
             )
         )
-        metrics = {
-            row["metric"]: row["value"]
-            for row in read_records_table(input_path=summary)
-        }
+        metrics = {row["metric"]: row["value"] for row in read_records_table(input_path=summary)}
         self.assertEqual(metrics["leakage_rows"], "1")
         self.assertEqual(metrics["gate_status"], "BLOCKED")
 

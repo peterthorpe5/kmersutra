@@ -31,9 +31,7 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
         self.panel2_tsv = self.root / "pathogen_panel_2.tsv"
         self.panel3_tsv = self.root / "pathogen_panel_3.tsv"
         self.panel2_tsv.write_text(
-            "fasta\ttarget_label\n"
-            "pf.fa\tPlasmodium falciparum\n"
-            "pv.fa\tPlasmodium vivax\n",
+            "fasta\ttarget_label\npf.fa\tPlasmodium falciparum\npv.fa\tPlasmodium vivax\n",
             encoding="utf-8",
         )
         self.panel3_tsv.write_text(
@@ -146,7 +144,11 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
         self.tmpdir.cleanup()
 
     def _write_manifest(self) -> None:
-        """Write a synthetic comparable benchmark manifest."""
+        """Write a synthetic comparable benchmark manifest.
+
+        Returns:
+            None.
+        """
         rows = [
             [
                 "single_rep1_n0",
@@ -222,7 +224,17 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
         calls: list[dict[str, str]],
         runtime_seconds: int,
     ) -> None:
-        """Write synthetic KmerSutra sample outputs."""
+        """Write synthetic KmerSutra sample outputs.
+
+        Args:
+            family: Benchmark family.
+            sample_id: Sample identifier.
+            calls: Long call table.
+            runtime_seconds: Simulated run time in seconds.
+
+        Returns:
+            None.
+        """
         sample_dir = self.samples_dir / family / sample_id
         sample_dir.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(calls).to_csv(
@@ -256,7 +268,6 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
         manifest = kmersutra_summary.load_manifest(path=self.manifest)
         self.assertEqual(len(manifest), 5)
         self.assertIn("sample_id", manifest.columns)
-
 
     def test_resolve_manifest_path_prefers_generic_manifest(self) -> None:
         """Manifest resolution should prefer the generic manifest name."""
@@ -412,7 +423,15 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
         strict: bool = False,
         allow_partial: bool = True,
     ) -> kmersutra_summary.SummaryPaths:
-        """Run the summary workflow for the synthetic fixture."""
+        """Run the summary workflow for the synthetic fixture.
+
+        Args:
+            strict: Whether to fail on any incomplete sample.
+            allow_partial: Whether partial summaries are explicitly allowed.
+
+        Returns:
+            Paths of the generated test reports.
+        """
         summary_dir = self.out_root / "summary"
         paths = kmersutra_summary.build_summary_paths(
             out_dir=summary_dir,
@@ -435,6 +454,7 @@ class TestKmerSutraComparableSummary(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 class TestBackgroundAwareSummary(unittest.TestCase):
     """Tests for empirical-background candidate reporting."""
@@ -476,9 +496,9 @@ class TestBackgroundAwareSummary(unittest.TestCase):
                     }
                 ]
             ).to_csv(sample_dir / "species_detection_calls.tsv", sep="\t", index=False)
-            pd.DataFrame(
-                [{"sample_id": "s1", "runtime_seconds": 1, "exit_status": 0}]
-            ).to_csv(sample_dir / "screen_timing.tsv", sep="\t", index=False)
+            pd.DataFrame([{"sample_id": "s1", "runtime_seconds": 1, "exit_status": 0}]).to_csv(
+                sample_dir / "screen_timing.tsv", sep="\t", index=False
+            )
 
             paths = kmersutra_summary.run_summary(
                 out_root=out_root,
@@ -499,4 +519,3 @@ class TestBackgroundAwareSummary(unittest.TestCase):
             self.assertEqual(int(sample_summary.loc[0, "n_off_target_species"]), 0)
             background = pd.read_csv(paths.background_candidate_summary, sep="\t")
             self.assertEqual(background.loc[0, "report_label"], "Hammondia hammondi")
-

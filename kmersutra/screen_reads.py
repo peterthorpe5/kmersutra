@@ -27,36 +27,21 @@ _GLOBAL_ONE_MISMATCH_SEED_INDICES: dict[int, OneMismatchSeedIndex] | None = None
 class KmerHit:
     """A diagnostic k-mer hit in a query sequence.
 
-    Attributes
-    ----------
-    sample_id : str
-        Sample identifier.
-    sequence_id : str
-        Read or contig identifier.
-    sequence_type : str
-        Query type, usually read or contig.
-    k : int
-        K-mer length.
-    query_position : int
-        Zero-based query position.
-    matched_kmer : str
-        Diagnostic panel k-mer matched.
-    query_kmer : str
-        Query k-mer.
-    mismatches : int
-        Number of mismatches between query and panel k-mer.
-    panel_type : str
-        Panel class.
-    species_name : str
-        Species label.
-    clade : str
-        Clade label.
-    evidence_taxid : str
-        Taxid represented by this evidence level, when available.
-    evidence_name : str
-        Taxonomic name represented by this evidence level, when available.
-    evidence_rank : str
-        Taxonomic rank represented by this evidence level, when available.
+    Attributes:
+        sample_id (str): Sample identifier.
+        sequence_id (str): Read or contig identifier.
+        sequence_type (str): Query type, usually read or contig.
+        k (int): K-mer length.
+        query_position (int): Zero-based query position.
+        matched_kmer (str): Diagnostic panel k-mer matched.
+        query_kmer (str): Query k-mer.
+        mismatches (int): Number of mismatches between query and panel k-mer.
+        panel_type (str): Panel class.
+        species_name (str): Species label.
+        clade (str): Clade label.
+        evidence_taxid (str): Taxid represented by this evidence level, when available.
+        evidence_name (str): Taxonomic name represented by this evidence level, when available.
+        evidence_rank (str): Taxonomic rank represented by this evidence level, when available.
     """
 
     sample_id: str
@@ -77,9 +62,7 @@ class KmerHit:
     def to_record(self) -> dict[str, object]:
         """Convert the hit to a serialisable record.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Dictionary representation.
         """
         return {
@@ -100,18 +83,13 @@ class KmerHit:
         }
 
 
-
 def hit_sort_key(hit: KmerHit) -> tuple[object, ...]:
     """Return a deterministic sort key for a k-mer hit.
 
-    Parameters
-    ----------
-    hit : KmerHit
-        Hit to sort.
+    Args:
+        hit: Hit to sort.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         Stable ordering key independent of worker/chunk completion order.
     """
     return (
@@ -140,20 +118,14 @@ def filter_panel_index_by_species(
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Return a species- and k-filtered diagnostic panel index.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Full diagnostic k-mer index.
-    species_names : set[str]
-        Species labels to retain. Matching is exact after string conversion.
-    min_k : int, optional
-        Minimum k-mer length to retain. Use zero to retain all k values.
+    Args:
+        panel_index: Full diagnostic k-mer index.
+        species_names: Species labels to retain. Matching is exact after string conversion.
+        min_k: Minimum k-mer length to retain. Use zero to retain all k values.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
-        Filtered panel index containing only diagnostic rows for the requested
-        species and k values. Empty k-mer groups are omitted.
+    Returns:
+        Filtered panel index containing only diagnostic rows for the requested species and k
+            values. Empty k-mer groups are omitted.
     """
     if min_k < 0:
         raise ValueError("min_k must be zero or greater")
@@ -183,14 +155,10 @@ def filter_panel_index_by_species(
 def deduplicate_hits(*, hits: Iterable[KmerHit]) -> list[KmerHit]:
     """Return hits with duplicate evidence records removed.
 
-    Parameters
-    ----------
-    hits : iterable of KmerHit
-        Hit records to deduplicate.
+    Args:
+        hits: Hit records to deduplicate.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         Deduplicated hits in first-observed order.
     """
     seen: set[tuple[object, ...]] = set()
@@ -223,14 +191,12 @@ def deduplicate_hits(*, hits: Iterable[KmerHit]) -> list[KmerHit]:
 class OneMismatchSeedIndex:
     """Seed index used to accelerate one-mismatch fuzzy lookups.
 
-    Attributes
-    ----------
-    split_position : int
-        Boundary used to divide a k-mer into left and right exact seeds.
-    left_seed_to_kmers : dict[str, set[str]]
-        Mapping from left seed to panel k-mers with that seed.
-    right_seed_to_kmers : dict[str, set[str]]
-        Mapping from right seed to panel k-mers with that seed.
+    Attributes:
+        split_position (int): Boundary used to divide a k-mer into left and right exact seeds.
+        left_seed_to_kmers (dict[str, set[str]]): Mapping from left seed to panel k-mers with that
+            seed.
+        right_seed_to_kmers (dict[str, set[str]]): Mapping from right seed to panel k-mers with that
+            seed.
     """
 
     split_position: int
@@ -245,20 +211,14 @@ def build_one_mismatch_seed_index(
 ) -> dict[int, OneMismatchSeedIndex]:
     """Build a half-seed index for fast one-mismatch fuzzy screening.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Canonical diagnostic k-mer index.
-    fuzzy_min_k : int
-        Minimum k value eligible for fuzzy matching.
+    Args:
+        panel_index: Canonical diagnostic k-mer index.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
 
-    Returns
-    -------
-    dict[int, OneMismatchSeedIndex]
-        Per-k seed indices. A one-substitution match must share either the
-        left or right half seed with the panel k-mer, so candidate retrieval is
-        far smaller than generating every possible one-mismatch neighbour for
-        every query window.
+    Returns:
+        Per-k seed indices. A one-substitution match must share either the left or right half seed
+            with the panel k-mer, so candidate retrieval is far smaller than generating every
+            possible one-mismatch neighbour for every query window.
     """
     if fuzzy_min_k <= 0:
         raise ValueError("fuzzy_min_k must be a positive integer")
@@ -292,18 +252,13 @@ def build_orientation_aware_exact_index(
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Build a forward-or-reverse-complement exact-match index.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Canonical panel index loaded from a KmerSutra panel.
+    Args:
+        panel_index: Canonical panel index loaded from a KmerSutra panel.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
-        Orientation-aware exact-match index. For each diagnostic k-mer, both
-        the stored k-mer and its reverse complement are indexed. This allows
-        exact screening to avoid canonicalising every query k-mer, which is
-        expensive for long k values and large FASTQ files.
+    Returns:
+        Orientation-aware exact-match index. For each diagnostic k-mer, both the stored k-mer and
+            its reverse complement are indexed. This allows exact screening to avoid canonicalising
+            every query k-mer, which is expensive for long k values and large FASTQ files.
     """
     oriented: dict[int, dict[str, list[DiagnosticKmer]]] = {}
     for k, kmer_map in panel_index.items():
@@ -327,20 +282,13 @@ def iter_unambiguous_windows(
 ) -> Iterator[tuple[int, str]]:
     """Yield raw k-length windows from unambiguous sequence segments.
 
-    Parameters
-    ----------
-    sequence : str
-        Normalised nucleotide sequence.
-    k : int
-        K-mer length.
+    Args:
+        sequence: Normalised nucleotide sequence.
+        k: K-mer length.
 
-    Yields
-    ------
-    tuple[int, str]
+    Yields:
         Zero-based start position and raw forward-orientation k-mer.
 
-    Notes
-    -----
     This iterator avoids the per-window ``set(kmer)`` validity check and
     reverse-complement canonicalisation used by the general-purpose iterator.
     It is intended for exact matching against an orientation-aware panel index.
@@ -366,28 +314,32 @@ def iter_unambiguous_windows(
 
         segment_start = segment_end + 1
 
+
 def _exact_hits(
     *,
     query_kmer: str,
     diagnostics: dict[str, list[DiagnosticKmer]],
 ) -> list[tuple[int, DiagnosticKmer]]:
-    """Find exact diagnostic k-mer hits."""
+    """Find exact diagnostic k-mer hits.
+
+    Args:
+        query_kmer: Sequence used to look up diagnostic markers.
+        diagnostics: Diagnostic panel k-mer map for this k value.
+
+    Returns:
+        Match positions and the corresponding diagnostic markers.
+    """
     return [(0, item) for item in diagnostics.get(query_kmer, [])]
 
 
 def iter_mismatch_neighbourhood(*, kmer: str, max_mismatches: int) -> Iterator[str]:
     """Yield sequence neighbours within one or two substitutions.
 
-    Parameters
-    ----------
-    kmer : str
-        Query k-mer.
-    max_mismatches : int
-        Maximum number of substitutions to generate.
+    Args:
+        kmer: Query k-mer.
+        max_mismatches: Maximum number of substitutions to generate.
 
-    Yields
-    ------
-    str
+    Yields:
         Candidate neighbouring k-mer.
     """
     if max_mismatches <= 0:
@@ -442,23 +394,16 @@ def _fuzzy_hits(
 ) -> list[tuple[int, DiagnosticKmer]]:
     """Find fuzzy diagnostic k-mer hits.
 
-    Parameters
-    ----------
-    query_kmer : str
-        Canonical query k-mer.
-    diagnostics : dict[str, list[DiagnosticKmer]]
-        Diagnostic panel k-mer map for this k value.
-    max_mismatches : int
-        Maximum mismatch distance.
-    one_mismatch_seed_index : OneMismatchSeedIndex or None, optional
-        Optional half-seed index for one-mismatch rescue. When supplied and
-        ``max_mismatches`` is one, candidate panel k-mers are retrieved by
-        exact half-seed matches and then verified by Hamming distance. This
-        avoids generating all 3*k neighbours for every query window.
+    Args:
+        query_kmer: Canonical query k-mer.
+        diagnostics: Diagnostic panel k-mer map for this k value.
+        max_mismatches: Maximum mismatch distance.
+        one_mismatch_seed_index: Optional half-seed index for one-mismatch rescue. When supplied
+            and ``max_mismatches`` is one, candidate panel k-mers are retrieved by exact half-seed
+            matches and then verified by Hamming distance. This avoids generating all 3*k
+            neighbours for every query window.
 
-    Returns
-    -------
-    list of tuple
+    Returns:
         Mismatch count and diagnostic record pairs.
     """
     if max_mismatches <= 0:
@@ -469,12 +414,8 @@ def _fuzzy_hits(
         left_seed = query_kmer[:split_position]
         right_seed = query_kmer[split_position:]
         candidate_kmers = set()
-        candidate_kmers.update(
-            one_mismatch_seed_index.left_seed_to_kmers.get(left_seed, set())
-        )
-        candidate_kmers.update(
-            one_mismatch_seed_index.right_seed_to_kmers.get(right_seed, set())
-        )
+        candidate_kmers.update(one_mismatch_seed_index.left_seed_to_kmers.get(left_seed, set()))
+        candidate_kmers.update(one_mismatch_seed_index.right_seed_to_kmers.get(right_seed, set()))
 
         hits: list[tuple[int, DiagnosticKmer]] = []
         for candidate in candidate_kmers:
@@ -512,31 +453,20 @@ def screen_sequence_for_kmers(
 ) -> list[KmerHit]:
     """Screen a sequence for diagnostic k-mers.
 
-    Parameters
-    ----------
-    sequence_record : SequenceRecord
-        Query sequence.
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Diagnostic k-mer index.
-    sample_id : str
-        Sample identifier.
-    sequence_type : str
-        Query sequence type.
-    max_mismatches : int, optional
-        Maximum mismatches for optional fuzzy matching.
-    fuzzy_min_k : int, optional
-        Minimum k value eligible for fuzzy matching.
-    exact_orientation_index : bool, optional
-        If True, ``panel_index`` is assumed to contain both forward and
-        reverse-complement diagnostic keys, so query k-mers are looked up in
-        their raw forward orientation without canonicalisation. This is only
-        valid for exact matching.
-    one_mismatch_seed_indices : dict[int, OneMismatchSeedIndex] or None, optional
-        Optional pre-computed fast seed indices for one-mismatch fuzzy matching.
+    Args:
+        sequence_record: Query sequence.
+        panel_index: Diagnostic k-mer index.
+        sample_id: Sample identifier.
+        sequence_type: Query sequence type.
+        max_mismatches: Maximum mismatches for optional fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        exact_orientation_index: If True, ``panel_index`` is assumed to contain both forward and
+            reverse-complement diagnostic keys, so query k-mers are looked up in their raw forward
+            orientation without canonicalisation. This is only valid for exact matching.
+        one_mismatch_seed_indices: Optional pre-computed fast seed indices for one-mismatch fuzzy
+            matching.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         Query hits.
     """
     if max_mismatches < 0:
@@ -594,19 +524,16 @@ def screen_sequence_for_kmers(
     return hits
 
 
-def _chunks(*, records: Iterable[SequenceRecord], chunk_size: int) -> Iterator[list[SequenceRecord]]:
+def _chunks(
+    *, records: Iterable[SequenceRecord], chunk_size: int
+) -> Iterator[list[SequenceRecord]]:
     """Yield fixed-size chunks from a record iterable.
 
-    Parameters
-    ----------
-    records : iterable of SequenceRecord
-        Records to chunk.
-    chunk_size : int
-        Number of records per chunk.
+    Args:
+        records: Records to chunk.
+        chunk_size: Number of records per chunk.
 
-    Yields
-    ------
-    list[SequenceRecord]
+    Yields:
         Record chunk.
     """
     chunk: list[SequenceRecord] = []
@@ -630,7 +557,24 @@ def _screen_chunk(
     exact_orientation_index: bool,
     one_mismatch_seed_indices: dict[int, OneMismatchSeedIndex] | None = None,
 ) -> list[KmerHit]:
-    """Screen one chunk of records."""
+    """Screen one chunk of records.
+
+    Args:
+        records: Input records in source order.
+        panel_index: Marker lookup grouped by length and sequence.
+        sample_id: Sample identifier.
+        sequence_type: Query sequence type.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        exact_orientation_index: If True, ``panel_index`` is assumed to contain both forward and
+            reverse-complement diagnostic keys, so query k-mers are looked up in their raw forward
+            orientation without canonicalisation. This is only valid for exact matching.
+        one_mismatch_seed_indices: Optional pre-computed fast seed indices for one-mismatch fuzzy
+            matching.
+
+    Returns:
+        Hits for the input sequences in this chunk.
+    """
     hits: list[KmerHit] = []
     for record in records:
         hits.extend(
@@ -657,7 +601,23 @@ def _init_worker(
     exact_orientation_index: bool,
     one_mismatch_seed_indices: dict[int, OneMismatchSeedIndex] | None = None,
 ) -> None:
-    """Initialise worker process globals for screening."""
+    """Initialise worker process globals for screening.
+
+    Args:
+        panel_index: Marker lookup grouped by length and sequence.
+        sample_id: Sample identifier.
+        sequence_type: Query sequence type.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        exact_orientation_index: If True, ``panel_index`` is assumed to contain both forward and
+            reverse-complement diagnostic keys, so query k-mers are looked up in their raw forward
+            orientation without canonicalisation. This is only valid for exact matching.
+        one_mismatch_seed_indices: Optional pre-computed fast seed indices for one-mismatch fuzzy
+            matching.
+
+    Returns:
+        None.
+    """
     global _GLOBAL_PANEL_INDEX
     global _GLOBAL_SAMPLE_ID
     global _GLOBAL_SEQUENCE_TYPE
@@ -675,7 +635,14 @@ def _init_worker(
 
 
 def _screen_chunk_worker(records: list[SequenceRecord]) -> list[KmerHit]:
-    """Screen one record chunk inside a worker process."""
+    """Screen one record chunk inside a worker process.
+
+    Args:
+        records: Input records in source order.
+
+    Returns:
+        Hits from this chunk using the initialised worker index.
+    """
     if _GLOBAL_PANEL_INDEX is None:
         raise RuntimeError("Worker panel index has not been initialised")
     return _screen_chunk(
@@ -705,34 +672,21 @@ def screen_records_for_species_kmers(
 ) -> list[KmerHit]:
     """Screen query records for species or clade diagnostic k-mers.
 
-    Parameters
-    ----------
-    records : iterable of SequenceRecord
-        Query records.
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Diagnostic k-mer index.
-    sample_id : str
-        Sample identifier.
-    sequence_type : str
-        Query sequence type.
-    max_mismatches : int, optional
-        Maximum mismatches for fuzzy matching.
-    fuzzy_min_k : int, optional
-        Minimum k value eligible for fuzzy matching.
-    threads : int, optional
-        Number of worker processes.
-    chunk_size : int, optional
-        Number of records submitted per worker task.
-    max_pending_chunks : int or None, optional
-        Maximum number of submitted chunks kept in the worker queue. If omitted,
-        twice the worker count is used. This avoids materialising all chunks in
-        memory for large FASTQ/FASTA files.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        records: Query records.
+        panel_index: Diagnostic k-mer index.
+        sample_id: Sample identifier.
+        sequence_type: Query sequence type.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        threads: Number of worker processes.
+        chunk_size: Number of records submitted per worker task.
+        max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
+            omitted, twice the worker count is used. This avoids materialising all chunks in memory
+            for large FASTQ/FASTA files.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         Query hits.
     """
     if threads <= 0:
@@ -771,8 +725,7 @@ def screen_records_for_species_kmers(
         else:
             if one_mismatch_seed_indices is not None:
                 n_seed_keys = sum(
-                    len(seed_index.left_seed_to_kmers)
-                    + len(seed_index.right_seed_to_kmers)
+                    len(seed_index.left_seed_to_kmers) + len(seed_index.right_seed_to_kmers)
                     for seed_index in one_mismatch_seed_indices.values()
                 )
                 logger.info(
@@ -817,6 +770,15 @@ def screen_records_for_species_kmers(
         raise ValueError("max_pending_chunks must be a positive integer")
 
     def submit_chunk(executor: ThreadPoolExecutor, chunk: list[SequenceRecord]):
+        """Submit a batch to the sequence worker pool.
+
+        Args:
+            executor: Worker pool that receives sequence chunks.
+            chunk: Sequence records submitted together.
+
+        Returns:
+            Future that resolves to the hits for the submitted records.
+        """
         return executor.submit(
             _screen_chunk,
             records=chunk,
@@ -865,7 +827,6 @@ def screen_records_for_species_kmers(
     return sorted(all_hits, key=hit_sort_key)
 
 
-
 def screen_file_for_panel_index(
     *,
     input_path: str | Path,
@@ -883,46 +844,29 @@ def screen_file_for_panel_index(
 ) -> list[KmerHit]:
     """Screen a FASTA or FASTQ file against a pre-loaded panel index.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Query FASTA/FASTQ path.
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Pre-loaded diagnostic panel index. This is used by hierarchical
-        two-pass screening to avoid writing temporary merged panel files and
-        to avoid repeatedly loading many module panels.
-    sample_id : str
-        Sample identifier.
-    input_format : str
-        Input format, either ``fasta`` or ``fastq``.
-    decompressor : str, optional
-        Text decompressor for gzip inputs. ``python`` preserves historical
-        behaviour; ``pigz`` uses external pigz; ``auto`` uses pigz when
-        available and falls back to Python gzip.
-    max_mismatches : int, optional
-        Maximum mismatches for fuzzy matching.
-    fuzzy_min_k : int, optional
-        Minimum k value eligible for fuzzy matching.
-    threads : int, optional
-        Number of worker threads.
-    chunk_size : int, optional
-        Number of records submitted per worker task.
-    max_pending_chunks : int or None, optional
-        Maximum number of submitted chunks kept in the worker queue.
-    profile_records : list[dict[str, object]] or None, optional
-        Optional profile sink.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        input_path: Query FASTA/FASTQ path.
+        panel_index: Pre-loaded diagnostic panel index. This is used by hierarchical two-pass
+            screening to avoid writing temporary merged panel files and to avoid repeatedly loading
+            many module panels.
+        sample_id: Sample identifier.
+        input_format: Input format, either ``fasta`` or ``fastq``.
+        decompressor: Text decompressor for gzip inputs. ``python`` preserves historical behaviour;
+            ``pigz`` uses external pigz; ``auto`` uses pigz when available and falls back to Python
+            gzip.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        threads: Number of worker threads.
+        chunk_size: Number of records submitted per worker task.
+        max_pending_chunks: Maximum number of submitted chunks kept in the worker queue.
+        profile_records: Optional profile sink.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         Query hits.
 
-    Raises
-    ------
-    ValueError
-        If ``input_format`` is not ``fasta`` or ``fastq``.
+    Raises:
+        ValueError: If ``input_format`` is not ``fasta`` or ``fastq``.
     """
     if not panel_index:
         if logger:
@@ -952,11 +896,13 @@ def screen_file_for_panel_index(
         raise ValueError("input_format must be either fasta or fastq")
     parse_seconds = time.perf_counter() - parse_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "prepare_input_iterator",
-            "seconds": f"{parse_seconds:.6f}",
-            "detail": f"{input_format};decompressor={decompressor}",
-        })
+        profile_records.append(
+            {
+                "stage": "prepare_input_iterator",
+                "seconds": f"{parse_seconds:.6f}",
+                "detail": f"{input_format};decompressor={decompressor}",
+            }
+        )
 
     screen_start = time.perf_counter()
     hits = screen_records_for_species_kmers(
@@ -973,12 +919,15 @@ def screen_file_for_panel_index(
     )
     screen_seconds = time.perf_counter() - screen_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "screen_records",
-            "seconds": f"{screen_seconds:.6f}",
-            "detail": f"hits={len(hits)}",
-        })
+        profile_records.append(
+            {
+                "stage": "screen_records",
+                "seconds": f"{screen_seconds:.6f}",
+                "detail": f"hits={len(hits)}",
+            }
+        )
     return hits
+
 
 def screen_file_for_species_kmers(
     *,
@@ -1000,38 +949,29 @@ def screen_file_for_species_kmers(
 ) -> list[KmerHit]:
     """Screen a FASTA or FASTQ file against a diagnostic panel.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Query FASTA/FASTQ path.
-    panel_path : str or pathlib.Path
-        Diagnostic panel TSV path.
-    sample_id : str
-        Sample identifier.
-    input_format : str
-        Input format, either fasta or fastq.
-    decompressor : str, optional
-        Text decompressor for gzip inputs. ``python`` preserves historical
-        behaviour; ``pigz`` uses external pigz; ``auto`` uses pigz when
-        available and falls back to Python gzip.
-    max_mismatches : int, optional
-        Maximum mismatches for fuzzy matching.
-    fuzzy_min_k : int, optional
-        Minimum k value eligible for fuzzy matching.
-    threads : int, optional
-        Number of worker processes.
-    chunk_size : int, optional
-        Number of records submitted per worker task.
-    max_pending_chunks : int or None, optional
-        Maximum number of submitted chunks kept in the worker queue. If omitted,
-        twice the worker count is used. This avoids materialising all chunks in
-        memory for large FASTQ/FASTA files.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        input_path: Query FASTA/FASTQ path.
+        panel_path: Diagnostic panel TSV path.
+        sample_id: Sample identifier.
+        input_format: Input format, either fasta or fastq.
+        decompressor: Text decompressor for gzip inputs. ``python`` preserves historical behaviour;
+            ``pigz`` uses external pigz; ``auto`` uses pigz when available and falls back to Python
+            gzip.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        threads: Number of worker processes.
+        chunk_size: Number of records submitted per worker task.
+        max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
+            omitted, twice the worker count is used. This avoids materialising all chunks in memory
+            for large FASTQ/FASTA files.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        profile_records: Optional profile sink.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         Query hits.
     """
     if logger:
@@ -1047,11 +987,13 @@ def screen_file_for_species_kmers(
     )
     panel_seconds = time.perf_counter() - panel_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "load_panel",
-            "seconds": f"{panel_seconds:.6f}",
-            "detail": panel_source,
-        })
+        profile_records.append(
+            {
+                "stage": "load_panel",
+                "seconds": f"{panel_seconds:.6f}",
+                "detail": panel_source,
+            }
+        )
     if logger:
         n_panel_kmers = sum(len(kmer_map) for kmer_map in panel_index.values())
         logger.info(
@@ -1076,11 +1018,13 @@ def screen_file_for_species_kmers(
         raise ValueError("input_format must be either fasta or fastq")
     parse_seconds = time.perf_counter() - parse_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "prepare_input_iterator",
-            "seconds": f"{parse_seconds:.6f}",
-            "detail": f"{input_format};decompressor={decompressor}",
-        })
+        profile_records.append(
+            {
+                "stage": "prepare_input_iterator",
+                "seconds": f"{parse_seconds:.6f}",
+                "detail": f"{input_format};decompressor={decompressor}",
+            }
+        )
 
     screen_start = time.perf_counter()
     hits = screen_records_for_species_kmers(
@@ -1097,9 +1041,11 @@ def screen_file_for_species_kmers(
     )
     screen_seconds = time.perf_counter() - screen_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "screen_records",
-            "seconds": f"{screen_seconds:.6f}",
-            "detail": f"hits={len(hits)}",
-        })
+        profile_records.append(
+            {
+                "stage": "screen_records",
+                "seconds": f"{screen_seconds:.6f}",
+                "detail": f"hits={len(hits)}",
+            }
+        )
     return hits

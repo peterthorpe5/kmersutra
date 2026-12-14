@@ -57,27 +57,18 @@ VALID_GLOBAL_SOURCE_INDEX_MODES = {
 VALID_CANDIDATE_K_ORDERS = {"long_to_short", "short_to_long", "input"}
 
 
-
-
 def parse_max_per_genome_bin_by_k_spec(*, spec: str | None) -> dict[int, int]:
     """Parse a per-k candidate bin quota specification.
 
-    Parameters
-    ----------
-    spec : str or None
-        Comma-separated ``k:quota`` pairs, for example
-        ``"51:4,77:3,101:2,151:1"``. Empty values return an empty mapping.
+    Args:
+        spec: Comma-separated ``k:quota`` pairs, for example ``"51:4,77:3,101:2,151:1"``. Empty
+            values return an empty mapping.
 
-    Returns
-    -------
-    dict[int, int]
-        Mapping from k value to maximum sampled candidates per effective
-        genome/bin for that k.
+    Returns:
+        Mapping from k value to maximum sampled candidates per effective genome/bin for that k.
 
-    Raises
-    ------
-    ValueError
-        If the specification is malformed or contains non-positive values.
+    Raises:
+        ValueError: If the specification is malformed or contains non-positive values.
     """
     if spec is None:
         return {}
@@ -90,9 +81,7 @@ def parse_max_per_genome_bin_by_k_spec(*, spec: str | None) -> dict[int, int]:
         if not part:
             continue
         if ":" not in part:
-            raise ValueError(
-                "max_per_genome_bin_by_k entries must use k:quota format"
-            )
+            raise ValueError("max_per_genome_bin_by_k entries must use k:quota format")
         raw_k, raw_quota = part.split(":", 1)
         try:
             k_value = int(raw_k.strip())
@@ -112,14 +101,10 @@ def parse_max_per_genome_bin_by_k_spec(*, spec: str | None) -> dict[int, int]:
 def format_max_per_genome_bin_by_k(*, quotas: dict[int, int] | None) -> str:
     """Format per-k candidate bin quotas for logs and TSV metadata.
 
-    Parameters
-    ----------
-    quotas : dict[int, int] or None
-        Per-k quota mapping.
+    Args:
+        quotas: Per-k quota mapping.
 
-    Returns
-    -------
-    str
+    Returns:
         Stable comma-separated representation, or an empty string.
     """
     if not quotas:
@@ -135,18 +120,12 @@ def resolve_candidate_bin_quota(
 ) -> int:
     """Return the effective per-bin sampling quota for one k value.
 
-    Parameters
-    ----------
-    k : int
-        Candidate k value.
-    max_per_genome_bin : int
-        Global fallback quota.
-    max_per_genome_bin_by_k : dict[int, int] or None, optional
-        Optional per-k quota mapping.
+    Args:
+        k: Candidate k value.
+        max_per_genome_bin: Global fallback quota.
+        max_per_genome_bin_by_k: Optional per-k quota mapping.
 
-    Returns
-    -------
-    int
+    Returns:
         Effective candidate quota for this k value.
     """
     if max_per_genome_bin <= 0:
@@ -159,34 +138,26 @@ def resolve_candidate_bin_quota(
         raise ValueError("effective max_per_genome_bin quota must be positive")
     return quota
 
+
 def order_candidate_k_values(*, k_values: list[int], candidate_k_order: str) -> list[int]:
     """Return candidate-sampling k values in the requested order.
 
-    Parameters
-    ----------
-    k_values : list[int]
-        Configured k-mer values.
-    candidate_k_order : str
-        Ordering policy. ``long_to_short`` preserves historical behaviour and
-        samples long markers first. ``short_to_long`` is intended for raw ONT
-        sensitivity builds because shorter, more error-tolerant markers are not
-        displaced by long-k anchors before cross-k spacing is applied. ``input``
-        preserves the user-supplied order.
+    Args:
+        k_values: Configured k-mer values.
+        candidate_k_order: Ordering policy. ``long_to_short`` preserves historical behaviour and
+            samples long markers first. ``short_to_long`` is intended for raw ONT sensitivity
+            builds because shorter, more error-tolerant markers are not displaced by long-k anchors
+            before cross-k spacing is applied. ``input`` preserves the user-supplied order.
 
-    Returns
-    -------
-    list[int]
+    Returns:
         Ordered k values.
 
-    Raises
-    ------
-    ValueError
-        If the ordering policy is unsupported.
+    Raises:
+        ValueError: If the ordering policy is unsupported.
     """
     if candidate_k_order not in VALID_CANDIDATE_K_ORDERS:
         raise ValueError(
-            "candidate_k_order must be one of: "
-            + ", ".join(sorted(VALID_CANDIDATE_K_ORDERS))
+            "candidate_k_order must be one of: " + ", ".join(sorted(VALID_CANDIDATE_K_ORDERS))
         )
     values = [int(value) for value in k_values]
     if candidate_k_order == "long_to_short":
@@ -194,7 +165,6 @@ def order_candidate_k_values(*, k_values: list[int], candidate_k_order: str) -> 
     if candidate_k_order == "short_to_long":
         return sorted(values)
     return values
-
 
 
 def _candidate_sampling_score(
@@ -207,22 +177,14 @@ def _candidate_sampling_score(
 ) -> int:
     """Return a deterministic score for candidate-universe sampling.
 
-    Parameters
-    ----------
-    k : int
-        K-mer size.
-    kmer : str
-        Canonical k-mer sequence.
-    genome_id : str
-        Source genome identifier.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Zero-based source position.
+    Args:
+        k: K-mer size.
+        kmer: Canonical k-mer sequence.
+        genome_id: Source genome identifier.
+        contig_id: Source contig identifier.
+        position: Zero-based source position.
 
-    Returns
-    -------
-    int
+    Returns:
         Stable integer score; lower scores are preferred.
     """
     import hashlib
@@ -241,20 +203,13 @@ def _shifted_bin_id(
 ) -> int:
     """Return the shifted bin id for candidate-universe sampling.
 
-    Parameters
-    ----------
-    position : int
-        Zero-based source position.
-    k : int
-        K-mer size.
-    k_values : iterable of int
-        Full k ladder.
-    genome_bin_size : int
-        Reference bases per bin.
+    Args:
+        position: Zero-based source position.
+        k: K-mer size.
+        k_values: Full k ladder.
+        genome_bin_size: Reference bases per bin.
 
-    Returns
-    -------
-    int
+    Returns:
         Shifted positional bin id.
     """
     offset = calculate_k_bin_offset(
@@ -268,22 +223,14 @@ def _shifted_bin_id(
 def interval_gap(*, start_a: int, end_a: int, start_b: int, end_b: int) -> int:
     """Return the distance between two half-open genomic intervals.
 
-    Parameters
-    ----------
-    start_a : int
-        Start coordinate of interval A.
-    end_a : int
-        End coordinate of interval A.
-    start_b : int
-        Start coordinate of interval B.
-    end_b : int
-        End coordinate of interval B.
+    Args:
+        start_a: Start coordinate of interval A.
+        end_a: End coordinate of interval A.
+        start_b: Start coordinate of interval B.
+        end_b: End coordinate of interval B.
 
-    Returns
-    -------
-    int
-        Zero when intervals overlap or touch, otherwise the number of bases
-        separating them.
+    Returns:
+        Zero when intervals overlap or touch, otherwise the number of bases separating them.
     """
     left_end = min(int(end_a), int(end_b))
     right_start = max(int(start_a), int(start_b))
@@ -300,26 +247,17 @@ def _cross_k_candidate_available(
 ) -> bool:
     """Return whether a candidate is distant from selected different-k markers.
 
-    Parameters
-    ----------
-    selected_positions : list[tuple[str, int, int]]
-        Selected candidates as contig, position and k. This compatibility
-        helper is intentionally simple and is retained for direct unit tests.
-        Production candidate-universe sampling uses
-        :class:`_CrossKPositionIndex` to avoid an O(N) scan for each attempted
-        k-mer.
-    contig_id : str
-        Candidate contig identifier.
-    position : int
-        Candidate start position.
-    k : int
-        Candidate k value.
-    min_cross_k_marker_distance : int
-        Minimum distance between markers from different k values.
+    Args:
+        selected_positions: Selected candidates as contig, position and k. This compatibility
+            helper is intentionally simple and is retained for direct unit tests. Production
+            candidate-universe sampling uses :class:`_CrossKPositionIndex` to avoid an O(N) scan
+            for each attempted k-mer.
+        contig_id: Candidate contig identifier.
+        position: Candidate start position.
+        k: Candidate k value.
+        min_cross_k_marker_distance: Minimum distance between markers from different k values.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if the candidate can be retained.
     """
     if min_cross_k_marker_distance < 0:
@@ -335,12 +273,15 @@ def _cross_k_candidate_available(
             continue
         selected_start = int(selected_position)
         selected_end = selected_start + int(selected_k)
-        if interval_gap(
-            start_a=candidate_start,
-            end_a=candidate_end,
-            start_b=selected_start,
-            end_b=selected_end,
-        ) < min_cross_k_marker_distance:
+        if (
+            interval_gap(
+                start_a=candidate_start,
+                end_a=candidate_end,
+                start_b=selected_start,
+                end_b=selected_end,
+            )
+            < min_cross_k_marker_distance
+        ):
             return False
     return True
 
@@ -359,11 +300,12 @@ class _CrossKPositionIndex:
     def __init__(self, *, min_distance: int) -> None:
         """Initialise the position index.
 
-        Parameters
-        ----------
-        min_distance : int
-            Minimum allowed distance between markers selected at different k
-            values. Zero disables indexing and permits all candidates.
+        Args:
+            min_distance: Minimum allowed distance between markers selected at different k values.
+                Zero disables indexing and permits all candidates.
+
+        Returns:
+            None.
         """
         if min_distance < 0:
             raise ValueError("min_distance must be non-negative")
@@ -377,18 +319,12 @@ class _CrossKPositionIndex:
     def is_available(self, *, contig_id: str, position: int, k: int) -> bool:
         """Return whether a candidate is distant from different-k markers.
 
-        Parameters
-        ----------
-        contig_id : str
-            Contig identifier.
-        position : int
-            Candidate start position.
-        k : int
-            Candidate k value.
+        Args:
+            contig_id: Contig identifier.
+            position: Candidate start position.
+            k: Candidate k value.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if the candidate can be retained.
         """
         if self.min_distance == 0:
@@ -408,26 +344,28 @@ class _CrossKPositionIndex:
                     continue
                 selected_start = int(selected_position)
                 selected_end = selected_start + selected_k
-                if interval_gap(
-                    start_a=candidate_start,
-                    end_a=candidate_end,
-                    start_b=selected_start,
-                    end_b=selected_end,
-                ) < self.min_distance:
+                if (
+                    interval_gap(
+                        start_a=candidate_start,
+                        end_a=candidate_end,
+                        start_b=selected_start,
+                        end_b=selected_end,
+                    )
+                    < self.min_distance
+                ):
                     return False
         return True
 
     def add(self, *, contig_id: str, position: int, k: int) -> None:
         """Add a selected candidate marker to the index.
 
-        Parameters
-        ----------
-        contig_id : str
-            Contig identifier.
-        position : int
-            Selected start position.
-        k : int
-            Selected k value.
+        Args:
+            contig_id: Contig identifier.
+            position: Selected start position.
+            k: Selected k value.
+
+        Returns:
+            None.
         """
         if self.min_distance == 0:
             return
@@ -440,17 +378,14 @@ class _CrossKPositionIndex:
 class GlobalCandidateEvidenceBuildResult:
     """Result metadata from a global all-candidate evidence build.
 
-    Attributes
-    ----------
-    sqlite_path : pathlib.Path
-        SQLite database containing the global source index and retained
-        diagnostic evidence.
-    collection_summary : list[dict[str, object]]
-        Per-genome collection summaries and final evidence summaries.
-    build_summary : list[dict[str, object]]
-        Coarse build summary records suitable for TSV output.
-    panel_summary : list[dict[str, object]]
-        Diagnostic k-mer counts grouped by evidence bucket.
+    Attributes:
+        sqlite_path (pathlib.Path): SQLite database containing the global source index and retained
+            diagnostic evidence.
+        collection_summary (list[dict[str, object]]): Per-genome collection summaries and final
+            evidence summaries.
+        build_summary (list[dict[str, object]]): Coarse build summary records suitable for TSV
+            output.
+        panel_summary (list[dict[str, object]]): Diagnostic k-mer counts grouped by evidence bucket.
     """
 
     sqlite_path: Path
@@ -462,14 +397,10 @@ class GlobalCandidateEvidenceBuildResult:
 def _normalise_roles(roles: Iterable[str] | None) -> set[str]:
     """Return a cleaned set of role labels.
 
-    Parameters
-    ----------
-    roles : iterable of str or None
-        Role names supplied by a caller.
+    Args:
+        roles: Role names supplied by a caller.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty role labels.
     """
     if roles is None:
@@ -480,14 +411,10 @@ def _normalise_roles(roles: Iterable[str] | None) -> set[str]:
 def _normalise_semicolon_set(value: str | None) -> set[str]:
     """Convert a semicolon-separated value into a set.
 
-    Parameters
-    ----------
-    value : str or None
-        Existing semicolon-separated value.
+    Args:
+        value: Existing semicolon-separated value.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty items.
     """
     if not value:
@@ -498,16 +425,11 @@ def _normalise_semicolon_set(value: str | None) -> set[str]:
 def _merge_semicolon_values(existing: str, new_value: str) -> str:
     """Merge a value into a semicolon-separated string.
 
-    Parameters
-    ----------
-    existing : str
-        Existing semicolon-separated values.
-    new_value : str
-        New value to add.
+    Args:
+        existing: Existing semicolon-separated values.
+        new_value: New value to add.
 
-    Returns
-    -------
-    str
+    Returns:
         Deterministically sorted semicolon-separated values.
     """
     values = _normalise_semicolon_set(existing)
@@ -519,14 +441,10 @@ def _merge_semicolon_values(existing: str, new_value: str) -> str:
 def _join_semicolon_from_csv(value: str | None) -> str:
     """Convert SQLite comma group-concat output into semicolon-separated text.
 
-    Parameters
-    ----------
-    value : str or None
-        Comma-separated SQLite ``GROUP_CONCAT`` value.
+    Args:
+        value: Comma-separated SQLite ``GROUP_CONCAT`` value.
 
-    Returns
-    -------
-    str
+    Returns:
         Semicolon-separated unique values.
     """
     if not value:
@@ -537,10 +455,11 @@ def _join_semicolon_from_csv(value: str | None) -> str:
 def initialise_global_candidate_database(*, sqlite_path: str | Path) -> None:
     """Create the SQLite schema for global all-candidate evidence.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path to create.
+    Args:
+        sqlite_path: SQLite database path to create.
+
+    Returns:
+        None.
     """
     connection = _connect(sqlite_path=sqlite_path)
     try:
@@ -651,16 +570,14 @@ def _record_event(
 ) -> None:
     """Record one build event.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    stage : str
-        Build stage.
-    detail : str
-        Human-readable detail.
-    n_records : int, optional
-        Relevant record count.
+    Args:
+        connection: Open SQLite connection.
+        stage: Build stage.
+        detail: Human-readable detail.
+        n_records: Relevant record count.
+
+    Returns:
+        None.
     """
     connection.execute(
         """
@@ -738,13 +655,12 @@ CANDIDATE_KMER_INSERT_SQL = """
 def configure_fast_global_sqlite(*, connection: sqlite3.Connection) -> None:
     """Apply pragmatic SQLite settings for rebuildable TMPDIR builds.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection used during global database construction.
+    Args:
+        connection: Open SQLite connection used during global database construction.
 
-    Notes
-    -----
+    Returns:
+        None.
+
     These settings are intended for intermediate build databases that can be
     regenerated if a job fails. Final KmerSutra outputs are still written after
     the build completes. The settings reduce fsync and journal overhead, which
@@ -767,22 +683,14 @@ def _global_row_tuple(
 ) -> tuple[object, ...]:
     """Return an aggregated global-kmer upsert tuple.
 
-    Parameters
-    ----------
-    k : int
-        K-mer length.
-    kmer : str
-        Canonical k-mer sequence.
-    genome_config : GenomeConfig
-        Source genome metadata.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Example source position.
+    Args:
+        k: K-mer length.
+        kmer: Canonical k-mer sequence.
+        genome_config: Source genome metadata.
+        contig_id: Source contig identifier.
+        position: Example source position.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         SQLite parameter tuple for ``GLOBAL_KMER_UPSERT_SQL``.
     """
     return (
@@ -808,22 +716,14 @@ def _source_row_tuple(
 ) -> tuple[object, ...]:
     """Return a normalised source-row tuple for one genome/k-mer pair.
 
-    Parameters
-    ----------
-    k : int
-        K-mer length.
-    kmer : str
-        Canonical k-mer sequence.
-    genome_config : GenomeConfig
-        Source genome metadata.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Example source position.
+    Args:
+        k: K-mer length.
+        kmer: Canonical k-mer sequence.
+        genome_config: Source genome metadata.
+        contig_id: Source contig identifier.
+        position: Example source position.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         SQLite parameter tuple for ``GLOBAL_KMER_SOURCE_INSERT_SQL``.
     """
     return (
@@ -847,18 +747,12 @@ def _flush_global_rows(
 ) -> int:
     """Flush buffered global source rows to SQLite.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    rows : list[tuple[object, ...]]
-        Buffered SQLite parameter tuples.
-    source_index_mode : str
-        Either ``source_rows`` or ``aggregated``.
+    Args:
+        connection: Open SQLite connection.
+        rows: Buffered SQLite parameter tuples.
+        source_index_mode: Either ``source_rows`` or ``aggregated``.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of buffered rows flushed.
     """
     if not rows:
@@ -884,22 +778,11 @@ def materialise_global_kmers_from_sources(
 ) -> dict[str, int]:
     """Materialise the aggregated ``global_kmers`` table from source rows.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database containing ``global_kmer_sources``.
-    source_index_mode : str, optional
-        Source-index implementation. ``source_rows`` stores one source row per
-        genome/k-mer and materialises aggregated evidence after collection.
-        ``aggregated`` preserves the legacy direct-upsert behaviour.
-    progress_interval : int, optional
-        Attempted k-mer interval for progress logging during genome indexing.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        sqlite_path: SQLite database containing ``global_kmer_sources``.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    dict[str, int]
+    Returns:
         Counts for source rows and distinct global k-mer keys.
     """
     connection = _connect(sqlite_path=sqlite_path)
@@ -960,9 +843,7 @@ def materialise_global_kmers_from_sources(
             ON global_kmers(k, kmer)
             """
         )
-        global_rows = int(
-            connection.execute("SELECT COUNT(*) FROM global_kmers").fetchone()[0]
-        )
+        global_rows = int(connection.execute("SELECT COUNT(*) FROM global_kmers").fetchone()[0])
         _record_event(
             connection=connection,
             stage="materialise_global_sources",
@@ -991,20 +872,16 @@ def _upsert_global_kmer(
 ) -> None:
     """Insert or merge one observed k-mer into the global source index.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    k : int
-        K-mer size.
-    kmer : str
-        Canonical k-mer.
-    genome_config : GenomeConfig
-        Source genome metadata.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Example position in the source contig.
+    Args:
+        connection: Open SQLite connection.
+        k: K-mer size.
+        kmer: Canonical k-mer.
+        genome_config: Source genome metadata.
+        contig_id: Source contig identifier.
+        position: Example position in the source contig.
+
+    Returns:
+        None.
     """
     connection.execute(
         """
@@ -1068,7 +945,6 @@ def _upsert_global_kmer(
     )
 
 
-
 def _candidate_row_tuple(
     *,
     k: int,
@@ -1079,22 +955,14 @@ def _candidate_row_tuple(
 ) -> tuple[object, ...]:
     """Return a candidate-universe row for one sampled k-mer.
 
-    Parameters
-    ----------
-    k : int
-        K-mer length.
-    kmer : str
-        Canonical k-mer sequence.
-    genome_config : GenomeConfig
-        Source genome metadata.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Zero-based position in the source contig.
+    Args:
+        k: K-mer length.
+        kmer: Canonical k-mer sequence.
+        genome_config: Source genome metadata.
+        contig_id: Source contig identifier.
+        position: Zero-based position in the source contig.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         SQLite parameter tuple for ``CANDIDATE_KMER_INSERT_SQL``.
     """
     return (
@@ -1114,18 +982,12 @@ def _flush_candidate_rows(
 ) -> dict[str, int]:
     """Flush candidate and source rows used by candidate-universe mode.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    candidate_rows : list[tuple[object, ...]]
-        Buffered candidate-kmer rows.
-    source_rows : list[tuple[object, ...]]
-        Buffered source rows for the same sampled candidates or hits.
+    Args:
+        connection: Open SQLite connection.
+        candidate_rows: Buffered candidate-kmer rows.
+        source_rows: Buffered source rows for the same sampled candidates or hits.
 
-    Returns
-    -------
-    dict[str, int]
+    Returns:
         Counts of candidate and source rows flushed from Python buffers.
     """
     n_candidate = len(candidate_rows)
@@ -1145,14 +1007,10 @@ def _load_candidate_kmers_by_k(
 ) -> dict[int, set[str]]:
     """Load the bounded candidate universe into memory grouped by k.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection containing ``candidate_kmers``.
+    Args:
+        connection: Open SQLite connection containing ``candidate_kmers``.
 
-    Returns
-    -------
-    dict[int, set[str]]
+    Returns:
         Candidate k-mers grouped by k value.
     """
     candidates: dict[int, set[str]] = defaultdict(set)
@@ -1179,25 +1037,16 @@ def _should_log_progress_update(
     the count changes, while still emitting an occasional heartbeat when the
     count is unchanged for several progress intervals.
 
-    Parameters
-    ----------
-    attempted : int
-        Number of attempted k-mer observations processed so far.
-    last_logged_at : int
-        Attempted-observation count at the previous progress message.
-    current_count : int
-        Current sampled-candidate or candidate-hit count.
-    last_logged_count : int
-        Count reported at the previous progress message.
-    progress_interval : int
-        Minimum attempted-observation interval between progress messages.
-    heartbeat_multiplier : int, optional
-        Number of unchanged progress intervals to tolerate before emitting a
-        heartbeat progress message.
+    Args:
+        attempted: Number of attempted k-mer observations processed so far.
+        last_logged_at: Attempted-observation count at the previous progress message.
+        current_count: Current sampled-candidate or candidate-hit count.
+        last_logged_count: Count reported at the previous progress message.
+        progress_interval: Minimum attempted-observation interval between progress messages.
+        heartbeat_multiplier: Number of unchanged progress intervals to tolerate before emitting a
+            heartbeat progress message.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when a progress message should be emitted.
     """
     if progress_interval <= 0:
@@ -1241,53 +1090,38 @@ def collect_candidate_universe_sqlite(
     are written immediately so every sampled candidate has at least its origin
     genome represented before cross-genome conflict annotation.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome records to sample.
-    k_values : list[int]
-        K-mer sizes to sample.
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    batch_size : int, optional
-        SQLite flush interval for sampled candidate rows.
-    genome_bin_size : int, optional
-        Reference bases per candidate-sampling bin.
-    max_per_genome_bin : int, optional
-        Global fallback maximum sampled candidates per effective genome/k/bin.
-    max_per_genome_bin_by_k : dict[int, int] or None, optional
-        Optional per-k maximum sampled candidates per effective genome/k/bin.
-    min_cross_k_marker_distance : int, optional
-        Minimum same-contig distance between sampled markers from different k
-        values.
-    assembly_aware_binning : bool, optional
-        Whether to lay contigs onto a cumulative assembly coordinate and adapt
-        bin size for small or fragmented assemblies.
-    assembly_small_length : int, optional
-        Effective length threshold for viral-scale/small-assembly handling.
-    assembly_small_min_bin_size : int, optional
-        Minimum candidate bin size used for small assemblies.
-    assembly_small_target_bins : int, optional
-        Approximate target maximum number of bins for small assemblies.
-    assembly_fragmented_contig_count : int, optional
-        Effective contig-count threshold for fragmented-assembly handling.
-    assembly_fragmented_n50_multiplier : float, optional
-        Fragmentation heuristic comparing N50 to the requested bin size.
-    assembly_fragmented_max_global_bins : int, optional
-        Approximate maximum global bins for fragmented assemblies.
-    progress_interval : int, optional
-        Attempted k-mer interval for logging.
-    candidate_k_order : str, optional
-        Order used during candidate sampling. ``long_to_short`` preserves the
-        historical strict long-k-first behaviour. ``short_to_long`` favours raw
-        ONT sensitivity by allowing shorter k values to claim candidate slots
-        before cross-k de-correlation removes nearby markers.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome records to sample.
+        k_values: K-mer sizes to sample.
+        sqlite_path: SQLite database path.
+        batch_size: SQLite flush interval for sampled candidate rows.
+        genome_bin_size: Reference bases per candidate-sampling bin.
+        max_per_genome_bin: Global fallback maximum sampled candidates per effective genome/k/bin.
+        max_per_genome_bin_by_k: Optional per-k maximum sampled candidates per effective
+            genome/k/bin.
+        min_cross_k_marker_distance: Minimum same-contig distance between sampled markers from
+            different k values.
+        assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
+            adapt bin size for small or fragmented assemblies.
+        assembly_small_length: Effective length threshold for viral-scale/small-assembly handling.
+        assembly_small_min_bin_size: Minimum candidate bin size used for small assemblies.
+        assembly_small_target_bins: Approximate target maximum number of bins for small assemblies.
+        assembly_fragmented_contig_count: Effective contig-count threshold for fragmented-assembly
+            handling.
+        assembly_fragmented_n50_multiplier: Fragmentation heuristic comparing N50 to the requested
+            bin size.
+        assembly_fragmented_max_global_bins: Approximate maximum global bins for fragmented
+            assemblies.
+        progress_interval: Attempted k-mer interval for logging.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
+        candidate_k_order: Order used during candidate sampling. ``long_to_short`` preserves the
+            historical strict long-k-first behaviour. ``short_to_long`` favours raw ONT sensitivity
+            by allowing shorter k values to claim candidate slots before cross-k de-correlation
+            removes nearby markers.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-genome candidate-sampling summaries.
     """
     if batch_size <= 0:
@@ -1296,9 +1130,7 @@ def collect_candidate_universe_sqlite(
         raise ValueError("genome_bin_size must be positive")
     if max_per_genome_bin <= 0:
         raise ValueError("max_per_genome_bin must be positive")
-    formatted_bin_quotas = format_max_per_genome_bin_by_k(
-        quotas=max_per_genome_bin_by_k
-    )
+    formatted_bin_quotas = format_max_per_genome_bin_by_k(quotas=max_per_genome_bin_by_k)
     if min_cross_k_marker_distance < 0:
         raise ValueError("min_cross_k_marker_distance must be non-negative")
     if progress_interval <= 0:
@@ -1344,9 +1176,7 @@ def collect_candidate_universe_sqlite(
             source_buffer: list[tuple[object, ...]] = []
             bin_counts: dict[tuple[int, str, int], int] = defaultdict(int)
             selected_positions: list[tuple[str, int, int]] = []
-            cross_k_index = _CrossKPositionIndex(
-                min_distance=min_cross_k_marker_distance
-            )
+            cross_k_index = _CrossKPositionIndex(min_distance=min_cross_k_marker_distance)
             contig_offsets: dict[str, int] = {}
             assembly_stats = None
             assembly_bin_plan = None
@@ -1515,17 +1345,13 @@ def collect_candidate_universe_sqlite(
                     ),
                     "assembly_n50": assembly_stats.n50 if assembly_stats else "",
                     "assembly_estimated_global_bins": (
-                        assembly_bin_plan.estimated_global_bins
-                        if assembly_bin_plan
-                        else ""
+                        assembly_bin_plan.estimated_global_bins if assembly_bin_plan else ""
                     ),
                     "assembly_bin_plan_reason": (
                         assembly_bin_plan.reason if assembly_bin_plan else ""
                     ),
                     "sampling_bin_phase": (
-                        "shifted_by_k_global_assembly"
-                        if assembly_aware_binning
-                        else "shifted_by_k"
+                        "shifted_by_k_global_assembly" if assembly_aware_binning else "shifted_by_k"
                     ),
                 }
             )
@@ -1551,24 +1377,17 @@ def annotate_candidate_universe_sources_sqlite(
     near-neighbour/outgroup validation while avoiding SQLite writes for every
     non-candidate sliding-window observation.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome records to scan for candidate hits.
-    k_values : list[int]
-        K-mer sizes to scan.
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    batch_size : int, optional
-        SQLite flush interval for source-hit rows.
-    progress_interval : int, optional
-        Attempted k-mer interval for logging.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome records to scan for candidate hits.
+        k_values: K-mer sizes to scan.
+        sqlite_path: SQLite database path.
+        batch_size: SQLite flush interval for source-hit rows.
+        progress_interval: Attempted k-mer interval for logging.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-genome candidate-hit annotation summaries.
     """
     if batch_size <= 0:
@@ -1697,6 +1516,7 @@ def annotate_candidate_universe_sources_sqlite(
         connection.close()
     return summaries
 
+
 def collect_global_kmer_sources_sqlite(
     *,
     genome_configs: Iterable[GenomeConfig],
@@ -1722,22 +1542,35 @@ def collect_global_kmer_sources_sqlite(
 ) -> list[dict[str, object]]:
     """Collect source metadata for all genomes in one global SQLite index.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome records to index.
-    k_values : list[int]
-        K-mer sizes to collect.
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    batch_size : int, optional
-        Commit interval in attempted k-mer observations.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome records to index.
+        k_values: K-mer sizes to collect.
+        sqlite_path: SQLite database path.
+        batch_size: Commit interval in attempted k-mer observations.
+        source_index_mode: Either ``source_rows`` or ``aggregated``.
+        progress_interval: Attempted k-mer interval for logging.
+        genome_bin_size: Reference bases per bin.
+        max_per_genome_bin: Global fallback maximum retained markers per source genome/contig/bin.
+        max_per_genome_bin_by_k: Optional per-k marker-selection bin quotas.
+        min_cross_k_marker_distance: Minimum reference distance between retained markers from
+            different k values in independent multi-k marker selection.
+        assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
+            adapt bin size for small or fragmented assemblies.
+        assembly_small_length: Effective length threshold for viral-scale/small-assembly handling.
+        assembly_small_min_bin_size: Minimum candidate bin size used for small assemblies.
+        assembly_small_target_bins: Approximate target maximum number of bins for small assemblies.
+        assembly_fragmented_contig_count: Effective contig-count threshold for fragmented-assembly
+            handling.
+        assembly_fragmented_n50_multiplier: Fragmentation heuristic comparing N50 to the requested
+            bin size.
+        assembly_fragmented_max_global_bins: Approximate maximum global bins for fragmented
+            assemblies.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
+        candidate_k_order: User-specified order or ``auto``.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-genome collection summary records.
     """
     if batch_size <= 0:
@@ -1925,18 +1758,12 @@ def _has_reportable_source(
 ) -> bool:
     """Return whether an evidence group has at least one reportable source.
 
-    Parameters
-    ----------
-    roles : set[str]
-        Roles observed for a k-mer.
-    role_filter : set[str]
-        Optional whitelist of candidate/reportable roles.
-    excluded_roles : set[str]
-        Roles that should not be reportable candidates.
+    Args:
+        roles: Roles observed for a k-mer.
+        role_filter: Optional whitelist of candidate/reportable roles.
+        excluded_roles: Roles that should not be reportable candidates.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when the k-mer has a reportable source.
     """
     if role_filter:
@@ -1951,16 +1778,11 @@ def _insert_retained_diagnostic(
 ) -> bool:
     """Insert a retained diagnostic k-mer.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    diagnostic : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        connection: Open SQLite connection.
+        diagnostic: Diagnostic k-mer record.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if a new row was inserted.
     """
     cursor = connection.execute(
@@ -2001,30 +1823,20 @@ def _diagnostic_from_global_row(
 ) -> DiagnosticKmer:
     """Create a DiagnosticKmer from one global source-index row.
 
-    Parameters
-    ----------
-    row : sqlite3.Row
-        Row from ``global_kmers``.
-    evidence_taxid : str
-        Taxid represented by the diagnostic k-mer.
-    evidence_name : str
-        Taxonomic name represented by the diagnostic k-mer.
-    evidence_rank : str
-        Evidence rank.
-    lineage_taxids : str
-        Semicolon-separated lineage taxids for evidence_taxid.
+    Args:
+        row: Row from ``global_kmers``.
+        evidence_taxid: Taxid represented by the diagnostic k-mer.
+        evidence_name: Taxonomic name represented by the diagnostic k-mer.
+        evidence_rank: Evidence rank.
+        lineage_taxids: Semicolon-separated lineage taxids for evidence_taxid.
 
-    Returns
-    -------
-    DiagnosticKmer
+    Returns:
         Diagnostic k-mer record.
     """
     species_names = _normalise_semicolon_set(row["species_names"])
     clades = _normalise_semicolon_set(row["clades"])
     species_name = (
-        next(iter(species_names))
-        if evidence_rank == "species" and len(species_names) == 1
-        else ""
+        next(iter(species_names)) if evidence_rank == "species" and len(species_names) == 1 else ""
     )
     clade = next(iter(clades)) if len(clades) == 1 else evidence_name
     panel_type = "species_unique" if evidence_rank == "species" else f"{evidence_rank}_core"
@@ -2048,16 +1860,11 @@ def _diagnostic_from_global_row(
 def _single_semicolon_value(value: str | None) -> str:
     """Return a value only when a semicolon field has exactly one item.
 
-    Parameters
-    ----------
-    value : str or None
-        Semicolon-separated field.
+    Args:
+        value: Semicolon-separated field.
 
-    Returns
-    -------
-    str
-        The only non-empty value, or an empty string if zero or multiple values
-        are present.
+    Returns:
+        The only non-empty value, or an empty string if zero or multiple values are present.
     """
     if not value:
         return ""
@@ -2084,26 +1891,16 @@ def _diagnostic_tuple_from_global_row(
 ) -> tuple[object, ...]:
     """Create a retained-kmer SQLite tuple from one global source row.
 
-    Parameters
-    ----------
-    row : sqlite3.Row
-        Row from ``global_kmers``.
-    evidence_taxid : str
-        Taxid represented by the diagnostic k-mer.
-    evidence_name : str
-        Taxonomic name represented by the diagnostic k-mer.
-    evidence_rank : str
-        Evidence rank.
-    lineage_taxids : str
-        Semicolon-separated lineage taxids for evidence_taxid.
+    Args:
+        row: Row from ``global_kmers``.
+        evidence_taxid: Taxid represented by the diagnostic k-mer.
+        evidence_name: Taxonomic name represented by the diagnostic k-mer.
+        evidence_rank: Evidence rank.
+        lineage_taxids: Semicolon-separated lineage taxids for evidence_taxid.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         SQLite parameter tuple for ``retained_kmers`` insertion.
 
-    Notes
-    -----
     This helper intentionally avoids constructing a ``DiagnosticKmer`` for the
     evidence-assignment hot path. Large builds may evaluate millions of rows,
     so avoiding repeated dataclass construction and repeated set parsing gives
@@ -2148,16 +1945,11 @@ def _flush_retained_rows(
 ) -> int:
     """Flush buffered retained-kmer rows to SQLite.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    rows : list[tuple[object, ...]]
-        Buffered retained-kmer rows.
+    Args:
+        connection: Open SQLite connection.
+        rows: Buffered retained-kmer rows.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of newly inserted rows.
     """
     if not rows:
@@ -2177,27 +1969,19 @@ def _cached_taxid_tuple(
 ) -> tuple[str, ...]:
     """Return a cached normalised taxid tuple from a semicolon field.
 
-    Parameters
-    ----------
-    taxid_text : str
-        Semicolon-separated source taxids.
-    taxonomy_db : TaxonomyDatabase
-        Taxonomy database used for taxid normalisation.
-    cache : dict[str, tuple[str, ...]]
-        Cache keyed by the raw semicolon field.
+    Args:
+        taxid_text: Semicolon-separated source taxids.
+        taxonomy_db: Taxonomy database used for taxid normalisation.
+        cache: Cache keyed by the raw semicolon field.
 
-    Returns
-    -------
-    tuple[str, ...]
+    Returns:
         Sorted non-empty normalised taxids.
     """
     cached = cache.get(taxid_text)
     if cached is not None:
         return cached
     values = {
-        taxonomy_db.normalise_taxid(item)
-        for item in str(taxid_text or "").split(";")
-        if item
+        taxonomy_db.normalise_taxid(item) for item in str(taxid_text or "").split(";") if item
     }
     result = tuple(sorted(taxid for taxid in values if taxid))
     cache[taxid_text] = result
@@ -2213,20 +1997,13 @@ def _cached_reportable_roles(
 ) -> bool:
     """Return whether a semicolon role field has reportable evidence.
 
-    Parameters
-    ----------
-    role_text : str
-        Semicolon-separated roles.
-    role_filter : set[str]
-        Optional whitelist of candidate/reportable roles.
-    excluded_roles : set[str]
-        Roles that should not be reportable candidates.
-    cache : dict[str, bool]
-        Cache keyed by the raw role field.
+    Args:
+        role_text: Semicolon-separated roles.
+        role_filter: Optional whitelist of candidate/reportable roles.
+        excluded_roles: Roles that should not be reportable candidates.
+        cache: Cache keyed by the raw role field.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when the role field has at least one reportable source.
     """
     cached = cache.get(role_text)
@@ -2252,25 +2029,17 @@ def _cached_evidence_assignment(
 ) -> tuple[str, str, str, str, str]:
     """Return cached taxonomic evidence assignment for a source-taxid tuple.
 
-    Parameters
-    ----------
-    source_taxids : tuple[str, ...]
-        Sorted normalised source taxids.
-    taxonomy_db : TaxonomyDatabase
-        Taxonomy database.
-    ranks : list[str]
-        Preferred evidence ranks.
-    target_taxid : str
-        Optional subtree restriction.
-    cache : dict[tuple[str, ...], tuple[str, str, str, str, str]]
-        Cache keyed by source taxid tuple. The first returned field is a status
-        label: ``ok``, ``unranked`` or ``outside_target``.
+    Args:
+        source_taxids: Sorted normalised source taxids.
+        taxonomy_db: Taxonomy database.
+        ranks: Preferred evidence ranks.
+        target_taxid: Optional subtree restriction.
+        cache: Cache keyed by source taxid tuple. The first returned field is a status label:
+            ``ok``, ``unranked`` or ``outside_target``.
 
-    Returns
-    -------
-    tuple[str, str, str, str, str]
-        Status, evidence taxid, evidence name, evidence rank and semicolon
-        lineage. Non-``ok`` statuses return empty evidence fields.
+    Returns:
+        Status, evidence taxid, evidence name, evidence rank and semicolon lineage. Non-``ok``
+            statuses return empty evidence fields.
     """
     cached = cache.get(source_taxids)
     if cached is not None:
@@ -2301,18 +2070,13 @@ def _cached_evidence_assignment(
     return result
 
 
-
 def _rank_group(evidence_rank: str) -> str:
     """Return a coarse rank group for audit reporting.
 
-    Parameters
-    ----------
-    evidence_rank : str
-        Assigned evidence rank.
+    Args:
+        evidence_rank: Assigned evidence rank.
 
-    Returns
-    -------
-    str
+    Returns:
         ``species``, ``genus``, ``higher_rank`` or ``none``.
     """
     if evidence_rank == "species":
@@ -2327,36 +2091,27 @@ def _rank_group(evidence_rank: str) -> str:
 def _count_semicolon_values(value: str | None) -> int:
     """Count unique non-empty values in a semicolon-delimited field.
 
-    Parameters
-    ----------
-    value : str or None
-        Semicolon-separated value.
+    Args:
+        value: Semicolon-separated value.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of unique non-empty items.
     """
     return len(_normalise_semicolon_set(value))
 
 
-def _empty_candidate_audit_record(*, origin_species_name: str, origin_taxid: str, origin_role: str, k: int) -> dict[str, object]:
+def _empty_candidate_audit_record(
+    *, origin_species_name: str, origin_taxid: str, origin_role: str, k: int
+) -> dict[str, object]:
     """Create an empty candidate-universe audit record.
 
-    Parameters
-    ----------
-    origin_species_name : str
-        Species name from which the candidate was first sampled.
-    origin_taxid : str
-        Taxid from which the candidate was first sampled.
-    origin_role : str
-        Build role from which the candidate was first sampled.
-    k : int
-        K-mer size.
+    Args:
+        origin_species_name: Species name from which the candidate was first sampled.
+        origin_taxid: Taxid from which the candidate was first sampled.
+        origin_role: Build role from which the candidate was first sampled.
+        k: K-mer size.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Mutable audit summary record.
     """
     return {
@@ -2400,28 +2155,18 @@ def summarise_candidate_universe_audit_sqlite(
     higher-rank evidence, become non-reportable, or are outside the requested
     target subtree.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database produced by the global candidate builder.
-    taxonomy_db : TaxonomyDatabase
-        Taxonomy database used for evidence assignment.
-    preferred_ranks : list[str] or None, optional
-        Evidence ranks to retain. Defaults to ``CORE_RANK_ORDER``.
-    target_taxid : str, optional
-        Optional subtree restriction.
-    candidate_roles : iterable of str or None, optional
-        Optional whitelist of reportable roles.
-    excluded_candidate_roles : iterable of str or None, optional
-        Roles excluded from reportable status when no whitelist is supplied.
-    batch_size : int, optional
-        Number of candidate rows to fetch per SQLite batch.
-    logger : logging.Logger or None, optional
-        Logger for audit progress.
+    Args:
+        sqlite_path: SQLite database produced by the global candidate builder.
+        taxonomy_db: Taxonomy database used for evidence assignment.
+        preferred_ranks: Evidence ranks to retain. Defaults to ``CORE_RANK_ORDER``.
+        target_taxid: Optional subtree restriction.
+        candidate_roles: Optional whitelist of reportable roles.
+        excluded_candidate_roles: Roles excluded from reportable status when no whitelist is
+            supplied.
+        batch_size: Number of candidate rows to fetch per SQLite batch.
+        logger: Logger for audit progress.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Candidate validation audit records grouped by origin species and k.
     """
     if taxonomy_db is None:
@@ -2495,16 +2240,26 @@ def summarise_candidate_universe_audit_sqlite(
                     cache=taxid_tuple_cache,
                 )
                 if source_taxids:
-                    record["globally_validated_candidates"] = int(record["globally_validated_candidates"]) + 1
+                    record["globally_validated_candidates"] = (
+                        int(record["globally_validated_candidates"]) + 1
+                    )
                 source_taxid_count = len(source_taxids)
                 source_genome_count = _count_semicolon_values(row["genome_ids"])
                 source_species_count = _count_semicolon_values(row["species_names"])
-                record["max_source_taxids"] = max(int(record["max_source_taxids"]), source_taxid_count)
-                record["max_source_genomes"] = max(int(record["max_source_genomes"]), source_genome_count)
+                record["max_source_taxids"] = max(
+                    int(record["max_source_taxids"]), source_taxid_count
+                )
+                record["max_source_genomes"] = max(
+                    int(record["max_source_genomes"]), source_genome_count
+                )
                 if source_taxid_count > 1:
-                    record["shared_with_other_taxa_candidates"] = int(record["shared_with_other_taxa_candidates"]) + 1
+                    record["shared_with_other_taxa_candidates"] = (
+                        int(record["shared_with_other_taxa_candidates"]) + 1
+                    )
                 if source_species_count > 1:
-                    record["shared_with_other_species_candidates"] = int(record["shared_with_other_species_candidates"]) + 1
+                    record["shared_with_other_species_candidates"] = (
+                        int(record["shared_with_other_species_candidates"]) + 1
+                    )
 
                 if not source_taxids:
                     record["unranked_candidates"] = int(record["unranked_candidates"]) + 1
@@ -2515,7 +2270,9 @@ def summarise_candidate_universe_audit_sqlite(
                     excluded_roles=excluded_roles,
                     cache=role_reportable_cache,
                 ):
-                    record["non_reportable_candidates"] = int(record["non_reportable_candidates"]) + 1
+                    record["non_reportable_candidates"] = (
+                        int(record["non_reportable_candidates"]) + 1
+                    )
                     continue
                 evidence_status, _, _, evidence_rank, _ = _cached_evidence_assignment(
                     source_taxids=source_taxids,
@@ -2528,7 +2285,9 @@ def summarise_candidate_universe_audit_sqlite(
                     record["unranked_candidates"] = int(record["unranked_candidates"]) + 1
                     continue
                 if evidence_status == "outside_target":
-                    record["outside_target_candidates"] = int(record["outside_target_candidates"]) + 1
+                    record["outside_target_candidates"] = (
+                        int(record["outside_target_candidates"]) + 1
+                    )
                     continue
                 rank_group = _rank_group(evidence_rank)
                 if rank_group == "species":
@@ -2551,14 +2310,14 @@ def summarise_candidate_universe_audit_sqlite(
         record = records[key]
         candidate_count = int(record["candidate_kmers"])
         validated_count = int(record["globally_validated_candidates"])
-        record["validated_fraction"] = (
-            validated_count / candidate_count if candidate_count else 0.0
-        )
+        record["validated_fraction"] = validated_count / candidate_count if candidate_count else 0.0
         record["species_level_fraction"] = (
             int(record["species_level_candidates"]) / candidate_count if candidate_count else 0.0
         )
         record["shared_with_other_taxa_fraction"] = (
-            int(record["shared_with_other_taxa_candidates"]) / candidate_count if candidate_count else 0.0
+            int(record["shared_with_other_taxa_candidates"]) / candidate_count
+            if candidate_count
+            else 0.0
         )
         audit_records.append(record)
     if logger:
@@ -2568,6 +2327,7 @@ def summarise_candidate_universe_audit_sqlite(
             len(audit_records),
         )
     return audit_records
+
 
 def assign_global_candidate_evidence_sqlite(
     *,
@@ -2583,30 +2343,19 @@ def assign_global_candidate_evidence_sqlite(
 ) -> list[dict[str, object]]:
     """Assign taxonomic evidence from a global source index.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database containing ``global_kmers``.
-    taxonomy_db : TaxonomyDatabase
-        Parsed taxonomy database.
-    preferred_ranks : list[str] or None, optional
-        Evidence ranks to retain.
-    target_taxid : str, optional
-        Optional taxid subtree restriction.
-    candidate_roles : iterable of str or None, optional
-        Optional whitelist of reportable source roles.
-    excluded_candidate_roles : iterable of str or None, optional
-        Roles excluded from reportable evidence when no whitelist is supplied.
-    batch_size : int, optional
-        Commit interval for retained evidence.
-    max_per_evidence_per_k : int or None, optional
-        Optional cap per evidence taxon/rank/k bucket.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        sqlite_path: SQLite database containing ``global_kmers``.
+        taxonomy_db: Parsed taxonomy database.
+        preferred_ranks: Evidence ranks to retain.
+        target_taxid: Optional taxid subtree restriction.
+        candidate_roles: Optional whitelist of reportable source roles.
+        excluded_candidate_roles: Roles excluded from reportable evidence when no whitelist is
+            supplied.
+        batch_size: Commit interval for retained evidence.
+        max_per_evidence_per_k: Optional cap per evidence taxon/rank/k bucket.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Evidence assignment summary records.
     """
     if batch_size <= 0:
@@ -2756,14 +2505,38 @@ def assign_global_candidate_evidence_sqlite(
         connection.close()
 
     return [
-        {"stage": "assign_global_evidence", "metric": "global_kmers_considered", "value": considered},
+        {
+            "stage": "assign_global_evidence",
+            "metric": "global_kmers_considered",
+            "value": considered,
+        },
         {"stage": "assign_global_evidence", "metric": "diagnostics_retained", "value": retained},
         {"stage": "assign_global_evidence", "metric": "duplicates_ignored", "value": duplicates},
-        {"stage": "assign_global_evidence", "metric": "skipped_no_taxid", "value": skipped_no_taxid},
-        {"stage": "assign_global_evidence", "metric": "skipped_unranked", "value": skipped_unranked},
-        {"stage": "assign_global_evidence", "metric": "skipped_outside_target", "value": skipped_outside_target},
-        {"stage": "assign_global_evidence", "metric": "skipped_non_reportable", "value": skipped_non_reportable},
-        {"stage": "assign_global_evidence", "metric": "skipped_by_limit", "value": skipped_by_limit},
+        {
+            "stage": "assign_global_evidence",
+            "metric": "skipped_no_taxid",
+            "value": skipped_no_taxid,
+        },
+        {
+            "stage": "assign_global_evidence",
+            "metric": "skipped_unranked",
+            "value": skipped_unranked,
+        },
+        {
+            "stage": "assign_global_evidence",
+            "metric": "skipped_outside_target",
+            "value": skipped_outside_target,
+        },
+        {
+            "stage": "assign_global_evidence",
+            "metric": "skipped_non_reportable",
+            "value": skipped_non_reportable,
+        },
+        {
+            "stage": "assign_global_evidence",
+            "metric": "skipped_by_limit",
+            "value": skipped_by_limit,
+        },
     ]
 
 
@@ -2774,16 +2547,11 @@ def iter_retained_global_candidate_diagnostics(
 ) -> Iterator[DiagnosticKmer]:
     """Yield retained diagnostics from a global all-candidate database.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    chunk_size : int, optional
-        Number of rows fetched per SQLite batch.
+    Args:
+        sqlite_path: SQLite database path.
+        chunk_size: Number of rows fetched per SQLite batch.
 
-    Yields
-    ------
-    DiagnosticKmer
+    Yields:
         Retained diagnostic k-mer record.
     """
     if chunk_size <= 0:
@@ -2831,14 +2599,10 @@ def summarise_retained_global_candidate_evidence(
 ) -> list[dict[str, object]]:
     """Summarise retained global all-candidate diagnostics.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
+    Args:
+        sqlite_path: SQLite database path.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Summary rows grouped by evidence bucket.
     """
     connection = _connect(sqlite_path=sqlite_path)
@@ -2907,39 +2671,43 @@ def build_global_candidate_evidence_sqlite(
 ) -> GlobalCandidateEvidenceBuildResult:
     """Build a global query-agnostic evidence database.
 
-    Parameters
-    ----------
-    genome_configs : list of GenomeConfig
-        Genome records to index once.
-    k_values : list[int]
-        K-mer sizes.
-    sqlite_path : str or pathlib.Path
-        SQLite path used for the global index and retained evidence.
-    taxonomy_db : TaxonomyDatabase
-        Parsed taxonomy database. Required for global evidence assignment.
-    target_taxid : str, optional
-        Optional subtree restriction. Leave blank for broad panels.
-    preferred_ranks : list[str] or None, optional
-        Evidence ranks to retain.
-    candidate_roles : iterable of str or None, optional
-        Optional whitelist of reportable roles.
-    excluded_candidate_roles : iterable of str or None, optional
-        Roles excluded from reportable candidate status when no whitelist is set.
-    batch_size : int, optional
-        SQLite commit and fetch interval.
-    max_per_evidence_per_k : int or None, optional
-        Optional cap per evidence bucket and k.
-    source_index_mode : str, optional
-        Source-index implementation. ``source_rows`` is the default faster mode.
-        ``aggregated`` preserves the legacy direct-upsert implementation.
-    progress_interval : int, optional
-        Attempted k-mer interval for progress logging while indexing genomes.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        genome_configs: Genome records to index once.
+        k_values: K-mer sizes.
+        sqlite_path: SQLite path used for the global index and retained evidence.
+        taxonomy_db: Parsed taxonomy database. Required for global evidence assignment.
+        target_taxid: Optional subtree restriction. Leave blank for broad panels.
+        preferred_ranks: Evidence ranks to retain.
+        candidate_roles: Optional whitelist of reportable roles.
+        excluded_candidate_roles: Roles excluded from reportable candidate status when no whitelist
+            is set.
+        batch_size: SQLite commit and fetch interval.
+        max_per_evidence_per_k: Optional cap per evidence bucket and k.
+        source_index_mode: Source-index implementation. ``source_rows`` is the default faster mode.
+            ``aggregated`` preserves the legacy direct-upsert implementation.
+        progress_interval: Attempted k-mer interval for progress logging while indexing genomes.
+        genome_bin_size: Reference bases per bin.
+        max_per_genome_bin: Global fallback maximum retained markers per source genome/contig/bin.
+        max_per_genome_bin_by_k: Optional per-k marker-selection bin quotas.
+        min_cross_k_marker_distance: Minimum reference distance between retained markers from
+            different k values in independent multi-k marker selection.
+        assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
+            adapt bin size for small or fragmented assemblies.
+        assembly_small_length: Effective length threshold for viral-scale/small-assembly handling.
+        assembly_small_min_bin_size: Minimum candidate bin size used for small assemblies.
+        assembly_small_target_bins: Approximate target maximum number of bins for small assemblies.
+        assembly_fragmented_contig_count: Effective contig-count threshold for fragmented-assembly
+            handling.
+        assembly_fragmented_n50_multiplier: Fragmentation heuristic comparing N50 to the requested
+            bin size.
+        assembly_fragmented_max_global_bins: Approximate maximum global bins for fragmented
+            assemblies.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
+        candidate_k_order: User-specified order or ``auto``.
+        logger: Logger.
 
-    Returns
-    -------
-    GlobalCandidateEvidenceBuildResult
+    Returns:
         Build metadata.
     """
     if taxonomy_db is None:
@@ -2968,9 +2736,7 @@ def build_global_candidate_evidence_sqlite(
             len(genome_configs),
             len(k_values),
         )
-        logger.info(
-            "Each genome will be indexed once before taxonomic evidence assignment"
-        )
+        logger.info("Each genome will be indexed once before taxonomic evidence assignment")
         logger.info("Global source-index mode: %s", source_index_mode)
         logger.info("Candidate k sampling order: %s", candidate_k_order)
         if max_per_genome_bin_by_k:
@@ -3016,12 +2782,8 @@ def build_global_candidate_evidence_sqlite(
 
     connection = _connect(sqlite_path=db_path)
     try:
-        global_kmer_count = connection.execute(
-            "SELECT COUNT(*) FROM global_kmers"
-        ).fetchone()[0]
-        retained_count = connection.execute(
-            "SELECT COUNT(*) FROM retained_kmers"
-        ).fetchone()[0]
+        global_kmer_count = connection.execute("SELECT COUNT(*) FROM global_kmers").fetchone()[0]
+        retained_count = connection.execute("SELECT COUNT(*) FROM retained_kmers").fetchone()[0]
     finally:
         connection.close()
 

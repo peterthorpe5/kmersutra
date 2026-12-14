@@ -63,9 +63,7 @@ PANEL_FIELDNAMES = [
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -301,10 +299,7 @@ def parse_args() -> argparse.Namespace:
         "--module_gate_ranks",
         nargs="+",
         default=sorted(DEFAULT_GATE_RANKS),
-        help=(
-            "Evidence ranks used as gate markers during automatic hierarchical "
-            "module export."
-        ),
+        help=("Evidence ranks used as gate markers during automatic hierarchical module export."),
     )
     parser.add_argument(
         "--module_min_gate_unique_kmers",
@@ -463,10 +458,7 @@ def parse_args() -> argparse.Namespace:
         "--global_index_progress_interval",
         type=int,
         default=5000000,
-        help=(
-            "Attempted k-mer interval for progress logging during global "
-            "source indexing."
-        ),
+        help=("Attempted k-mer interval for progress logging during global source indexing."),
     )
 
     parser.add_argument(
@@ -502,18 +494,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-
 def _diagnostic_retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str, int]:
     """Return the throttling key for one diagnostic k-mer.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    tuple[str, str, str, str, int]
+    Returns:
         Retention key based on evidence type, taxon and k value.
     """
     return (
@@ -528,14 +515,10 @@ def _diagnostic_retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str,
 def _summary_key(item: DiagnosticKmer) -> tuple[str, str, str, str, str, int]:
     """Return the panel-summary key for one diagnostic k-mer.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    tuple[str, str, str, str, str, int]
+    Returns:
         Summary key.
     """
     return (
@@ -562,32 +545,21 @@ def _write_panel_streaming(
 ) -> tuple[int, list[dict[str, object]]]:
     """Write diagnostic k-mers to a panel file while summarising counts.
 
-    Parameters
-    ----------
-    diagnostic_kmers : iterable
-        Iterable of DiagnosticKmer records.
-    panel_path : pathlib.Path
-        Output TSV or TSV.GZ path.
-    max_per_species_per_k : int | None
-        Optional maximum number of retained records per evidence bucket and k.
-    logger : logging.Logger
-        Logger for progress messages.
-    marker_selection : str, optional
-        Retention strategy. Use ``genome_spread`` to thin capped panels across
-        source genome bins rather than retaining the first passing markers.
-    genome_bin_size : int, optional
-        Reference bases per genome bin for genome-spread selection.
-    max_per_genome_bin : int, optional
-        Global fallback maximum retained markers per source genome/contig/bin.
-    max_per_genome_bin_by_k : dict[int, int] or None, optional
-        Optional per-k marker-selection bin quotas.
-    min_cross_k_marker_distance : int, optional
-        Minimum reference distance between retained markers from different k
-        values in independent multi-k marker selection.
+    Args:
+        diagnostic_kmers: Iterable of DiagnosticKmer records.
+        panel_path: Output TSV or TSV.GZ path.
+        max_per_species_per_k: Optional maximum number of retained records per evidence bucket and
+            k.
+        logger: Logger for progress messages.
+        marker_selection: Retention strategy. Use ``genome_spread`` to thin capped panels across
+            source genome bins rather than retaining the first passing markers.
+        genome_bin_size: Reference bases per genome bin for genome-spread selection.
+        max_per_genome_bin: Global fallback maximum retained markers per source genome/contig/bin.
+        max_per_genome_bin_by_k: Optional per-k marker-selection bin quotas.
+        min_cross_k_marker_distance: Minimum reference distance between retained markers from
+            different k values in independent multi-k marker selection.
 
-    Returns
-    -------
-    tuple[int, list[dict[str, object]]]
+    Returns:
         Number of retained diagnostic k-mers and panel summary rows.
     """
     from collections import defaultdict
@@ -637,8 +609,7 @@ def _write_panel_streaming(
             summary_counts[_summary_key(item)] += 1
             record = item.to_record()
             handle.write(
-                "\t".join(str(record.get(column, "")) for column in PANEL_FIELDNAMES)
-                + "\n"
+                "\t".join(str(record.get(column, "")) for column in PANEL_FIELDNAMES) + "\n"
             )
             n_written += 1
             if n_written % 100000 == 0:
@@ -654,8 +625,9 @@ def _write_panel_streaming(
             "k": k,
             "diagnostic_kmers": count,
         }
-        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count
-        in sorted(summary_counts.items())
+        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count in sorted(
+            summary_counts.items()
+        )
     ]
     return n_written, summary
 
@@ -669,29 +641,20 @@ def _maybe_write_panel_parquet(
 ) -> Path | None:
     """Write an optional Parquet companion panel and return its path.
 
-    Parameters
-    ----------
-    panel_path : pathlib.Path
-        Existing TSV.GZ flat panel.
-    panel_parquet_path : pathlib.Path
-        Desired Parquet companion path.
-    panel_storage_format : str
-        One of ``auto``, ``tsv`` or ``parquet``.
-    logger : logging.Logger
-        Logger for progress and fallback messages.
+    Args:
+        panel_path: Existing TSV.GZ flat panel.
+        panel_parquet_path: Desired Parquet companion path.
+        panel_storage_format: One of ``auto``, ``tsv`` or ``parquet``.
+        logger: Logger for progress and fallback messages.
 
-    Returns
-    -------
-    pathlib.Path or None
+    Returns:
         Parquet path when written, otherwise None.
     """
     if panel_storage_format == "tsv":
         logger.info("Skipping screen-panel Parquet export because TSV was requested")
         return None
     if panel_storage_format == "auto" and not pyarrow_available():
-        logger.warning(
-            "pyarrow is not available; keeping TSV.GZ screen panels only"
-        )
+        logger.warning("pyarrow is not available; keeping TSV.GZ screen panels only")
         return None
 
     try:
@@ -712,9 +675,7 @@ def _maybe_write_panel_parquet(
     except OptionalParquetDependencyError:
         if panel_storage_format == "parquet":
             raise
-        logger.warning(
-            "pyarrow became unavailable during Parquet export; keeping TSV.GZ only"
-        )
+        logger.warning("pyarrow became unavailable during Parquet export; keeping TSV.GZ only")
         return None
 
     logger.info(
@@ -725,26 +686,18 @@ def _maybe_write_panel_parquet(
     return panel_parquet_path
 
 
-
 def resolve_candidate_k_order(*, marker_profile: str, candidate_k_order: str) -> str:
     """Resolve the candidate k sampling order for the selected build profile.
 
-    Parameters
-    ----------
-    marker_profile : str
-        High-level marker profile.
-    candidate_k_order : str
-        User-specified order or ``auto``.
+    Args:
+        marker_profile: High-level marker profile.
+        candidate_k_order: User-specified order or ``auto``.
 
-    Returns
-    -------
-    str
+    Returns:
         Concrete candidate k sampling order.
 
-    Raises
-    ------
-    ValueError
-        If an unsupported profile or order is supplied.
+    Raises:
+        ValueError: If an unsupported profile or order is supplied.
     """
     valid_profiles = {
         "default",
@@ -755,13 +708,9 @@ def resolve_candidate_k_order(*, marker_profile: str, candidate_k_order: str) ->
     }
     valid_orders = {"auto", "long_to_short", "short_to_long", "input"}
     if marker_profile not in valid_profiles:
-        raise ValueError(
-            "marker_profile must be one of: " + ", ".join(sorted(valid_profiles))
-        )
+        raise ValueError("marker_profile must be one of: " + ", ".join(sorted(valid_profiles)))
     if candidate_k_order not in valid_orders:
-        raise ValueError(
-            "candidate_k_order must be one of: " + ", ".join(sorted(valid_orders))
-        )
+        raise ValueError("candidate_k_order must be one of: " + ", ".join(sorted(valid_orders)))
     if candidate_k_order != "auto":
         return candidate_k_order
     if marker_profile == "raw_ont_balanced":
@@ -775,23 +724,16 @@ def resolve_candidate_k_order(*, marker_profile: str, candidate_k_order: str) ->
     return "long_to_short"
 
 
-
-
 def resolve_min_cross_k_marker_distance(
     *, marker_profile: str, min_cross_k_marker_distance: int | None
 ) -> int:
     """Resolve the profile-specific cross-k spacing default.
 
-    Parameters
-    ----------
-    marker_profile : str
-        Selected marker profile.
-    min_cross_k_marker_distance : int or None
-        User-specified distance, or ``None`` when omitted.
+    Args:
+        marker_profile: Selected marker profile.
+        min_cross_k_marker_distance: User-specified distance, or ``None`` when omitted.
 
-    Returns
-    -------
-    int
+    Returns:
         Effective minimum cross-k spacing.
     """
     if min_cross_k_marker_distance is not None:
@@ -812,21 +754,14 @@ def resolve_max_per_genome_bin_by_k(
 ) -> dict[int, int]:
     """Resolve profile-specific per-k candidate bin quotas.
 
-    Parameters
-    ----------
-    marker_profile : str
-        Selected marker profile.
-    max_per_genome_bin_by_k : str
-        User-specified quota string.
+    Args:
+        marker_profile: Selected marker profile.
+        max_per_genome_bin_by_k: User-specified quota string.
 
-    Returns
-    -------
-    dict[int, int]
+    Returns:
         Effective per-k quota mapping.
     """
-    explicit = parse_max_per_genome_bin_by_k_spec(
-        spec=max_per_genome_bin_by_k
-    )
+    explicit = parse_max_per_genome_bin_by_k_spec(spec=max_per_genome_bin_by_k)
     if explicit:
         return explicit
     if marker_profile in {"raw_ont_multik_balanced", "raw_ont_multik_locus_balanced"}:
@@ -835,8 +770,13 @@ def resolve_max_per_genome_bin_by_k(
         return {51: 4, 77: 6, 101: 4, 151: 1}
     return {}
 
+
 def main() -> None:
-    """Run the panel builder."""
+    """Run the panel builder.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     candidate_k_order = resolve_candidate_k_order(
         marker_profile=args.marker_profile,
@@ -882,7 +822,9 @@ def main() -> None:
     logger.info("Small assembly target bins: %d", args.assembly_small_target_bins)
     logger.info("Fragmented assembly contig threshold: %d", args.assembly_fragmented_contig_count)
     logger.info("Fragmented assembly N50 multiplier: %.3f", args.assembly_fragmented_n50_multiplier)
-    logger.info("Fragmented assembly maximum global bins: %d", args.assembly_fragmented_max_global_bins)
+    logger.info(
+        "Fragmented assembly maximum global bins: %d", args.assembly_fragmented_max_global_bins
+    )
     profiler = WorkflowProfiler()
 
     ram_log_path = Path(args.ram_log_path) if args.ram_log_path else out_dir / "ram_usage.tsv"
@@ -973,8 +915,7 @@ def main() -> None:
             with profiler.time_stage(
                 stage="build_global_candidate_evidence_sqlite",
                 detail=(
-                    f"sqlite_path={global_sqlite_path};"
-                    f"k_values={','.join(map(str, args.k_values))}"
+                    f"sqlite_path={global_sqlite_path};k_values={','.join(map(str, args.k_values))}"
                 ),
             ):
                 global_candidate_result = build_global_candidate_evidence_sqlite(
@@ -1347,9 +1288,15 @@ def main() -> None:
                 "marker_selection": args.marker_selection,
                 "panel_storage_format": args.panel_storage_format,
                 "panel_parquet_path": str(panel_parquet_written) if panel_parquet_written else "",
-                "module_manifest_path": str(module_export_result.manifest_path) if module_export_result else "",
-                "module_export_summary_path": str(module_export_result.summary_path) if module_export_result else "",
-                "module_manifest_dir": str(module_manifest_dir) if args.write_module_manifest else "",
+                "module_manifest_path": str(module_export_result.manifest_path)
+                if module_export_result
+                else "",
+                "module_export_summary_path": str(module_export_result.summary_path)
+                if module_export_result
+                else "",
+                "module_manifest_dir": str(module_manifest_dir)
+                if args.write_module_manifest
+                else "",
                 "module_count": module_export_result.n_modules if module_export_result else 0,
                 "genome_bin_size": args.genome_bin_size,
                 "max_per_genome_bin": args.max_per_genome_bin,
@@ -1377,8 +1324,12 @@ def main() -> None:
                 "global_candidate_sqlite_path": args.global_candidate_sqlite_path,
                 "global_source_index_mode": args.global_source_index_mode,
                 "global_index_progress_interval": args.global_index_progress_interval,
-                "candidate_sampling_audit": str(candidate_sampling_audit_path) if args.global_candidate_evidence else "",
-                "candidate_evidence_audit": str(candidate_evidence_audit_path) if args.global_candidate_evidence else "",
+                "candidate_sampling_audit": str(candidate_sampling_audit_path)
+                if args.global_candidate_evidence
+                else "",
+                "candidate_evidence_audit": str(candidate_evidence_audit_path)
+                if args.global_candidate_evidence
+                else "",
                 "sqlite_path": args.sqlite_path,
                 "sqlite_batch_size": args.sqlite_batch_size,
                 "profile": args.profile,

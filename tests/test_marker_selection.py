@@ -30,28 +30,17 @@ def make_marker(
 ) -> DiagnosticKmer:
     """Create a DiagnosticKmer for marker-selection tests.
 
-    Parameters
-    ----------
-    kmer : str
-        K-mer sequence.
-    position : int
-        Example source position.
-    contig : str, optional
-        Source contig ID.
-    species_name : str, optional
-        Species name.
-    evidence_taxid : str, optional
-        Evidence taxid.
-    evidence_name : str, optional
-        Evidence taxon name.
-    evidence_rank : str, optional
-        Evidence rank.
-    k : int, optional
-        K-mer length.
+    Args:
+        kmer: K-mer sequence.
+        position: Example source position.
+        contig: Source contig ID.
+        species_name: Species name.
+        evidence_taxid: Evidence taxid.
+        evidence_name: Evidence taxon name.
+        evidence_rank: Evidence rank.
+        k: K-mer length.
 
-    Returns
-    -------
-    DiagnosticKmer
+    Returns:
         Diagnostic k-mer test record.
     """
     panel_type = "species_unique" if evidence_rank == "species" else f"{evidence_rank}_core"
@@ -118,10 +107,7 @@ class TestMarkerSelection(unittest.TestCase):
 
     def test_genome_spread_limits_dense_same_bin_markers(self) -> None:
         """Selection should not retain many adjacent markers from one bin."""
-        markers = [
-            make_marker(kmer=f"AAAA{i:02d}", position=i)
-            for i in range(10)
-        ]
+        markers = [make_marker(kmer=f"AAAA{i:02d}", position=i) for i in range(10)]
         selected = list(
             select_genome_spread_markers(
                 diagnostic_kmers=markers,
@@ -154,19 +140,13 @@ class TestMarkerSelection(unittest.TestCase):
                 ),
             )
         )
-        selected_bins = {
-            genome_bin_key(item=item, genome_bin_size=1000)[2]
-            for item in selected
-        }
+        selected_bins = {genome_bin_key(item=item, genome_bin_size=1000)[2] for item in selected}
         self.assertEqual(len(selected), 5)
         self.assertEqual(selected_bins, {0, 1, 2, 3, 4})
 
     def test_genome_spread_keeps_buckets_separate(self) -> None:
         """Caps should be applied independently to each evidence bucket."""
-        species_markers = [
-            make_marker(kmer=f"AAAA{i}", position=i * 1000)
-            for i in range(3)
-        ]
+        species_markers = [make_marker(kmer=f"AAAA{i}", position=i * 1000) for i in range(3)]
         genus_markers = [
             make_marker(
                 kmer=f"CCCC{i}",
@@ -196,33 +176,34 @@ class TestMarkerSelection(unittest.TestCase):
 
     def test_genome_spread_is_deterministic(self) -> None:
         """Repeated selection over the same markers should be reproducible."""
-        markers = [
-            make_marker(kmer=f"AAAA{i:02d}", position=i * 100)
-            for i in range(20)
-        ]
+        markers = [make_marker(kmer=f"AAAA{i:02d}", position=i * 100) for i in range(20)]
         config = MarkerSelectionConfig(
             strategy="genome_spread",
             max_per_bucket=5,
             genome_bin_size=500,
             max_per_genome_bin=2,
         )
-        first = [item.kmer for item in select_genome_spread_markers(diagnostic_kmers=markers, config=config)]
-        second = [item.kmer for item in select_genome_spread_markers(diagnostic_kmers=markers, config=config)]
+        first = [
+            item.kmer
+            for item in select_genome_spread_markers(diagnostic_kmers=markers, config=config)
+        ]
+        second = [
+            item.kmer
+            for item in select_genome_spread_markers(diagnostic_kmers=markers, config=config)
+        ]
         self.assertEqual(first, second)
 
 
 if __name__ == "__main__":
     unittest.main()
 
+
 class TestMarkerSelectionScalability(unittest.TestCase):
     """Tests for scalable genome-spread selection behaviour."""
 
     def test_large_bucket_respects_bucket_and_bin_limits(self) -> None:
         """Large buckets should be thinned without violating caps."""
-        markers = [
-            make_marker(kmer=f"A{i:05d}", position=i * 10)
-            for i in range(1000)
-        ]
+        markers = [make_marker(kmer=f"A{i:05d}", position=i * 10) for i in range(1000)]
         config = MarkerSelectionConfig(
             strategy="genome_spread",
             max_per_bucket=50,
@@ -243,7 +224,6 @@ class TestMarkerSelectionScalability(unittest.TestCase):
         self.assertLessEqual(len(selected), 50)
         self.assertTrue(bin_counts)
         self.assertLessEqual(max(bin_counts.values()), 2)
-
 
 
 class TestIndependentMultiKMarkerSelection(unittest.TestCase):
@@ -267,7 +247,7 @@ class TestIndependentMultiKMarkerSelection(unittest.TestCase):
             for offset in [0, 5, 10, 15]:
                 markers.append(
                     make_marker(
-                        kmer=("A" * k)[:-len(str(offset))] + str(offset),
+                        kmer=("A" * k)[: -len(str(offset))] + str(offset),
                         position=1000 + offset,
                         k=k,
                     )

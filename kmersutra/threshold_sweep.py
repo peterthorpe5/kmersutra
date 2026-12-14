@@ -46,24 +46,15 @@ DEFAULT_THRESHOLD_SPECS = (
 class ThresholdSet:
     """Rule-based promotion threshold set.
 
-    Attributes
-    ----------
-    name : str
-        Short identifier used in output tables.
-    min_k_values_positive : int
-        Minimum number of k values with support.
-    min_unique_kmers : int
-        Minimum number of unique supporting markers.
-    min_positive_sequences : int
-        Minimum number of positive reads or sequences.
-    min_exact_hits : int
-        Minimum number of exact marker hits.
-    min_best_k : int
-        Minimum longest-supported k value.
-    min_confidence_score : float
-        Minimum confidence score.
-    max_reportable_conflict_ratio : float
-        Maximum reportable conflict ratio.
+    Attributes:
+        name (str): Short identifier used in output tables.
+        min_k_values_positive (int): Minimum number of k values with support.
+        min_unique_kmers (int): Minimum number of unique supporting markers.
+        min_positive_sequences (int): Minimum number of positive reads or sequences.
+        min_exact_hits (int): Minimum number of exact marker hits.
+        min_best_k (int): Minimum longest-supported k value.
+        min_confidence_score (float): Minimum confidence score.
+        max_reportable_conflict_ratio (float): Maximum reportable conflict ratio.
     """
 
     name: str
@@ -80,28 +71,17 @@ class ThresholdSet:
 class SweepPaths:
     """Output paths for threshold-sweep diagnostics.
 
-    Attributes
-    ----------
-    out_dir : pathlib.Path
-        Output directory.
-    target_performance : pathlib.Path
-        Target-level sensitivity/specificity table.
-    real_world_summary : pathlib.Path
-        Family-level interpretability table.
-    off_target_summary : pathlib.Path
-        Strict off-target frequency table.
-    neighbour_lineage_summary : pathlib.Path
-        Same-genus neighbour-lineage frequency table.
-    by_spike : pathlib.Path
-        Family/spike-level detection table.
-    by_sample : pathlib.Path
-        Sample-level threshold-sweep table.
-    workbook : pathlib.Path
-        Excel workbook path.
-    html_report : pathlib.Path
-        HTML report path.
-    log_path : pathlib.Path
-        Log file path.
+    Attributes:
+        out_dir (pathlib.Path): Output directory.
+        target_performance (pathlib.Path): Target-level sensitivity/specificity table.
+        real_world_summary (pathlib.Path): Family-level interpretability table.
+        off_target_summary (pathlib.Path): Strict off-target frequency table.
+        neighbour_lineage_summary (pathlib.Path): Same-genus neighbour-lineage frequency table.
+        by_spike (pathlib.Path): Family/spike-level detection table.
+        by_sample (pathlib.Path): Sample-level threshold-sweep table.
+        workbook (pathlib.Path): Excel workbook path.
+        html_report (pathlib.Path): HTML report path.
+        log_path (pathlib.Path): Log file path.
     """
 
     out_dir: Path
@@ -119,12 +99,12 @@ class SweepPaths:
 def configure_logging(*, log_path: Path, verbose: bool) -> None:
     """Configure console and file logging.
 
-    Parameters
-    ----------
-    log_path : pathlib.Path
-        Log file path.
-    verbose : bool
-        Whether to enable debug-level console output.
+    Args:
+        log_path: Log file path.
+        verbose: Whether to enable debug-level console output.
+
+    Returns:
+        None.
     """
     log_path.parent.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter(
@@ -149,16 +129,11 @@ def configure_logging(*, log_path: Path, verbose: bool) -> None:
 def build_paths(*, out_dir: Path, report_name: str) -> SweepPaths:
     """Build standard output paths.
 
-    Parameters
-    ----------
-    out_dir : pathlib.Path
-        Output directory.
-    report_name : str
-        HTML/Excel/log filename prefix.
+    Args:
+        out_dir: Output directory.
+        report_name: HTML/Excel/log filename prefix.
 
-    Returns
-    -------
-    SweepPaths
+    Returns:
         Output path bundle.
     """
     return SweepPaths(
@@ -178,14 +153,10 @@ def build_paths(*, out_dir: Path, report_name: str) -> SweepPaths:
 def parse_bool_series(series: pd.Series) -> pd.Series:
     """Parse common boolean-like values.
 
-    Parameters
-    ----------
-    series : pandas.Series
-        Input values.
+    Args:
+        series: Input values.
 
-    Returns
-    -------
-    pandas.Series
+    Returns:
         Parsed boolean values.
     """
     return series.astype(str).str.strip().str.lower().isin({"true", "1", "yes", "y"})
@@ -194,16 +165,11 @@ def parse_bool_series(series: pd.Series) -> pd.Series:
 def safe_rate(*, numerator: int | float, denominator: int | float) -> float:
     """Calculate a rate safely.
 
-    Parameters
-    ----------
-    numerator : int or float
-        Numerator.
-    denominator : int or float
-        Denominator.
+    Args:
+        numerator: Numerator.
+        denominator: Denominator.
 
-    Returns
-    -------
-    float
+    Returns:
         Rate, or NaN when the denominator is zero.
     """
     if denominator == 0 or pd.isna(denominator):
@@ -214,14 +180,10 @@ def safe_rate(*, numerator: int | float, denominator: int | float) -> float:
 def split_labels(value: object) -> list[str]:
     """Split semicolon/comma-separated taxon labels.
 
-    Parameters
-    ----------
-    value : object
-        Raw label string.
+    Args:
+        value: Raw label string.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Clean labels.
     """
     if value is None or pd.isna(value):
@@ -233,14 +195,10 @@ def split_labels(value: object) -> list[str]:
 def join_labels(values: Iterable[object]) -> str:
     """Join unique non-empty labels.
 
-    Parameters
-    ----------
-    values : iterable
-        Labels to join.
+    Args:
+        values: Labels to join.
 
-    Returns
-    -------
-    str
+    Returns:
         Semicolon-separated labels.
     """
     labels = sorted({str(value).strip() for value in values if str(value).strip()})
@@ -250,21 +208,14 @@ def join_labels(values: Iterable[object]) -> str:
 def parse_threshold_spec(spec: str) -> ThresholdSet:
     """Parse a compact threshold specification.
 
-    Parameters
-    ----------
-    spec : str
-        Specification such as
-        ``final_stress:k1,u8,p1,e8,best101,conf0.50,conflict0.10``.
+    Args:
+        spec: Specification such as ``final_stress:k1,u8,p1,e8,best101,conf0.50,conflict0.10``.
 
-    Returns
-    -------
-    ThresholdSet
+    Returns:
         Parsed threshold set.
 
-    Raises
-    ------
-    ValueError
-        If the specification is malformed.
+    Raises:
+        ValueError: If the specification is malformed.
     """
     if ":" not in spec:
         raise ValueError(f"Threshold spec must contain a name and ':' separator: {spec}")
@@ -289,9 +240,9 @@ def parse_threshold_spec(spec: str) -> ThresholdSet:
         elif part.startswith("best") and part[4:].isdigit():
             values["min_best_k"] = float(part[4:])
         elif part.startswith("conflict"):
-            values["max_reportable_conflict_ratio"] = float(part[len("conflict"):])
+            values["max_reportable_conflict_ratio"] = float(part[len("conflict") :])
         elif part.startswith("conf"):
-            values["min_confidence_score"] = float(part[len("conf"):])
+            values["min_confidence_score"] = float(part[len("conf") :])
         else:
             raise ValueError(f"Unrecognised threshold token '{part}' in: {spec}")
 
@@ -323,22 +274,15 @@ def parse_threshold_spec(spec: str) -> ThresholdSet:
 def read_calls_table(*, path: Path) -> pd.DataFrame:
     """Read a long detection-call table.
 
-    Parameters
-    ----------
-    path : pathlib.Path
-        TSV or TSV.GZ input table.
+    Args:
+        path: TSV or TSV.GZ input table.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Normalised call table.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the file is missing or empty.
-    ValueError
-        If required columns are missing.
+    Raises:
+        FileNotFoundError: If the file is missing or empty.
+        ValueError: If required columns are missing.
     """
     if not path.exists() or path.stat().st_size == 0:
         raise FileNotFoundError(f"Calls table missing or empty: {path}")
@@ -406,16 +350,11 @@ def read_calls_table(*, path: Path) -> pd.DataFrame:
 def annotate_threshold(*, calls: pd.DataFrame, threshold: ThresholdSet) -> pd.DataFrame:
     """Annotate calls under one threshold set.
 
-    Parameters
-    ----------
-    calls : pandas.DataFrame
-        Long call table.
-    threshold : ThresholdSet
-        Promotion threshold.
+    Args:
+        calls: Long call table.
+        threshold: Promotion threshold.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Annotated table for the threshold.
     """
     output = calls.copy()
@@ -426,9 +365,7 @@ def annotate_threshold(*, calls: pd.DataFrame, threshold: ThresholdSet) -> pd.Da
     output["threshold_min_exact_hits"] = threshold.min_exact_hits
     output["threshold_min_best_k"] = threshold.min_best_k
     output["threshold_min_confidence_score"] = threshold.min_confidence_score
-    output["threshold_max_reportable_conflict_ratio"] = (
-        threshold.max_reportable_conflict_ratio
-    )
+    output["threshold_max_reportable_conflict_ratio"] = threshold.max_reportable_conflict_ratio
     passes_rule_threshold = (
         output["is_species_level_bool"]
         & (output["n_unique_kmers"] >= threshold.min_unique_kmers)
@@ -437,24 +374,15 @@ def annotate_threshold(*, calls: pd.DataFrame, threshold: ThresholdSet) -> pd.Da
         & (output["best_k"] >= threshold.min_best_k)
         & (output["n_exact_hits"] >= threshold.min_exact_hits)
         & (output["confidence_score"] >= threshold.min_confidence_score)
-        & (
-            output["reportable_conflict_ratio"]
-            <= threshold.max_reportable_conflict_ratio
-        )
+        & (output["reportable_conflict_ratio"] <= threshold.max_reportable_conflict_ratio)
     )
     output["sweep_positive"] = output["current_positive_bool"] | passes_rule_threshold
     output["sweep_promoted_by_threshold"] = (
         output["sweep_positive"] & ~output["current_positive_bool"]
     )
-    output["sweep_expected_positive"] = (
-        output["sweep_positive"] & output["is_expected_target_bool"]
-    )
-    output["sweep_background_candidate"] = (
-        output["sweep_positive"]
-        & (
-            output["is_background_candidate_signal_bool"]
-            | output["is_background_candidate_taxon_bool"]
-        )
+    output["sweep_expected_positive"] = output["sweep_positive"] & output["is_expected_target_bool"]
+    output["sweep_background_candidate"] = output["sweep_positive"] & (
+        output["is_background_candidate_signal_bool"] | output["is_background_candidate_taxon_bool"]
     )
     output["sweep_neighbour_lineage"] = (
         output["sweep_positive"]
@@ -475,14 +403,10 @@ def annotate_threshold(*, calls: pd.DataFrame, threshold: ThresholdSet) -> pd.Da
 def summarise_targets(*, annotated: pd.DataFrame) -> pd.DataFrame:
     """Summarise tracked-target performance.
 
-    Parameters
-    ----------
-    annotated : pandas.DataFrame
-        Threshold-annotated call table.
+    Args:
+        annotated: Threshold-annotated call table.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Target-level performance table.
     """
     expected = annotated.loc[annotated["is_expected_target_bool"]].copy()
@@ -548,18 +472,12 @@ def summarise_targets(*, annotated: pd.DataFrame) -> pd.DataFrame:
 def threshold_lod(*, positives: pd.DataFrame, positive_column: str, proportion: float) -> float:
     """Estimate lowest spike level reaching a target detection proportion.
 
-    Parameters
-    ----------
-    positives : pandas.DataFrame
-        Positive expected-target rows.
-    positive_column : str
-        Boolean column denoting detected samples.
-    proportion : float
-        Required detection proportion.
+    Args:
+        positives: Positive expected-target rows.
+        positive_column: Boolean column denoting detected samples.
+        proportion: Required detection proportion.
 
-    Returns
-    -------
-    float
+    Returns:
         Lowest spike level, or NaN if not reached.
     """
     if positives.empty:
@@ -567,10 +485,13 @@ def threshold_lod(*, positives: pd.DataFrame, positive_column: str, proportion: 
     work = positives.copy()
     work["spike_n"] = pd.to_numeric(work["spike_n"], errors="coerce")
     for spike_n, group in work.groupby("spike_n", dropna=True):
-        if safe_rate(
-            numerator=int(group[positive_column].astype(bool).sum()),
-            denominator=int(group["sample_id"].nunique()),
-        ) >= proportion:
+        if (
+            safe_rate(
+                numerator=int(group[positive_column].astype(bool).sum()),
+                denominator=int(group["sample_id"].nunique()),
+            )
+            >= proportion
+        ):
             return float(spike_n)
     return math.nan
 
@@ -578,14 +499,10 @@ def threshold_lod(*, positives: pd.DataFrame, positive_column: str, proportion: 
 def build_sample_table(*, annotated: pd.DataFrame) -> pd.DataFrame:
     """Build threshold/sample-level interpretation table.
 
-    Parameters
-    ----------
-    annotated : pandas.DataFrame
-        Threshold-annotated call table.
+    Args:
+        annotated: Threshold-annotated call table.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         One row per threshold/sample.
     """
     metadata_columns = [
@@ -618,14 +535,20 @@ def build_sample_table(*, annotated: pd.DataFrame) -> pd.DataFrame:
             {
                 "threshold_name": threshold_name,
                 "n_expected_detected": len(expected_detected),
-                "n_positive_species": int(group.loc[group["sweep_positive"], "report_label"].nunique()),
+                "n_positive_species": int(
+                    group.loc[group["sweep_positive"], "report_label"].nunique()
+                ),
                 "n_background_candidate_species": int(backgrounds["report_label"].nunique()),
                 "n_neighbour_lineage_species": int(neighbours["report_label"].nunique()),
                 "n_off_target_species": int(off_targets["report_label"].nunique()),
                 "any_expected_detected": int(bool(expected_detected)),
-                "all_expected_detected": int(bool(expected_labels) and expected_labels <= expected_detected),
+                "all_expected_detected": int(
+                    bool(expected_labels) and expected_labels <= expected_detected
+                ),
                 "clean_expected_positive": int(bool(expected_detected) and off_targets.empty),
-                "strict_clean_expected_positive": int(bool(expected_detected) and off_targets.empty and backgrounds.empty),
+                "strict_clean_expected_positive": int(
+                    bool(expected_detected) and off_targets.empty and backgrounds.empty
+                ),
                 "expected_detected_labels": join_labels(expected["report_label"]),
                 "background_candidate_labels": join_labels(backgrounds["report_label"]),
                 "neighbour_lineage_labels": join_labels(neighbours["report_label"]),
@@ -639,14 +562,10 @@ def build_sample_table(*, annotated: pd.DataFrame) -> pd.DataFrame:
 def summarise_real_world(*, by_sample: pd.DataFrame) -> pd.DataFrame:
     """Summarise family-level interpretability metrics.
 
-    Parameters
-    ----------
-    by_sample : pandas.DataFrame
-        Sample-level threshold-sweep table.
+    Args:
+        by_sample: Sample-level threshold-sweep table.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Family-level summary.
     """
     rows: list[dict[str, object]] = []
@@ -723,14 +642,10 @@ def summarise_real_world(*, by_sample: pd.DataFrame) -> pd.DataFrame:
 def summarise_by_spike(*, by_sample: pd.DataFrame) -> pd.DataFrame:
     """Summarise threshold results by benchmark family and spike level.
 
-    Parameters
-    ----------
-    by_sample : pandas.DataFrame
-        Sample-level threshold-sweep table.
+    Args:
+        by_sample: Sample-level threshold-sweep table.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Family/spike-level summary.
     """
     return (
@@ -755,18 +670,12 @@ def summarise_positive_taxa(
 ) -> pd.DataFrame:
     """Summarise positive taxa for a threshold flag.
 
-    Parameters
-    ----------
-    annotated : pandas.DataFrame
-        Threshold-annotated call table.
-    flag_column : str
-        Boolean column defining taxa to summarise.
-    table_name : str
-        Name used in warning messages.
+    Args:
+        annotated: Threshold-annotated call table.
+        flag_column: Boolean column defining taxa to summarise.
+        table_name: Name used in warning messages.
 
-    Returns
-    -------
-    pandas.DataFrame
+    Returns:
         Taxon frequency table.
     """
     subset = annotated.loc[annotated[flag_column].astype(bool)].copy()
@@ -786,11 +695,16 @@ def summarise_positive_taxa(
             ]
         )
     return (
-        subset.groupby(["threshold_name", "benchmark_family", "panel", "report_label"], dropna=False)
+        subset.groupby(
+            ["threshold_name", "benchmark_family", "panel", "report_label"], dropna=False
+        )
         .agg(
             n_samples=("sample_id", "nunique"),
             n_negative_samples=("is_negative_bool", lambda values: int(values.astype(bool).sum())),
-            n_positive_samples=("is_negative_bool", lambda values: int((~values.astype(bool)).sum())),
+            n_positive_samples=(
+                "is_negative_bool",
+                lambda values: int((~values.astype(bool)).sum()),
+            ),
             median_unique_kmers=("n_unique_kmers", "median"),
             median_positive_sequences=("n_positive_sequences", "median"),
         )
@@ -802,12 +716,12 @@ def summarise_positive_taxa(
 def write_tsv(*, dataframe: pd.DataFrame, path: Path) -> None:
     """Write a tab-separated table.
 
-    Parameters
-    ----------
-    dataframe : pandas.DataFrame
-        Table to write.
-    path : pathlib.Path
-        Output path.
+    Args:
+        dataframe: Table to write.
+        path: Output path.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     dataframe.to_csv(path, sep="\t", index=False)
@@ -817,12 +731,12 @@ def write_tsv(*, dataframe: pd.DataFrame, path: Path) -> None:
 def write_excel(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
     """Write an Excel workbook with formatted headers.
 
-    Parameters
-    ----------
-    tables : mapping
-        Sheet names and DataFrames.
-    path : pathlib.Path
-        Workbook path.
+    Args:
+        tables: Sheet names and DataFrames.
+        path: Workbook path.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
@@ -834,7 +748,9 @@ def write_excel(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
             if worksheet.max_row >= 1 and worksheet.max_column >= 1:
                 worksheet.auto_filter.ref = worksheet.dimensions
             if PatternFill is not None and Font is not None and Alignment is not None:
-                header_fill = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
+                header_fill = PatternFill(
+                    start_color="1F4E79", end_color="1F4E79", fill_type="solid"
+                )
                 header_font = Font(bold=True, color="FFFFFF")
                 header_alignment = Alignment(wrap_text=True, vertical="center")
                 for cell in worksheet[1]:
@@ -848,23 +764,20 @@ def write_excel(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
                         len(str(cell.value)) if cell.value is not None else 0
                         for cell in column_cells[:200]
                     )
-                    worksheet.column_dimensions[column_letter].width = min(max(max_length + 2, 10), 48)
+                    worksheet.column_dimensions[column_letter].width = min(
+                        max(max_length + 2, 10), 48
+                    )
     LOGGER.info("Wrote %s", path)
 
 
 def html_table(dataframe: pd.DataFrame, *, max_rows: int = 200) -> str:
     """Render a DataFrame as HTML.
 
-    Parameters
-    ----------
-    dataframe : pandas.DataFrame
-        Table to render.
-    max_rows : int
-        Maximum number of rows.
+    Args:
+        dataframe: Table to render.
+        max_rows: Maximum number of rows.
 
-    Returns
-    -------
-    str
+    Returns:
         HTML table or placeholder.
     """
     if max_rows < 1:
@@ -877,19 +790,23 @@ def html_table(dataframe: pd.DataFrame, *, max_rows: int = 200) -> str:
 def write_html(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
     """Write an HTML threshold-sweep report.
 
-    Parameters
-    ----------
-    tables : mapping
-        Tables to include.
-    path : pathlib.Path
-        HTML output path.
+    Args:
+        tables: Tables to include.
+        path: HTML output path.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    page = report_page(title="KmerSutra threshold sweep",
+    page = report_page(
+        title="KmerSutra threshold sweep",
         guide="Each setting reuses the same marker evidence. Compare recovery and extra calls together. Settings selected here need independent evaluation.",
-        metrics={"Tables": len(tables)}, sections=[
+        metrics={"Tables": len(tables)},
+        sections=[
             (name.replace("_", " ").title(), html_table(dataframe=df, max_rows=200))
-            for name, df in tables.items()])
+            for name, df in tables.items()
+        ],
+    )
     path.write_text(page, encoding="utf-8")
     LOGGER.info("Wrote %s", path)
 
@@ -899,20 +816,13 @@ def run_threshold_sweep(
 ) -> SweepPaths:
     """Run threshold-sweep diagnostics.
 
-    Parameters
-    ----------
-    calls_table : pathlib.Path
-        Long detection-call TSV or TSV.GZ table.
-    out_dir : pathlib.Path
-        Output directory.
-    threshold_specs : sequence of str
-        Compact threshold specifications.
-    report_name : str
-        Excel/HTML/log prefix.
+    Args:
+        calls_table: Long detection-call TSV or TSV.GZ table.
+        out_dir: Output directory.
+        threshold_specs: Compact threshold specifications.
+        report_name: Excel/HTML/log prefix.
 
-    Returns
-    -------
-    SweepPaths
+    Returns:
         Output path bundle.
     """
     paths = build_paths(out_dir=out_dir, report_name=report_name)
@@ -959,14 +869,10 @@ def run_threshold_sweep(
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Parameters
-    ----------
-    argv : sequence of str, optional
-        Argument list for tests. Defaults to ``sys.argv``.
+    Args:
+        argv: Argument list for tests. Defaults to ``sys.argv``.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -1004,10 +910,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the threshold-sweep command-line entry point.
 
-    Parameters
-    ----------
-    argv : sequence of str, optional
-        Argument list for tests. Defaults to ``sys.argv``.
+    Args:
+        argv: Argument list for tests. Defaults to ``sys.argv``.
+
+    Returns:
+        None.
     """
     args = parse_args(argv=argv)
     out_dir = Path(args.out_dir).expanduser().resolve()

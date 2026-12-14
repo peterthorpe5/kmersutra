@@ -62,28 +62,20 @@ _SAFE_ID_RE = re.compile(r"[^A-Za-z0-9_.-]+")
 class ModuleExportConfig:
     """Configuration for automatic hierarchical module export.
 
-    Parameters
-    ----------
-    gate_ranks : set[str]
-        Evidence ranks that may be used as broad gate markers.
-    min_gate_unique_kmers : int
-        Default module activation threshold for unique gate k-mers.
-    min_gate_positive_sequences : int
-        Default module activation threshold for positive reads/contigs.
-    min_gate_k_values : int
-        Default module activation threshold for distinct positive k values.
-    min_gate_best_k : int
-        Default module activation threshold for the longest positive k value.
-    allow_species_gate_fallback : bool
-        If True, modules with no broad-rank gate records receive a small
-        species-marker gate copied from their detail panel. This preserves
-        activation for taxa without genus/core markers, while the summary makes
-        the fallback explicit via gate counts.
-    max_gate_records_per_module_per_k : int
-        Optional cap for gate panels. Use 0 for no cap.
-    panel_storage_format : str
-        Storage format for exported gate/detail panels. Use ``auto`` to prefer
-        Parquet when ``pyarrow`` is installed, otherwise TSV.GZ.
+    Attributes:
+        gate_ranks (set[str]): Evidence ranks that may be used as broad gate markers.
+        min_gate_unique_kmers (int): Default module activation threshold for unique gate k-mers.
+        min_gate_positive_sequences (int): Default module activation threshold for positive
+            reads/contigs.
+        min_gate_k_values (int): Default module activation threshold for distinct positive k values.
+        min_gate_best_k (int): Default module activation threshold for the longest positive k value.
+        allow_species_gate_fallback (bool): If True, modules with no broad-rank gate records receive
+            a small species-marker gate copied from their detail panel. This preserves activation
+            for taxa without genus/core markers, while the summary makes the fallback explicit via
+            gate counts.
+        max_gate_records_per_module_per_k (int): Optional cap for gate panels. Use 0 for no cap.
+        panel_storage_format (str): Storage format for exported gate/detail panels. Use ``auto`` to
+            prefer Parquet when ``pyarrow`` is installed, otherwise TSV.GZ.
     """
 
     gate_ranks: set[str]
@@ -98,10 +90,11 @@ class ModuleExportConfig:
     def validate(self) -> None:
         """Validate the export configuration.
 
-        Raises
-        ------
-        ValueError
-            If numeric thresholds are invalid.
+        Returns:
+            None.
+
+        Raises:
+            ValueError: If numeric thresholds are invalid.
         """
         if self.min_gate_unique_kmers <= 0:
             raise ValueError("min_gate_unique_kmers must be positive")
@@ -136,16 +129,11 @@ class ModuleExportResult:
 def safe_module_id(*, value: str, prefix: str) -> str:
     """Return a stable file/module-safe identifier.
 
-    Parameters
-    ----------
-    value : str
-        Human-readable taxon or clade label.
-    prefix : str
-        Prefix identifying module type.
+    Args:
+        value: Human-readable taxon or clade label.
+        prefix: Prefix identifying module type.
 
-    Returns
-    -------
-    str
+    Returns:
         Lower-case safe identifier.
     """
     cleaned = _SAFE_ID_RE.sub("_", str(value).strip().lower()).strip("_")
@@ -157,14 +145,10 @@ def safe_module_id(*, value: str, prefix: str) -> str:
 def infer_genus_from_record(*, record: dict[str, str]) -> str:
     """Infer the genus label represented by a panel record.
 
-    Parameters
-    ----------
-    record : dict[str, str]
-        Panel record.
+    Args:
+        record: Panel record.
 
-    Returns
-    -------
-    str
+    Returns:
         Genus-like label, or an empty string if none can be inferred.
     """
     evidence_rank = record.get("evidence_rank", "").strip().lower()
@@ -184,22 +168,15 @@ def infer_genus_from_record(*, record: dict[str, str]) -> str:
 def read_panel_records(*, panel_path: str | Path) -> list[dict[str, str]]:
     """Read a KmerSutra panel into dictionaries.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Panel TSV or TSV.GZ path.
+    Args:
+        panel_path: Panel TSV or TSV.GZ path.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Panel records.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the panel path is missing or empty.
-    ValueError
-        If required columns are missing.
+    Raises:
+        FileNotFoundError: If the panel path is missing or empty.
+        ValueError: If required columns are missing.
     """
     path = Path(panel_path)
     if not path.is_file() or path.stat().st_size == 0:
@@ -223,7 +200,9 @@ def read_panel_records(*, panel_path: str | Path) -> list[dict[str, str]]:
                     values = values[: len(header)]
                 record = dict(zip(header, values))
                 if not record.get("kmer") or not record.get("k"):
-                    raise ValueError(f"Malformed panel record at line {line_number}: missing kmer/k")
+                    raise ValueError(
+                        f"Malformed panel record at line {line_number}: missing kmer/k"
+                    )
                 records.append(record)
     if not records:
         raise ValueError(f"Panel contains no diagnostic records: {path}")
@@ -235,7 +214,15 @@ def _write_panel_subset(
     records: Iterable[dict[str, str]],
     output_path: Path,
 ) -> int:
-    """Write a panel subset and return the number of records written."""
+    """Write a panel subset and return the number of records written.
+
+    Args:
+        records: Input records in source order.
+        output_path: Destination file.
+
+    Returns:
+        Number of panel records written.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if is_parquet_path(path=output_path):
         return write_panel_parquet(records=records, output_path=output_path)
@@ -245,15 +232,22 @@ def _write_panel_subset(
         handle.write("\t".join(PANEL_FIELDNAMES) + "\n")
         for record in records:
             handle.write(
-                "\t".join(str(record.get(column, "")) for column in PANEL_FIELDNAMES)
-                + "\n"
+                "\t".join(str(record.get(column, "")) for column in PANEL_FIELDNAMES) + "\n"
             )
             n_records += 1
     return n_records
 
 
 def _resolved_panel_suffix(*, config: ModuleExportConfig, logger: logging.Logger | None) -> str:
-    """Return the exported module panel suffix for a validated config."""
+    """Return the exported module panel suffix for a validated config.
+
+    Args:
+        config: Settings for this operation.
+        logger: Logger for progress messages and warnings.
+
+    Returns:
+        The exported module panel suffix for a validated config.
+    """
     if config.panel_storage_format == "tsv":
         return ".tsv.gz"
     if config.panel_storage_format == "parquet":
@@ -263,17 +257,24 @@ def _resolved_panel_suffix(*, config: ModuleExportConfig, logger: logging.Logger
             logger.info("pyarrow is available; exporting hierarchical module panels as Parquet")
         return ".parquet"
     if logger:
-        logger.warning(
-            "pyarrow is not available; exporting hierarchical module panels as TSV.GZ"
-        )
+        logger.warning("pyarrow is not available; exporting hierarchical module panels as TSV.GZ")
     return ".tsv.gz"
+
 
 def _limit_gate_records(
     *,
     records: list[dict[str, str]],
     max_per_module_per_k: int,
 ) -> list[dict[str, str]]:
-    """Apply a deterministic per-k cap to gate records."""
+    """Apply a deterministic per-k cap to gate records.
+
+    Args:
+        records: Input records in source order.
+        max_per_module_per_k: Maximum gate records per marker length, or zero for no limit.
+
+    Returns:
+        Records retained in input order after applying the per-length limit.
+    """
     if max_per_module_per_k <= 0:
         return records
     retained: list[dict[str, str]] = []
@@ -291,7 +292,14 @@ def _records_by_clade(
     *,
     records: Iterable[dict[str, str]],
 ) -> dict[str, list[dict[str, str]]]:
-    """Group panel records by clade label."""
+    """Group panel records by clade label.
+
+    Args:
+        records: Input records in source order.
+
+    Returns:
+        Panel records grouped by clade.
+    """
     grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
     for record in records:
         clade = record.get("clade", "").strip() or "unclassified"
@@ -303,7 +311,14 @@ def _records_by_genus(
     *,
     records: Iterable[dict[str, str]],
 ) -> dict[str, list[dict[str, str]]]:
-    """Group panel records by inferred genus label."""
+    """Group panel records by inferred genus label.
+
+    Args:
+        records: Input records in source order.
+
+    Returns:
+        Panel records grouped by genus.
+    """
     grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
     for record in records:
         genus = infer_genus_from_record(record=record)
@@ -321,20 +336,13 @@ def export_hierarchical_modules_from_panel(
 ) -> ModuleExportResult:
     """Export gate/detail module panels and a manifest from one flat panel.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Existing flat KmerSutra panel.
-    out_dir : str or pathlib.Path
-        Output directory for module panels and manifest.
-    config : ModuleExportConfig
-        Module export settings.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        panel_path: Existing flat KmerSutra panel.
+        out_dir: Output directory for module panels and manifest.
+        config: Module export settings.
+        logger: Logger.
 
-    Returns
-    -------
-    ModuleExportResult
+    Returns:
         Manifest and summary paths plus counts.
     """
     config.validate()
@@ -494,7 +502,14 @@ def export_hierarchical_modules_from_panel(
 
 
 def _dominant_clade(*, records: Iterable[dict[str, str]]) -> str:
-    """Return the most frequent non-empty clade among records."""
+    """Return the most frequent non-empty clade among records.
+
+    Args:
+        records: Input records in source order.
+
+    Returns:
+        The most frequent non-empty clade among records.
+    """
     counts: dict[str, int] = defaultdict(int)
     for record in records:
         clade = record.get("clade", "").strip() or "unclassified"
@@ -505,7 +520,15 @@ def _dominant_clade(*, records: Iterable[dict[str, str]]) -> str:
 
 
 def _relative_path(*, path: Path, base_dir: Path) -> str:
-    """Return a POSIX-style path relative to a manifest directory."""
+    """Return a POSIX-style path relative to a manifest directory.
+
+    Args:
+        path: File to read or write for this operation.
+        base_dir: Directory against which relative paths are resolved.
+
+    Returns:
+        A POSIX-style path relative to a manifest directory.
+    """
     return path.relative_to(base_dir).as_posix()
 
 
@@ -520,7 +543,21 @@ def _manifest_record(
     manifest_dir: Path,
     config: ModuleExportConfig,
 ) -> dict[str, object]:
-    """Create one module manifest record."""
+    """Create one module manifest record.
+
+    Args:
+        module_id: Unique identifier of the module being processed.
+        module_name: Human-readable module name.
+        rank: Taxonomic rank label.
+        parent_module_id: Identifier of the parent module, empty for a root module.
+        gate_path: Location of the module's gate panel.
+        module_path: Location of the module's detail panel.
+        manifest_dir: Directory used to resolve relative panel paths.
+        config: Settings for this operation.
+
+    Returns:
+        Manifest row with identifiers, thresholds and panel paths.
+    """
     return {
         "module_id": module_id,
         "module_name": module_name,
@@ -547,7 +584,22 @@ def _summary_record(
     module_path: Path,
     manifest_dir: Path,
 ) -> dict[str, object]:
-    """Create one module export summary record."""
+    """Create one module export summary record.
+
+    Args:
+        module_id: Unique identifier of the module being processed.
+        module_name: Human-readable module name.
+        rank: Taxonomic rank label.
+        parent_module_id: Identifier of the parent module, empty for a root module.
+        gate_records: Rows selected for the gate panel.
+        module_records: Rows in the module's detail panel.
+        gate_path: Location of the module's gate panel.
+        module_path: Location of the module's detail panel.
+        manifest_dir: Directory used to resolve relative panel paths.
+
+    Returns:
+        Summary row with panel sizes and taxonomic labels.
+    """
     return {
         "module_id": module_id,
         "module_name": module_name,

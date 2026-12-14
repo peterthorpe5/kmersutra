@@ -1,3 +1,3 @@
 """KmerSutra: outgroup-aware k-mer detection."""
 
-__version__ = "0.51.2"
+__version__ = "0.52.0"

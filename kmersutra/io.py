@@ -19,16 +19,11 @@ _PIGZ_SIGPIPE_CODES = {-13, 141}
 def open_text(path: str | Path, mode: str = "rt") -> TextIO:
     """Open plain-text or gzip-compressed files.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input or output path. Files ending in ``.gz`` are opened with gzip.
-    mode : str, optional
-        Text mode, such as ``rt`` or ``wt``.
+    Args:
+        path: Input or output path. Files ending in ``.gz`` are opened with gzip.
+        mode: Text mode, such as ``rt`` or ``wt``.
 
-    Returns
-    -------
-    TextIO
+    Returns:
         Open file handle.
     """
     file_path = Path(path)
@@ -47,36 +42,23 @@ def resolve_decompressor(
 ) -> str:
     """Resolve the text decompressor to use for an input path.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input path that will be opened for reading.
-    decompressor : str, optional
-        One of ``python``, ``pigz`` or ``auto``. ``python`` preserves the
-        historical behaviour. ``pigz`` requires the external ``pigz`` command.
-        ``auto`` uses ``pigz`` for gzip inputs when available, otherwise Python
-        gzip.
-    logger : logging.Logger or None, optional
-        Optional logger for fallback messages.
+    Args:
+        path: Input path that will be opened for reading.
+        decompressor: One of ``python``, ``pigz`` or ``auto``. ``python`` preserves the historical
+            behaviour. ``pigz`` requires the external ``pigz`` command. ``auto`` uses ``pigz`` for
+            gzip inputs when available, otherwise Python gzip.
+        logger: Optional logger for fallback messages.
 
-    Returns
-    -------
-    str
+    Returns:
         Resolved decompressor: ``plain``, ``python`` or ``pigz``.
 
-    Raises
-    ------
-    ValueError
-        If ``decompressor`` is not recognised.
-    RuntimeError
-        If ``pigz`` was requested explicitly but is not available.
+    Raises:
+        ValueError: If ``decompressor`` is not recognised.
+        RuntimeError: If ``pigz`` was requested explicitly but is not available.
     """
     mode = str(decompressor).strip().lower()
     if mode not in VALID_DECOMPRESSORS:
-        raise ValueError(
-            "decompressor must be one of: "
-            f"{', '.join(sorted(VALID_DECOMPRESSORS))}"
-        )
+        raise ValueError(f"decompressor must be one of: {', '.join(sorted(VALID_DECOMPRESSORS))}")
 
     file_path = Path(path)
     if file_path.suffix != ".gz":
@@ -108,20 +90,14 @@ def open_text_reader(
 ) -> Iterator[TextIO]:
     """Open a text input stream with optional pigz decompression.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input file path. Plain files are opened normally. Gzip-compressed files
-        are opened with either Python gzip or external ``pigz -dc``.
-    decompressor : str, optional
-        One of ``python``, ``pigz`` or ``auto``. The default preserves previous
-        package behaviour.
-    logger : logging.Logger or None, optional
-        Optional logger used to report the selected decompression path.
+    Args:
+        path: Input file path. Plain files are opened normally. Gzip-compressed files are opened
+            with either Python gzip or external ``pigz -dc``.
+        decompressor: One of ``python``, ``pigz`` or ``auto``. The default preserves previous
+            package behaviour.
+        logger: Optional logger used to report the selected decompression path.
 
-    Yields
-    ------
-    TextIO
+    Yields:
         Text-mode input handle.
     """
     file_path = Path(path)
@@ -165,10 +141,14 @@ def open_text_reader(
         finally:
             stderr_text = ""
             if process.stderr is not None:
-                stderr_text = process.stderr.read().decode(
-                    "utf-8",
-                    errors="replace",
-                ).strip()
+                stderr_text = (
+                    process.stderr.read()
+                    .decode(
+                        "utf-8",
+                        errors="replace",
+                    )
+                    .strip()
+                )
             return_code = process.wait()
             if (
                 return_code != 0
@@ -177,8 +157,7 @@ def open_text_reader(
             ):
                 detail = f": {stderr_text}" if stderr_text else ""
                 raise RuntimeError(
-                    f"pigz failed while reading {file_path} "
-                    f"with exit code {return_code}{detail}"
+                    f"pigz failed while reading {file_path} with exit code {return_code}{detail}"
                 )
 
 
@@ -190,15 +169,14 @@ def write_tsv(
 ) -> None:
     """Write dictionaries to a tab-separated file.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Records to write.
-    output_path : str or pathlib.Path
-        Output path. May end in ``.gz``.
-    fieldnames : list[str] | None, optional
-        Optional explicit column order. If omitted, columns are inferred from
-        the first record.
+    Args:
+        records: Records to write.
+        output_path: Output path. May end in ``.gz``.
+        fieldnames: Optional explicit column order. If omitted, columns are inferred from the first
+            record.
+
+    Returns:
+        None.
     """
     record_list = list(records)
     if not record_list and fieldnames is None:
@@ -215,14 +193,10 @@ def write_tsv(
 def read_tsv(*, input_path: str | Path) -> list[dict[str, str]]:
     """Read a tab-separated file into dictionaries.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Path to a TSV or TSV.GZ file.
+    Args:
+        input_path: Path to a TSV or TSV.GZ file.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Parsed records.
     """
     with open_text(input_path, "rt") as handle:
@@ -243,12 +217,12 @@ def read_tsv(*, input_path: str | Path) -> list[dict[str, str]]:
 def write_json(*, data: object, output_path: str | Path) -> None:
     """Write JSON with stable indentation.
 
-    Parameters
-    ----------
-    data : object
-        JSON-serialisable object.
-    output_path : str or pathlib.Path
-        Output path.
+    Args:
+        data: JSON-serialisable object.
+        output_path: Output path.
+
+    Returns:
+        None.
     """
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -263,18 +237,12 @@ def write_tsv_stream(
 ) -> int:
     """Write records to a tab-separated file without materialising them.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Records to write.
-    output_path : str or pathlib.Path
-        Output path. May end in ``.gz``.
-    fieldnames : list[str]
-        Explicit output column order.
+    Args:
+        records: Records to write.
+        output_path: Output path. May end in ``.gz``.
+        fieldnames: Explicit output column order.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of data records written.
     """
     n_records = 0

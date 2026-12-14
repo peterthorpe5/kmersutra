@@ -32,13 +32,11 @@ class TestConfig(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             config_path = Path(tmpdir) / "config.tsv"
             config_path.write_text(
-                "genome_fasta\trole\n"
-                "a.fna\ttarget_species\n",
+                "genome_fasta\trole\na.fna\ttarget_species\n",
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):
                 load_genome_config(config_path=config_path)
-
 
     def test_load_genome_config_accepts_specialised_outgroup_roles(self) -> None:
         """Genome config parser should accept biologically useful outgroup roles."""
@@ -77,8 +75,7 @@ class TestConfig(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             config_path = Path(tmpdir) / "config.tsv"
             config_path.write_text(
-                "genome_fasta\tspecies_name\trole\n"
-                "a.fna\tSpecies alpha\tbanana\n",
+                "genome_fasta\tspecies_name\trole\na.fna\tSpecies alpha\tbanana\n",
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):
@@ -103,8 +100,7 @@ class TestConfig(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             config_path = Path(tmpdir) / "config.tsv"
             config_path.write_text(
-                "genome_fasta\tspecies_name\trole\n"
-                "a.fna\tSpecies alpha\toutgroup\n",
+                "genome_fasta\tspecies_name\trole\na.fna\tSpecies alpha\toutgroup\n",
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):

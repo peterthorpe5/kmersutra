@@ -1,15 +1,17 @@
 Benchmark workflows
 ===================
 
-KmerSutra includes two distinct public mock-community workflows:
+The public benchmark directory contains small TSV files from two real
+sequencing runs, with source checksums and links to the reads. See the
+`dataset guide <https://github.com/peterthorpe5/kmersutra/tree/main/benchmarks/public>`_
+for archive access and an offline comparison of the results.
 
-* :doc:`atcc_msa1003` is the locked independent PacBio HiFi validation. Its
-  thresholds must not be retuned after examining the result.
-* :doc:`zymo_d6300` restores the historical ONT Zymo D6300 screening workflow
-  as a Slurm-native, named-option entry point.
+* :doc:`atcc_msa1003` compares reports across settings in one PacBio HiFi
+  mixture of 20 bacteria. The primary reporting preset was specified in advance.
+* :doc:`zymo_d6300` examines two different reference panels on the same ten
+  organisms. The alternative-label threshold was selected after inspection.
 
-The internal Plasmodium benchmark remains part of the scientific evidence
-base, but it is not rerun by either public benchmark wrapper.
+Neither launcher reruns the internal spike-ins or the PCR comparison.
 
 .. toctree::
    :maxdepth: 1

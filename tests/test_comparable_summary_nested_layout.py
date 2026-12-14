@@ -32,9 +32,7 @@ class TestComparableSummaryNestedLayout(unittest.TestCase):
         self.panel2 = self.root / "panel2.tsv"
         self.panel3 = self.root / "panel3.tsv"
         self.panel2.write_text(
-            "fasta\ttarget_label\n"
-            "pf.fa\tPlasmodium falciparum\n"
-            "pv.fa\tPlasmodium vivax\n",
+            "fasta\ttarget_label\npf.fa\tPlasmodium falciparum\npv.fa\tPlasmodium vivax\n",
             encoding="utf-8",
         )
         self.panel3.write_text(
@@ -52,10 +50,11 @@ class TestComparableSummaryNestedLayout(unittest.TestCase):
     def write_manifest(self, rows: list[dict[str, str]]) -> None:
         """Write a manifest table.
 
-        Parameters
-        ----------
-        rows : list[dict[str, str]]
-            Manifest rows to write.
+        Args:
+            rows: Manifest rows to write.
+
+        Returns:
+            None.
         """
         pd.DataFrame(rows).to_csv(self.manifest, sep="\t", index=False)
 
@@ -68,18 +67,12 @@ class TestComparableSummaryNestedLayout(unittest.TestCase):
     ) -> Path:
         """Write one minimal sample output directory.
 
-        Parameters
-        ----------
-        family : str
-            Benchmark family.
-        output_name : str
-            Output directory name.
-        call_label : str
-            Detection call label.
+        Args:
+            family: Benchmark family.
+            output_name: Output directory name.
+            call_label: Detection call label.
 
-        Returns
-        -------
-        pathlib.Path
+        Returns:
             Sample output directory.
         """
         sample_dir = self.out_root / "samples" / family / output_name
@@ -101,9 +94,9 @@ class TestComparableSummaryNestedLayout(unittest.TestCase):
         )
         calls.to_csv(sample_dir / "species_detection_calls.tsv", sep="\t", index=False)
         calls.to_csv(sample_dir / "sample_species_kmer_evidence.tsv", sep="\t", index=False)
-        pd.DataFrame(
-            [{"runtime_seconds": "1.25", "exit_status": "0"}]
-        ).to_csv(sample_dir / "screen_task_timing.tsv", sep="\t", index=False)
+        pd.DataFrame([{"runtime_seconds": "1.25", "exit_status": "0"}]).to_csv(
+            sample_dir / "screen_task_timing.tsv", sep="\t", index=False
+        )
         return sample_dir
 
     def test_sample_output_dir_matches_v014_manifest_to_v015_nested_output(self) -> None:

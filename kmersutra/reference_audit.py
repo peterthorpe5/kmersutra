@@ -118,8 +118,7 @@ def truth_checksums(
         if record.truth_fasta is not None:
             if not record.truth_fasta.is_file():
                 raise FileNotFoundError(
-                    f"Truth FASTA is missing for {record.species_name}: "
-                    f"{record.truth_fasta}"
+                    f"Truth FASTA is missing for {record.species_name}: {record.truth_fasta}"
                 )
             observed = sha256_file(record.truth_fasta)
             if declared and observed != declared:
@@ -140,7 +139,15 @@ def truth_checksums(
 
 
 def _resolve_fasta_path(*, genome_config: Path, value: object) -> Path | None:
-    """Resolve a genome FASTA path relative to its configuration."""
+    """Resolve a genome FASTA path relative to its configuration.
+
+    Args:
+        genome_config: Source genome metadata.
+        value: Value to parse or normalise.
+
+    Returns:
+        Resolved FASTA path, or None for an empty field.
+    """
     text = str(value or "").strip()
     if not text:
         return None
@@ -197,9 +204,7 @@ def audit_reference_panel(
         truth = species_mapping.get(normalise_species_key(species_name))
         assembly_accession = str(row.get("assembly_accession", "")).strip()
         normalised_assembly = normalise_accession(assembly_accession)
-        assembly_leakage = bool(
-            normalised_assembly and normalised_assembly in assembly_truth
-        )
+        assembly_leakage = bool(normalised_assembly and normalised_assembly in assembly_truth)
         fasta_path = _resolve_fasta_path(
             genome_config=config_path,
             value=row.get("genome_fasta", ""),
@@ -212,15 +217,11 @@ def audit_reference_panel(
             if not fasta_path.is_file() or fasta_path.stat().st_size <= 0:
                 fasta_status = "missing_or_empty"
                 if not allow_missing_fastas:
-                    raise FileNotFoundError(
-                        f"Panel FASTA is missing or empty: {fasta_path}"
-                    )
+                    raise FileNotFoundError(f"Panel FASTA is missing or empty: {fasta_path}")
             else:
                 fasta_status = "present"
                 header_accessions = fasta_header_accessions(fasta_path)
-                matching_sequence_accessions = header_accessions.intersection(
-                    sequence_truth
-                )
+                matching_sequence_accessions = header_accessions.intersection(sequence_truth)
                 panel_checksum = sha256_file(fasta_path)
                 checksum_leakage = panel_checksum in checksum_truth
 
@@ -257,9 +258,7 @@ def audit_reference_panel(
                 "assembly_accession_leakage": str(assembly_leakage),
                 "sequence_accession_leakage": str(sequence_leakage),
                 "checksum_leakage": str(checksum_leakage),
-                "matched_truth_accessions": ";".join(
-                    sorted(matching_sequence_accessions)
-                ),
+                "matched_truth_accessions": ";".join(sorted(matching_sequence_accessions)),
                 "panel_fasta_sha256": panel_checksum,
                 "fasta_status": fasta_status,
                 "audit_status": status,
@@ -267,9 +266,7 @@ def audit_reference_panel(
             }
         )
     if logger:
-        leakage_count = sum(
-            row["audit_status"] == "leakage" for row in audit_rows
-        )
+        leakage_count = sum(row["audit_status"] == "leakage" for row in audit_rows)
         logger.info(
             "Reference audit completed: %d rows, %d leakage rows",
             len(audit_rows),
@@ -315,16 +312,12 @@ def write_reference_panel_audit(
         fieldnames=AUDIT_FIELDNAMES,
         logger=logger,
     )
-    leaking = [
-        row for row in rows if str(row.get("audit_status", "")) == "leakage"
-    ]
+    leaking = [row for row in rows if str(row.get("audit_status", "")) == "leakage"]
     if fail_on_leakage and leaking:
         identifiers = [
-            str(row.get("assembly_accession") or row.get("genome_fasta"))
-            for row in leaking[:10]
+            str(row.get("assembly_accession") or row.get("genome_fasta")) for row in leaking[:10]
         ]
         raise ValueError(
-            "Reference-panel leakage detected in "
-            f"{len(leaking)} row(s): {', '.join(identifiers)}"
+            f"Reference-panel leakage detected in {len(leaking)} row(s): {', '.join(identifiers)}"
         )
     return rows

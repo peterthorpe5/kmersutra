@@ -16,16 +16,12 @@ from collections.abc import Sequence
 def normalise_taxon_name(*, value: object) -> str:
     """Normalise a taxon label for robust equality checks.
 
-    Parameters
-    ----------
-    value : object
-        Raw taxon label.
+    Args:
+        value: Raw taxon label.
 
-    Returns
-    -------
-    str
-        Lower-case taxon label with underscores replaced by spaces and repeated
-        whitespace collapsed.
+    Returns:
+        Lower-case taxon label with underscores replaced by spaces and repeated whitespace
+            collapsed.
     """
     if value is None:
         return ""
@@ -37,14 +33,10 @@ def normalise_taxon_name(*, value: object) -> str:
 def extract_genus(*, taxon_name: object) -> str:
     """Extract a normalised genus token from a taxon label.
 
-    Parameters
-    ----------
-    taxon_name : object
-        Raw taxon label.
+    Args:
+        taxon_name: Raw taxon label.
 
-    Returns
-    -------
-    str
+    Returns:
         First whitespace-delimited token, or an empty string when unavailable.
     """
     label = normalise_taxon_name(value=taxon_name)
@@ -56,14 +48,10 @@ def extract_genus(*, taxon_name: object) -> str:
 def normalise_taxa(*, taxa: Sequence[object] | None) -> set[str]:
     """Normalise a sequence of taxon labels.
 
-    Parameters
-    ----------
-    taxa : sequence of object or None
-        Taxon labels.
+    Args:
+        taxa: Taxon labels.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty normalised labels.
     """
     return {
@@ -76,14 +64,10 @@ def normalise_taxa(*, taxa: Sequence[object] | None) -> set[str]:
 def expected_genera_from_targets(*, expected_targets: Sequence[object] | None) -> set[str]:
     """Return genera represented among the expected benchmark targets.
 
-    Parameters
-    ----------
-    expected_targets : sequence of object or None
-        Expected species labels for one benchmark sample.
+    Args:
+        expected_targets: Expected species labels for one benchmark sample.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty genus tokens.
     """
     return {
@@ -109,27 +93,19 @@ def is_expected_genus_neighbour(
     are known. Negative/no-spike samples are deliberately not demoted, because
     same-genus signal there is unexpected and should remain visible.
 
-    Parameters
-    ----------
-    report_label : object
-        Taxon label being evaluated.
-    expected_targets : sequence of object or None
-        Expected species labels for the sample.
-    is_expected_target : bool
-        Whether ``report_label`` is itself an expected target.
-    is_negative_sample : bool
-        Whether the benchmark sample is a no-spike/shuffled negative sample.
-    is_background_candidate : bool
-        Whether the taxon has already been classified as empirical-background
-        candidate signal.
-    demote_expected_genus_neighbours : bool, optional
-        Whether benchmark-aware expected-genus demotion is enabled.
+    Args:
+        report_label: Taxon label being evaluated.
+        expected_targets: Expected species labels for the sample.
+        is_expected_target: Whether ``report_label`` is itself an expected target.
+        is_negative_sample: Whether the benchmark sample is a no-spike/shuffled negative sample.
+        is_background_candidate: Whether the taxon has already been classified as
+            empirical-background candidate signal.
+        demote_expected_genus_neighbours: Whether benchmark-aware expected-genus demotion is
+            enabled.
 
-    Returns
-    -------
-    bool
-        True when the taxon should be counted as expected-lineage neighbour
-        evidence rather than as a strict off-target species.
+    Returns:
+        True when the taxon should be counted as expected-lineage neighbour evidence rather than as
+            a strict off-target species.
     """
     if not demote_expected_genus_neighbours:
         return False
@@ -151,25 +127,17 @@ def reporting_layer_for_call(
 ) -> str:
     """Assign a benchmark-level report layer to one taxon call.
 
-    Parameters
-    ----------
-    is_positive_call : bool
-        Whether the row is a positive KmerSutra call.
-    is_species_level : bool
-        Whether the row represents species-level evidence.
-    is_expected_target : bool
-        Whether the row is one of the expected benchmark targets.
-    is_background_candidate : bool
-        Whether the row is empirical-background candidate signal.
-    is_expected_genus_neighbour_call : bool
-        Whether the row is expected-genus neighbouring-lineage evidence.
+    Args:
+        is_positive_call: Whether the row is a positive KmerSutra call.
+        is_species_level: Whether the row represents species-level evidence.
+        is_expected_target: Whether the row is one of the expected benchmark targets.
+        is_background_candidate: Whether the row is empirical-background candidate signal.
+        is_expected_genus_neighbour_call: Whether the row is expected-genus neighbouring-lineage
+            evidence.
 
-    Returns
-    -------
-    str
-        One of ``expected_target``, ``background_candidate``,
-        ``expected_genus_neighbour``, ``reportable_off_target``,
-        ``non_species_context`` or ``not_positive``.
+    Returns:
+        One of ``expected_target``, ``background_candidate``, ``expected_genus_neighbour``,
+            ``reportable_off_target``, ``non_species_context`` or ``not_positive``.
     """
     if not is_positive_call:
         return "not_positive"

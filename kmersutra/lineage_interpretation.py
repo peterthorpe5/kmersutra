@@ -69,16 +69,11 @@ LINEAGE_INTERPRETATION_FIELDNAMES = [
 def _integer_from_row(*, row: dict[str, object], key: str) -> int:
     """Return an integer value from a dictionary row.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        Input row.
-    key : str
-        Field name to parse.
+    Args:
+        row: Input row.
+        key: Field name to parse.
 
-    Returns
-    -------
-    int
+    Returns:
         Parsed integer, or zero when the field is blank or missing.
     """
     value = row.get(key, 0)
@@ -90,16 +85,11 @@ def _integer_from_row(*, row: dict[str, object], key: str) -> int:
 def _float_from_row(*, row: dict[str, object], key: str) -> float:
     """Return a floating-point value from a dictionary row.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        Input row.
-    key : str
-        Field name to parse.
+    Args:
+        row: Input row.
+        key: Field name to parse.
 
-    Returns
-    -------
-    float
+    Returns:
         Parsed float, or zero when the field is blank or missing.
     """
     value = row.get(key, 0.0)
@@ -111,14 +101,10 @@ def _float_from_row(*, row: dict[str, object], key: str) -> float:
 def _rank_priority(*, rank: str) -> int:
     """Return ordering priority for a taxonomic rank.
 
-    Parameters
-    ----------
-    rank : str
-        Taxonomic rank.
+    Args:
+        rank: Taxonomic rank.
 
-    Returns
-    -------
-    int
+    Returns:
         Lower values are more specific.
     """
     return TAXONOMIC_RANK_ORDER.get(rank.lower(), 99)
@@ -134,22 +120,14 @@ def _passes_taxonomic_thresholds(
 ) -> bool:
     """Return whether a taxonomic evidence row passes unresolved-lineage minima.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        Taxonomic evidence row.
-    min_taxonomic_unique_kmers : int
-        Minimum unique k-mers.
-    min_taxonomic_positive_sequences : int
-        Minimum independent positive sequences.
-    min_taxonomic_k_values : int
-        Minimum number of positive k values.
-    min_taxonomic_best_k : int
-        Minimum longest supported k value.
+    Args:
+        row: Taxonomic evidence row.
+        min_taxonomic_unique_kmers: Minimum unique k-mers.
+        min_taxonomic_positive_sequences: Minimum independent positive sequences.
+        min_taxonomic_k_values: Minimum number of positive k values.
+        min_taxonomic_best_k: Minimum longest supported k value.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when all taxonomic-evidence requirements are met.
     """
     return (
@@ -174,20 +152,13 @@ def calculate_taxonomic_confidence_score(
     calibrated probability. It is used to help rank genus-level or broader
     evidence when a species-level call is not supported.
 
-    Parameters
-    ----------
-    n_unique_kmers : int
-        Number of unique diagnostic k-mers.
-    n_positive_sequences : int
-        Number of independent positive reads or contigs.
-    n_k_values_positive : int
-        Number of positive k-mer lengths.
-    best_k : int
-        Longest supported k-mer length.
+    Args:
+        n_unique_kmers: Number of unique diagnostic k-mers.
+        n_positive_sequences: Number of independent positive reads or contigs.
+        n_k_values_positive: Number of positive k-mer lengths.
+        best_k: Longest supported k-mer length.
 
-    Returns
-    -------
-    float
+    Returns:
         Score between zero and one.
     """
     kmer_score = min(max(n_unique_kmers, 0) / 20.0, 1.0)
@@ -205,16 +176,11 @@ def _best_taxonomic_row(
 ) -> dict[str, object] | None:
     """Return the strongest most-specific unresolved taxonomic evidence row.
 
-    Parameters
-    ----------
-    rows : iterable of dict[str, object]
-        Taxonomic evidence rows.
-    unresolved_report_ranks : set[str]
-        Ranks that may be used as unresolved-lineage reports.
+    Args:
+        rows: Taxonomic evidence rows.
+        unresolved_report_ranks: Ranks that may be used as unresolved-lineage reports.
 
-    Returns
-    -------
-    dict[str, object] or None
+    Returns:
         Best row, or ``None`` when no eligible row exists.
     """
     eligible = [
@@ -240,14 +206,10 @@ def _best_taxonomic_row(
 def _species_rank_rows(*, rows: Iterable[dict[str, object]]) -> list[dict[str, object]]:
     """Return species call rows ordered by unique k-mer support.
 
-    Parameters
-    ----------
-    rows : iterable of dict[str, object]
-        Species detection-call rows.
+    Args:
+        rows: Species detection-call rows.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Rows sorted by descending species-level support.
     """
     return sorted(
@@ -267,14 +229,10 @@ def _summarise_species_context(
 ) -> dict[str, object]:
     """Summarise species-level context for a sample.
 
-    Parameters
-    ----------
-    species_rows : iterable of dict[str, object]
-        Species detection-call rows for one sample.
+    Args:
+        species_rows: Species detection-call rows for one sample.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Species context values used by lineage interpretation.
     """
     ranked = _species_rank_rows(rows=species_rows)
@@ -300,8 +258,7 @@ def _summarise_species_context(
             str(row.get("call", "")) == "ambiguous_conflicting_signal" for row in species_rows
         ),
         "n_neighbour_lineage_species": sum(
-            str(row.get("call", "")) == "neighbour_lineage_evidence"
-            for row in species_rows
+            str(row.get("call", "")) == "neighbour_lineage_evidence" for row in species_rows
         ),
         "best_species": best.get("species_name", ""),
         "best_species_call": best.get("call", ""),
@@ -333,38 +290,25 @@ def interpret_lineage_evidence(
     context and may support an unresolved or possible-novel lineage call when
     genus-level or broader evidence is strong enough.
 
-    Parameters
-    ----------
-    species_calls : iterable of dict[str, object]
-        Rows from ``species_detection_calls.tsv``.
-    taxonomic_evidence : iterable of dict[str, object]
-        Rows from ``sample_taxonomic_kmer_evidence.tsv``.
-    min_taxonomic_unique_kmers : int, optional
-        Minimum unique k-mers for unresolved taxonomic support.
-    min_taxonomic_positive_sequences : int, optional
-        Minimum independent positive sequences for unresolved support.
-    min_taxonomic_k_values : int, optional
-        Minimum positive k values for unresolved support.
-    min_taxonomic_best_k : int, optional
-        Minimum longest k value for unresolved support.
-    min_taxonomic_confidence_score : float, optional
-        Minimum heuristic taxonomic confidence score for possible novelty.
-    min_neighbour_species_for_novelty : int, optional
-        Minimum weak neighbouring species count that strengthens a possible
-        novel/unsampled lineage interpretation.
-    unresolved_report_ranks : iterable of str or None, optional
-        Taxonomic ranks eligible for unresolved-lineage reporting. Species rank
-        is excluded by default so weak species evidence is not overcalled.
+    Args:
+        species_calls: Rows from ``species_detection_calls.tsv``.
+        taxonomic_evidence: Rows from ``sample_taxonomic_kmer_evidence.tsv``.
+        min_taxonomic_unique_kmers: Minimum unique k-mers for unresolved taxonomic support.
+        min_taxonomic_positive_sequences: Minimum independent positive sequences for unresolved
+            support.
+        min_taxonomic_k_values: Minimum positive k values for unresolved support.
+        min_taxonomic_best_k: Minimum longest k value for unresolved support.
+        min_taxonomic_confidence_score: Minimum heuristic taxonomic confidence score for possible
+            novelty.
+        min_neighbour_species_for_novelty: Minimum weak neighbouring species count that strengthens
+            a possible novel/unsampled lineage interpretation.
+        unresolved_report_ranks: Taxonomic ranks eligible for unresolved-lineage reporting. Species
+            rank is excluded by default so weak species evidence is not overcalled.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         One lineage-interpretation record per sample.
     """
-    allowed_ranks = {
-        rank.lower()
-        for rank in (unresolved_report_ranks or UNRESOLVED_REPORT_RANKS)
-    }
+    allowed_ranks = {rank.lower() for rank in (unresolved_report_ranks or UNRESOLVED_REPORT_RANKS)}
     calls_by_sample: dict[str, list[dict[str, object]]] = defaultdict(list)
     taxonomic_by_sample: dict[str, list[dict[str, object]]] = defaultdict(list)
     sample_ids: set[str] = set()
@@ -510,9 +454,7 @@ def interpret_lineage_evidence(
                 "n_observed_species": species_context["n_observed_species"],
                 "n_low_evidence_species": species_context["n_low_evidence_species"],
                 "n_conflicting_species": species_context["n_conflicting_species"],
-                "n_neighbour_lineage_species": species_context[
-                    "n_neighbour_lineage_species"
-                ],
+                "n_neighbour_lineage_species": species_context["n_neighbour_lineage_species"],
                 "n_neighbour_species": len(weak_neighbour_rows),
                 "best_species": species_context["best_species"],
                 "best_species_call": species_context["best_species_call"],

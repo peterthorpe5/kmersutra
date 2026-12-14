@@ -24,26 +24,16 @@ from kmersutra.io import read_tsv, write_json, write_tsv
 class PrototypeClassifier:
     """Centroid-based open-set classifier.
 
-    Attributes
-    ----------
-    label_column : str
-        Training label column.
-    feature_columns : list[str]
-        Numeric feature columns used by the model.
-    class_centroids : dict[str, dict[str, float]]
-        Mean feature values by class.
-    class_thresholds : dict[str, float]
-        Class-specific novelty thresholds.
-    global_means : dict[str, float]
-        Global feature means used for standardisation.
-    global_stds : dict[str, float]
-        Global feature standard deviations used for standardisation.
-    class_counts : dict[str, int]
-        Number of training records by class.
-    unknown_label : str
-        Label returned when evidence is outside class thresholds.
-    distance_quantile : float
-        Quantile used when estimating novelty thresholds.
+    Attributes:
+        label_column (str): Training label column.
+        feature_columns (list[str]): Numeric feature columns used by the model.
+        class_centroids (dict[str, dict[str, float]]): Mean feature values by class.
+        class_thresholds (dict[str, float]): Class-specific novelty thresholds.
+        global_means (dict[str, float]): Global feature means used for standardisation.
+        global_stds (dict[str, float]): Global feature standard deviations used for standardisation.
+        class_counts (dict[str, int]): Number of training records by class.
+        unknown_label (str): Label returned when evidence is outside class thresholds.
+        distance_quantile (float): Quantile used when estimating novelty thresholds.
     """
 
     label_column: str
@@ -59,9 +49,7 @@ class PrototypeClassifier:
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-serialisable model dictionary.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Model dictionary.
         """
         return {
@@ -81,14 +69,10 @@ class PrototypeClassifier:
     def from_dict(cls, data: dict[str, object]) -> "PrototypeClassifier":
         """Create a classifier from a model dictionary.
 
-        Parameters
-        ----------
-        data : dict[str, object]
-            Model dictionary.
+        Args:
+            data: Model dictionary.
 
-        Returns
-        -------
-        PrototypeClassifier
+        Returns:
             Loaded classifier.
         """
         if data.get("model_type") != "prototype_open_set":
@@ -101,20 +85,16 @@ class PrototypeClassifier:
                 for label, values in dict(data["class_centroids"]).items()
             },
             class_thresholds={
-                str(label): float(value)
-                for label, value in dict(data["class_thresholds"]).items()
+                str(label): float(value) for label, value in dict(data["class_thresholds"]).items()
             },
             global_means={
-                str(key): float(value)
-                for key, value in dict(data["global_means"]).items()
+                str(key): float(value) for key, value in dict(data["global_means"]).items()
             },
             global_stds={
-                str(key): float(value)
-                for key, value in dict(data["global_stds"]).items()
+                str(key): float(value) for key, value in dict(data["global_stds"]).items()
             },
             class_counts={
-                str(label): int(value)
-                for label, value in dict(data["class_counts"]).items()
+                str(label): int(value) for label, value in dict(data["class_counts"]).items()
             },
             unknown_label=str(data.get("unknown_label", "unknown_or_unresolved")),
             distance_quantile=float(data.get("distance_quantile", 0.95)),
@@ -122,7 +102,14 @@ class PrototypeClassifier:
 
 
 def _to_float(value: object) -> float:
-    """Convert values to float, treating missing values as zero."""
+    """Convert values to float, treating missing values as zero.
+
+    Args:
+        value: Value to parse or normalise.
+
+    Returns:
+        Floating-point value, or zero for missing input.
+    """
     if value in {None, ""}:
         return 0.0
     return float(value)
@@ -131,16 +118,11 @@ def _to_float(value: object) -> float:
 def _quantile(values: list[float], quantile: float) -> float:
     """Return a deterministic nearest-rank quantile.
 
-    Parameters
-    ----------
-    values : list[float]
-        Values to summarise.
-    quantile : float
-        Quantile between zero and one.
+    Args:
+        values: Values to summarise.
+        quantile: Quantile between zero and one.
 
-    Returns
-    -------
-    float
+    Returns:
         Quantile value.
     """
     if not values:
@@ -160,16 +142,11 @@ def calculate_global_scaling(
 ) -> tuple[dict[str, float], dict[str, float]]:
     """Calculate global means and standard deviations.
 
-    Parameters
-    ----------
-    records : list[dict[str, object]]
-        Training feature records.
-    feature_columns : list[str]
-        Numeric feature columns.
+    Args:
+        records: Training feature records.
+        feature_columns: Numeric feature columns.
 
-    Returns
-    -------
-    tuple[dict[str, float], dict[str, float]]
+    Returns:
         Means and standard deviations.
     """
     means: dict[str, float] = {}
@@ -177,11 +154,7 @@ def calculate_global_scaling(
     for column in feature_columns:
         values = [_to_float(row.get(column, 0.0)) for row in records]
         mean = sum(values) / len(values) if values else 0.0
-        variance = (
-            sum((value - mean) ** 2 for value in values) / len(values)
-            if values
-            else 0.0
-        )
+        variance = sum((value - mean) ** 2 for value in values) / len(values) if values else 0.0
         std = math.sqrt(variance) or 1.0
         means[column] = mean
         stds[column] = std
@@ -197,20 +170,13 @@ def standardise_record(
 ) -> dict[str, float]:
     """Standardise one feature record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Feature row.
-    feature_columns : list[str]
-        Numeric feature columns.
-    means : dict[str, float]
-        Global feature means.
-    stds : dict[str, float]
-        Global feature standard deviations.
+    Args:
+        record: Feature row.
+        feature_columns: Numeric feature columns.
+        means: Global feature means.
+        stds: Global feature standard deviations.
 
-    Returns
-    -------
-    dict[str, float]
+    Returns:
         Standardised feature values.
     """
     return {
@@ -227,18 +193,12 @@ def euclidean_distance(
 ) -> float:
     """Calculate Euclidean distance between standardised records.
 
-    Parameters
-    ----------
-    left : dict[str, float]
-        First feature vector.
-    right : dict[str, float]
-        Second feature vector.
-    feature_columns : list[str]
-        Feature columns to compare.
+    Args:
+        left: First feature vector.
+        right: Second feature vector.
+        feature_columns: Feature columns to compare.
 
-    Returns
-    -------
-    float
+    Returns:
         Euclidean distance.
     """
     return math.sqrt(sum((left[column] - right[column]) ** 2 for column in feature_columns))
@@ -255,25 +215,16 @@ def train_prototype_classifier(
 ) -> PrototypeClassifier:
     """Train a centroid-based open-set classifier.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Feature table rows containing labels.
-    label_column : str
-        Column containing the training label.
-    feature_columns : list[str] | None, optional
-        Explicit numeric feature columns. If omitted, numeric columns are
-        inferred.
-    distance_quantile : float, optional
-        Quantile of within-class distances used as novelty threshold.
-    unknown_label : str, optional
-        Output label for unresolved/open-set predictions.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        records: Feature table rows containing labels.
+        label_column: Column containing the training label.
+        feature_columns: Explicit numeric feature columns. If omitted, numeric columns are
+            inferred.
+        distance_quantile: Quantile of within-class distances used as novelty threshold.
+        unknown_label: Output label for unresolved/open-set predictions.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    PrototypeClassifier
+    Returns:
         Trained classifier.
     """
     rows = [dict(row) for row in records]
@@ -321,8 +272,7 @@ def train_prototype_classifier(
     for label, vectors in sorted(by_label.items()):
         class_counts[label] = len(vectors)
         centroid = {
-            column: sum(vector[column] for vector in vectors) / len(vectors)
-            for column in features
+            column: sum(vector[column] for vector in vectors) / len(vectors) for column in features
         }
         centroids[label] = centroid
         distances = [
@@ -360,18 +310,12 @@ def predict_record(
 ) -> dict[str, object]:
     """Predict a label for one feature record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Feature row.
-    model : PrototypeClassifier
-        Trained classifier.
-    novelty_scale : float, optional
-        Multiplier applied to class novelty thresholds.
+    Args:
+        record: Feature row.
+        model: Trained classifier.
+        novelty_scale: Multiplier applied to class novelty thresholds.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Prediction row.
     """
     if novelty_scale <= 0:
@@ -421,28 +365,20 @@ def predict_records(
 ) -> list[dict[str, object]]:
     """Predict labels for feature records.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Feature rows.
-    model : PrototypeClassifier
-        Trained model.
-    novelty_scale : float, optional
-        Multiplier for novelty thresholds.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        records: Feature rows.
+        model: Trained model.
+        novelty_scale: Multiplier for novelty thresholds.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Prediction rows.
     """
     rows = list(records)
     if logger:
         logger.info("Predicting labels for %d feature records", len(rows))
     predictions = [
-        predict_record(record=row, model=model, novelty_scale=novelty_scale)
-        for row in rows
+        predict_record(record=row, model=model, novelty_scale=novelty_scale) for row in rows
     ]
     if logger:
         counts = Counter(str(row["prediction"]) for row in predictions)
@@ -454,12 +390,12 @@ def predict_records(
 def save_model(*, model: PrototypeClassifier, output_path: str | Path) -> None:
     """Write a trained model to JSON.
 
-    Parameters
-    ----------
-    model : PrototypeClassifier
-        Model to save.
-    output_path : str or pathlib.Path
-        Output JSON path.
+    Args:
+        model: Model to save.
+        output_path: Output JSON path.
+
+    Returns:
+        None.
     """
     write_json(data=model.to_dict(), output_path=output_path)
 
@@ -467,14 +403,10 @@ def save_model(*, model: PrototypeClassifier, output_path: str | Path) -> None:
 def load_model(*, model_path: str | Path) -> PrototypeClassifier:
     """Load a trained model from JSON.
 
-    Parameters
-    ----------
-    model_path : str or pathlib.Path
-        Model JSON path.
+    Args:
+        model_path: Model JSON path.
 
-    Returns
-    -------
-    PrototypeClassifier
+    Returns:
         Loaded model.
     """
     data = json.loads(Path(model_path).read_text(encoding="utf-8"))
@@ -493,26 +425,16 @@ def train_model_from_tsv(
 ) -> PrototypeClassifier:
     """Train and save a prototype classifier from a TSV file.
 
-    Parameters
-    ----------
-    features_tsv : str or pathlib.Path
-        Input feature TSV containing labels.
-    label_column : str
-        Label column.
-    model_json : str or pathlib.Path
-        Output model JSON.
-    summary_tsv : str or pathlib.Path
-        Output training summary TSV.
-    distance_quantile : float, optional
-        Novelty threshold quantile.
-    unknown_label : str, optional
-        Unknown label.
-    logger : logging.Logger | None, optional
-        Logger.
+    Args:
+        features_tsv: Input feature TSV containing labels.
+        label_column: Label column.
+        model_json: Output model JSON.
+        summary_tsv: Output training summary TSV.
+        distance_quantile: Novelty threshold quantile.
+        unknown_label: Unknown label.
+        logger: Logger.
 
-    Returns
-    -------
-    PrototypeClassifier
+    Returns:
         Trained model.
     """
     records = read_tsv(input_path=features_tsv)
@@ -553,22 +475,14 @@ def predict_tsv(
 ) -> list[dict[str, object]]:
     """Predict labels for a feature TSV.
 
-    Parameters
-    ----------
-    features_tsv : str or pathlib.Path
-        Input feature table.
-    model_json : str or pathlib.Path
-        Trained model JSON.
-    output_tsv : str or pathlib.Path
-        Output prediction TSV.
-    novelty_scale : float, optional
-        Multiplier for open-set thresholds.
-    logger : logging.Logger | None, optional
-        Logger.
+    Args:
+        features_tsv: Input feature table.
+        model_json: Trained model JSON.
+        output_tsv: Output prediction TSV.
+        novelty_scale: Multiplier for open-set thresholds.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Prediction records.
     """
     model = load_model(model_path=model_json)
@@ -591,6 +505,8 @@ def predict_tsv(
         "ml_confidence_score",
     ]
     original_columns = list(records[0].keys()) if records else []
-    fieldnames = original_columns + [column for column in prediction_columns if column not in original_columns]
+    fieldnames = original_columns + [
+        column for column in prediction_columns if column not in original_columns
+    ]
     write_tsv(records=predictions, output_path=output_tsv, fieldnames=fieldnames)
     return predictions

@@ -15,11 +15,15 @@ class TestThresholds(unittest.TestCase):
 
     def test_calculate_conflict_ratio(self) -> None:
         """Conflict ratio should use target plus conflict evidence."""
-        self.assertEqual(calculate_conflict_ratio(target_unique_kmers=8, conflicting_unique_kmers=2), 0.2)
+        self.assertEqual(
+            calculate_conflict_ratio(target_unique_kmers=8, conflicting_unique_kmers=2), 0.2
+        )
 
     def test_calculate_conflict_ratio_handles_zero_total(self) -> None:
         """Conflict ratio should be zero when no evidence is present."""
-        self.assertEqual(calculate_conflict_ratio(target_unique_kmers=0, conflicting_unique_kmers=0), 0.0)
+        self.assertEqual(
+            calculate_conflict_ratio(target_unique_kmers=0, conflicting_unique_kmers=0), 0.0
+        )
 
     def test_confidence_score_is_bounded(self) -> None:
         """Confidence score should be bounded between zero and one."""

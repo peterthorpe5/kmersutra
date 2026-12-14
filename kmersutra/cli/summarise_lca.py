@@ -12,9 +12,7 @@ from kmersutra.logging_utils import configure_logging
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(
@@ -102,7 +100,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run KmerSutra LCA reporting."""
+    """Run KmerSutra LCA reporting.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     output_path = Path(args.out_table)
     output_path.parent.mkdir(parents=True, exist_ok=True)

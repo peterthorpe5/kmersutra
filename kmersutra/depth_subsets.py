@@ -153,17 +153,13 @@ def iter_fastq_raw(
             quality = handle.readline()
             record_number += 1
             if not sequence or not plus or not quality:
-                raise ValueError(
-                    f"Truncated FASTQ record {record_number} in {input_path}"
-                )
+                raise ValueError(f"Truncated FASTQ record {record_number} in {input_path}")
             header = header.rstrip("\r\n")
             sequence = sequence.rstrip("\r\n")
             plus = plus.rstrip("\r\n")
             quality = quality.rstrip("\r\n")
             if not header.startswith("@") or not plus.startswith("+"):
-                raise ValueError(
-                    f"Malformed FASTQ record {record_number} in {input_path}"
-                )
+                raise ValueError(f"Malformed FASTQ record {record_number} in {input_path}")
             if len(sequence) != len(quality):
                 raise ValueError(
                     f"Sequence and quality lengths differ in FASTQ record "
@@ -218,15 +214,12 @@ def iter_fasta_raw(
                     )
                 description = line[1:].strip()
                 if not description:
-                    raise ValueError(
-                        f"Blank FASTA header at line {line_number} in {input_path}"
-                    )
+                    raise ValueError(f"Blank FASTA header at line {line_number} in {input_path}")
                 sequence_parts = []
             else:
                 if description is None:
                     raise ValueError(
-                        f"FASTA sequence before first header at line "
-                        f"{line_number} in {input_path}"
+                        f"FASTA sequence before first header at line {line_number} in {input_path}"
                     )
                 sequence_parts.append(line)
     if description is not None:
@@ -239,7 +232,15 @@ def iter_fasta_raw(
 
 
 def _open_output(path: Path, *, compress: bool):
-    """Open a temporary sequence output."""
+    """Open a temporary sequence output.
+
+    Args:
+        path: File to read or write for this operation.
+        compress: Write gzip-compressed outputs.
+
+    Returns:
+        Writable stream for the temporary sequence file.
+    """
     if compress:
         return gzip.open(path, "wt", encoding="utf-8", newline="\n")
     return path.open("w", encoding="utf-8", newline="\n")
@@ -251,13 +252,20 @@ def _write_record(
     record: RawSequenceRecord,
     input_format: str,
 ) -> None:
-    """Write one FASTA or FASTQ record."""
+    """Write one FASTA or FASTQ record.
+
+    Args:
+        handle: Open stream for the current record.
+        record: Record to inspect or convert.
+        input_format: Sequence format of the input records.
+
+    Returns:
+        None.
+    """
     if input_format == "fastq":
         if record.quality is None:
             raise ValueError("FASTQ output requires a quality string")
-        handle.write(
-            f"@{record.description}\n{record.sequence}\n+\n{record.quality}\n"
-        )
+        handle.write(f"@{record.description}\n{record.sequence}\n+\n{record.quality}\n")
     else:
         handle.write(f">{record.description}\n{record.sequence}\n")
 
@@ -328,9 +336,7 @@ def create_depth_subsets(
                     final_path = destination / f"{sample_id}{extension}"
                     temporary_path = destination / f".{final_path.name}.tmp"
                     temporary_paths.append(temporary_path)
-                    handle = stack.enter_context(
-                        _open_output(temporary_path, compress=compress)
-                    )
+                    handle = stack.enter_context(_open_output(temporary_path, compress=compress))
                     writers.append(
                         SubsetWriter(
                             fraction=fraction,
@@ -343,9 +349,7 @@ def create_depth_subsets(
                     )
 
             writers_by_seed: dict[int, list[SubsetWriter]] = {
-                seed: [
-                    writer for writer in writers if writer.seed == seed
-                ]
+                seed: [writer for writer in writers if writer.seed == seed]
                 for seed in resolved_seeds
             }
             for record_index, record in enumerate(

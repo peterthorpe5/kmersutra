@@ -65,9 +65,7 @@ COVERAGE_FIELDS = [
 GATE_SUMMARY_FIELDS = ["metric", "value"]
 
 
-def _expected_truth_records(
-    *, truth_manifest: str | Path
-) -> list[MockCommunityTruth]:
+def _expected_truth_records(*, truth_manifest: str | Path) -> list[MockCommunityTruth]:
     """Load expected truth records with usable NCBI taxids.
 
     Args:
@@ -80,15 +78,12 @@ def _expected_truth_records(
         ValueError: If an expected organism has no NCBI taxid.
     """
     records = [
-        record
-        for record in load_truth_manifest(manifest_path=truth_manifest)
-        if record.expected
+        record for record in load_truth_manifest(manifest_path=truth_manifest) if record.expected
     ]
     missing_taxids = [record.species_name for record in records if not record.ncbi_taxid]
     if missing_taxids:
         raise ValueError(
-            "Expected truth organisms lack NCBI taxids: "
-            + ", ".join(sorted(missing_taxids))
+            "Expected truth organisms lack NCBI taxids: " + ", ".join(sorted(missing_taxids))
         )
     return records
 
@@ -106,9 +101,7 @@ def _safe_label(value: str) -> str:
     return re.sub(r"_+", "_", label).strip("_") or "unknown"
 
 
-def _genus_node(
-    *, taxonomy: TaxonomyDatabase, taxid: str, species_name: str
-):
+def _genus_node(*, taxonomy: TaxonomyDatabase, taxid: str, species_name: str):
     """Resolve the genus node for one species taxid.
 
     Args:
@@ -125,15 +118,12 @@ def _genus_node(
     normalised_taxid = taxonomy.normalise_taxid(taxid)
     if not normalised_taxid or taxonomy.get_node(normalised_taxid) is None:
         raise ValueError(
-            f"Truth taxid is absent from the taxonomy database: "
-            f"{species_name} ({taxid})"
+            f"Truth taxid is absent from the taxonomy database: {species_name} ({taxid})"
         )
     for node in reversed(taxonomy.get_ranked_lineage(normalised_taxid)):
         if node.rank == "genus":
             return node
-    raise ValueError(
-        f"No genus ancestor was found for {species_name} ({normalised_taxid})"
-    )
+    raise ValueError(f"No genus ancestor was found for {species_name} ({normalised_taxid})")
 
 
 def create_taxid_plan(
@@ -157,8 +147,8 @@ def create_taxid_plan(
         taxonomy: Loaded NCBI taxonomy database.
         output_path: Destination TSV path.
         target_assemblies: Maximum alternative assemblies requested per target.
-        near_neighbour_assemblies_per_genus: Maximum assemblies requested per
-            distinct target genus.
+        near_neighbour_assemblies_per_genus: Maximum assemblies requested per distinct target
+            genus.
         logger: Optional logger.
 
     Returns:
@@ -198,9 +188,7 @@ def create_taxid_plan(
             }
         )
 
-    for genus_taxid, genus_name in sorted(
-        genera.items(), key=lambda item: (item[1], item[0])
-    ):
+    for genus_taxid, genus_name in sorted(genera.items(), key=lambda item: (item[1], item[0])):
         rows.append(
             {
                 "taxid": genus_taxid,
@@ -275,10 +263,7 @@ def _normalise_config_row(
     role = str(row.get("role", "")).strip() or "downloaded"
     if role not in VALID_ROLES:
         raise ValueError(f"Unsupported genome role in {config_path}: {role}")
-    normalised = {
-        field: str(row.get(field, "") or "").strip()
-        for field in FINAL_CONFIG_FIELDS
-    }
+    normalised = {field: str(row.get(field, "") or "").strip() for field in FINAL_CONFIG_FIELDS}
     normalised["genome_fasta"] = str(
         _resolve_fasta_path(config_path=config_path, value=row.get("genome_fasta", ""))
     )
@@ -381,8 +366,7 @@ def finalise_reference_config(
         Final genome rows and coverage rows.
 
     Raises:
-        ValueError: If target coverage is incomplete or role assignments are
-            inconsistent.
+        ValueError: If target coverage is incomplete or role assignments are inconsistent.
     """
     if minimum_target_references <= 0:
         raise ValueError("minimum_target_references must be positive")
@@ -537,15 +521,12 @@ def finalise_reference_config(
     )
     if logger:
         logger.info(
-            "Final configuration contains %d genomes; removed %d ATCC-like "
-            "background row(s)",
+            "Final configuration contains %d genomes; removed %d ATCC-like background row(s)",
             len(final_rows),
             excluded_background_targets,
         )
     if missing:
-        raise ValueError(
-            "Held-out reference coverage is incomplete: " + ", ".join(missing)
-        )
+        raise ValueError("Held-out reference coverage is incomplete: " + ", ".join(missing))
     return final_rows, coverage_rows
 
 
@@ -603,24 +584,16 @@ def evaluate_reference_gate(
                 "ncbi_taxid": record.ncbi_taxid,
                 "reference_count": count,
                 "panel_status": (
-                    "represented"
-                    if count >= minimum_target_references
-                    else "missing"
+                    "represented" if count >= minimum_target_references else "missing"
                 ),
             }
         )
 
-    leakage_count = sum(
-        str(row.get("audit_status", "")).strip() == "leakage"
-        for row in audit_rows
-    )
+    leakage_count = sum(str(row.get("audit_status", "")).strip() == "leakage" for row in audit_rows)
     incomplete_count = sum(
-        str(row.get("fasta_status", "")).strip() != "present"
-        for row in audit_rows
+        str(row.get("fasta_status", "")).strip() != "present" for row in audit_rows
     )
-    represented_count = sum(
-        row["panel_status"] == "represented" for row in coverage_rows
-    )
+    represented_count = sum(row["panel_status"] == "represented" for row in coverage_rows)
     expected_count = len(truth_records)
     missing_count = expected_count - represented_count
     minimum_observed = min(

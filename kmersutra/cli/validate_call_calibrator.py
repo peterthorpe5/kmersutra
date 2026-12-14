@@ -12,9 +12,7 @@ from kmersutra.logging_utils import configure_logging
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -37,7 +35,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run holdout validation."""
+    """Run holdout validation.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

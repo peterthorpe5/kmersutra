@@ -15,7 +15,14 @@ from kmersutra.ncbi_genomes import (
 
 
 def assembly(accession: str) -> AssemblyRecord:
-    """Build a minimal assembly record."""
+    """Build a minimal assembly record.
+
+    Args:
+        accession: Accession used in the example record.
+
+    Returns:
+        Assembly object with the requested accession.
+    """
     return AssemblyRecord(
         query_taxid="1",
         assembly_uid="uid",

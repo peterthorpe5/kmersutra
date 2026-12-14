@@ -41,9 +41,7 @@ PANEL_FIELDNAMES = [
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(
@@ -121,7 +119,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run Parquet module merging and global revalidation."""
+    """Run Parquet module merging and global revalidation.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     logger = configure_logging(verbose=args.verbose)
     out_dir = Path(args.out_dir)
@@ -139,7 +141,11 @@ def main() -> None:
         logger=logger,
     )
 
-    sqlite_path = Path(args.sqlite_path) if args.sqlite_path else out_dir / "merged_global_candidate_evidence.sqlite"
+    sqlite_path = (
+        Path(args.sqlite_path)
+        if args.sqlite_path
+        else out_dir / "merged_global_candidate_evidence.sqlite"
+    )
     import_summary = import_global_kmer_parquets_to_sqlite(
         parquet_paths=module_parquets,
         sqlite_path=sqlite_path,
@@ -161,9 +167,7 @@ def main() -> None:
         excluded_candidate_roles=args.excluded_candidate_roles,
         batch_size=args.sqlite_batch_size,
         max_per_evidence_per_k=(
-            None
-            if args.marker_selection != "first_seen"
-            else args.max_per_species_per_k
+            None if args.marker_selection != "first_seen" else args.max_per_species_per_k
         ),
         logger=logger,
     )
@@ -178,9 +182,7 @@ def main() -> None:
         diagnostic_kmers=iter_retained_global_candidate_diagnostics(sqlite_path=sqlite_path),
         panel_path=panel_path,
         max_per_species_per_k=(
-            args.max_per_species_per_k
-            if args.marker_selection != "first_seen"
-            else None
+            args.max_per_species_per_k if args.marker_selection != "first_seen" else None
         ),
         logger=logger,
         marker_selection=args.marker_selection,
@@ -236,7 +238,7 @@ def main() -> None:
             "marker_selection": args.marker_selection,
             "genome_bin_size": args.genome_bin_size,
             "max_per_genome_bin": args.max_per_genome_bin,
-                "min_cross_k_marker_distance": args.min_cross_k_marker_distance,
+            "min_cross_k_marker_distance": args.min_cross_k_marker_distance,
             "max_per_species_per_k": args.max_per_species_per_k,
             "evidence_ranks": args.evidence_ranks,
         },

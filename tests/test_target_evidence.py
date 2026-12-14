@@ -19,10 +19,11 @@ from kmersutra.taxonomy import TaxonomyDatabase
 def write_test_taxdump(root: Path) -> None:
     """Write a minimal taxonomy dump for target-evidence tests.
 
-    Parameters
-    ----------
-    root : pathlib.Path
-        Directory where taxdump files are written.
+    Args:
+        root: Directory where taxdump files are written.
+
+    Returns:
+        None.
     """
     root.mkdir(parents=True, exist_ok=True)
     (root / "nodes.dmp").write_text(
@@ -94,9 +95,7 @@ class TestTargetEvidenceBuild(unittest.TestCase):
             )
             connection = sqlite3.connect(sqlite_path)
             try:
-                n_candidates = connection.execute(
-                    "SELECT COUNT(*) FROM target_kmers"
-                ).fetchone()[0]
+                n_candidates = connection.execute("SELECT COUNT(*) FROM target_kmers").fetchone()[0]
                 n_shared = connection.execute(
                     "SELECT COUNT(*) FROM target_kmers WHERE non_target_taxids != ''"
                 ).fetchone()[0]

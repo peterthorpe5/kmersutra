@@ -11,9 +11,7 @@ from kmersutra.panel_merge import validate_panel_file
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(description="Validate a KmerSutra panel file.")
@@ -24,7 +22,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run the panel validation command."""
+    """Run the panel validation command.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     logger = configure_logging(verbose=args.verbose)
     validate_panel_file(panel_path=args.panel, out_dir=args.out_dir, logger=logger)

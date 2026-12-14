@@ -6,7 +6,11 @@ from kmersutra.benchmark_workflow import run_benchmark
 
 
 def main() -> int:
-    """Run the benchmark controller."""
+    """Run the benchmark controller.
+
+    Returns:
+        Process exit status.
+    """
     return run_benchmark()
 
 

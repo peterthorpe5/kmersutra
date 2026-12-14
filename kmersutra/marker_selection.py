@@ -26,19 +26,14 @@ logger = logging.getLogger(__name__)
 class MarkerSelectionConfig:
     """Configuration for marker thinning/selection.
 
-    Attributes
-    ----------
-    strategy : str
-        Selection strategy. Supported values are ``first_seen``,
-        ``genome_spread`` and ``independent_multik_genome_spread``.
-    max_per_bucket : int | None
-        Maximum retained markers per evidence bucket/k value. ``None`` means
-        no overall cap.
-    genome_bin_size : int
-        Number of reference bases per positional bin for genome-spread mode.
-    max_per_genome_bin : int
-        Maximum retained markers from one genome/contig/bin within an evidence
-        bucket.
+    Attributes:
+        strategy (str): Selection strategy. Supported values are ``first_seen``, ``genome_spread``
+            and ``independent_multik_genome_spread``.
+        max_per_bucket (int | None): Maximum retained markers per evidence bucket/k value. ``None``
+            means no overall cap.
+        genome_bin_size (int): Number of reference bases per positional bin for genome-spread mode.
+        max_per_genome_bin (int): Maximum retained markers from one genome/contig/bin within an
+            evidence bucket.
     """
 
     strategy: str = "independent_multik_genome_spread"
@@ -51,11 +46,12 @@ class MarkerSelectionConfig:
     def validate(self) -> None:
         """Validate marker-selection settings.
 
-        Raises
-        ------
-        ValueError
-            If a supplied setting is unsupported or non-positive where a
-            positive value is required.
+        Returns:
+            None.
+
+        Raises:
+            ValueError: If a supplied setting is unsupported or non-positive where a positive value
+                is required.
         """
         if self.strategy not in {
             "first_seen",
@@ -85,16 +81,11 @@ class MarkerSelectionConfig:
 def max_per_genome_bin_for_k(*, config: MarkerSelectionConfig, k: int) -> int:
     """Return the effective marker-selection bin quota for one k value.
 
-    Parameters
-    ----------
-    config : MarkerSelectionConfig
-        Marker-selection configuration.
-    k : int
-        Candidate k-mer length.
+    Args:
+        config: Marker-selection configuration.
+        k: Candidate k-mer length.
 
-    Returns
-    -------
-    int
+    Returns:
         Effective per-bin quota for this k value.
     """
     if config.max_per_genome_bin_by_k:
@@ -120,22 +111,16 @@ class _BucketState:
     """Internal marker-selection state for one evidence bucket."""
 
     selected: list[_SelectedMarker] = field(default_factory=list)
-    bin_counts: dict[tuple[str, str, int], int] = field(
-        default_factory=lambda: defaultdict(int)
-    )
+    bin_counts: dict[tuple[str, str, int], int] = field(default_factory=lambda: defaultdict(int))
 
 
 def diagnostic_retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str, int]:
     """Return the evidence bucket key for one diagnostic k-mer.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    tuple[str, str, str, str, int]
+    Returns:
         Key based on evidence class, taxon and k value.
     """
     return (
@@ -150,14 +135,10 @@ def diagnostic_retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str, 
 def first_semicolon_value(value: str) -> str:
     """Return the first non-empty item in a semicolon-separated field.
 
-    Parameters
-    ----------
-    value : str
-        Semicolon-separated field value.
+    Args:
+        value: Semicolon-separated field value.
 
-    Returns
-    -------
-    str
+    Returns:
         First non-empty value, or an empty string.
     """
     for item in str(value or "").split(";"):
@@ -166,18 +147,13 @@ def first_semicolon_value(value: str) -> str:
     return ""
 
 
-
 def normalise_k_values(*, k_values: Iterable[int]) -> list[int]:
     """Return sorted unique positive k values.
 
-    Parameters
-    ----------
-    k_values : iterable of int
-        K values to normalise.
+    Args:
+        k_values: K values to normalise.
 
-    Returns
-    -------
-    list[int]
+    Returns:
         Sorted unique positive k values.
     """
     values = sorted({int(value) for value in k_values if int(value) > 0})
@@ -198,18 +174,12 @@ def calculate_k_bin_offset(
     bin phases. This reduces repeated selection of nested markers from the
     same local genomic interval when the same panel contains multiple k values.
 
-    Parameters
-    ----------
-    k : int
-        K-mer size.
-    k_values : iterable of int
-        All k values present in the marker selection pass.
-    genome_bin_size : int
-        Reference bases per genome bin.
+    Args:
+        k: K-mer size.
+        k_values: All k values present in the marker selection pass.
+        genome_bin_size: Reference bases per genome bin.
 
-    Returns
-    -------
-    int
+    Returns:
         Offset in reference bases.
     """
     if genome_bin_size <= 0:
@@ -231,18 +201,12 @@ def shifted_genome_bin_key(
 ) -> tuple[str, str, int]:
     """Return a k-phase-shifted genome-bin key for one marker.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
-    genome_bin_size : int
-        Reference bases per bin.
-    k_values : iterable of int
-        K values used to calculate deterministic per-k offsets.
+    Args:
+        item: Diagnostic k-mer record.
+        genome_bin_size: Reference bases per bin.
+        k_values: K values used to calculate deterministic per-k offsets.
 
-    Returns
-    -------
-    tuple[str, str, int]
+    Returns:
         Source-genome, source-contig and shifted positional-bin key.
     """
     if genome_bin_size <= 0:
@@ -258,8 +222,6 @@ def shifted_genome_bin_key(
     return (genome_id, contig_id, (position + offset) // genome_bin_size)
 
 
-
-
 def interval_overlaps_with_padding(
     *,
     candidate_start: int,
@@ -270,30 +232,20 @@ def interval_overlaps_with_padding(
 ) -> bool:
     """Return whether two half-open intervals conflict with padding.
 
-    Parameters
-    ----------
-    candidate_start : int
-        Zero-based start coordinate of the candidate interval.
-    candidate_end : int
-        Half-open end coordinate of the candidate interval.
-    existing_start : int
-        Zero-based start coordinate of an existing selected interval.
-    existing_end : int
-        Half-open end coordinate of an existing selected interval.
-    padding : int
-        Minimum required separating distance. A gap exactly equal to
-        ``padding`` is allowed, matching :func:`interval_gap` semantics where
-        candidates are rejected only when ``gap < padding``.
+    Args:
+        candidate_start: Zero-based start coordinate of the candidate interval.
+        candidate_end: Half-open end coordinate of the candidate interval.
+        existing_start: Zero-based start coordinate of an existing selected interval.
+        existing_end: Half-open end coordinate of an existing selected interval.
+        padding: Minimum required separating distance. A gap exactly equal to ``padding`` is
+            allowed, matching :func:`interval_gap` semantics where candidates are rejected only
+            when ``gap < padding``.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when the intervals overlap or are closer than ``padding`` bases.
 
-    Raises
-    ------
-    ValueError
-        If coordinates or padding are invalid.
+    Raises:
+        ValueError: If coordinates or padding are invalid.
     """
     candidate_start = int(candidate_start)
     candidate_end = int(candidate_end)
@@ -306,10 +258,7 @@ def interval_overlaps_with_padding(
         raise ValueError("candidate_end must be greater than or equal to candidate_start")
     if existing_end < existing_start:
         raise ValueError("existing_end must be greater than or equal to existing_start")
-    return (
-        existing_start < candidate_end + padding
-        and existing_end > candidate_start - padding
-    )
+    return existing_start < candidate_end + padding and existing_end > candidate_start - padding
 
 
 @dataclass
@@ -343,21 +292,17 @@ class SelectedIntervalIndex:
     ) -> None:
         """Add a selected marker interval to the index.
 
-        Parameters
-        ----------
-        scope_key : tuple[str, str]
-            Scope key, currently source genome and source contig.
-        start : int
-            Zero-based interval start.
-        end : int
-            Half-open interval end.
-        k : int
-            Marker k value.
+        Args:
+            scope_key: Scope key, currently source genome and source contig.
+            start: Zero-based interval start.
+            end: Half-open interval end.
+            k: Marker k value.
 
-        Raises
-        ------
-        ValueError
-            If interval coordinates are invalid.
+        Returns:
+            None.
+
+        Raises:
+            ValueError: If interval coordinates are invalid.
         """
         start = int(start)
         end = int(end)
@@ -385,23 +330,15 @@ class SelectedIntervalIndex:
     ) -> bool:
         """Return whether a candidate conflicts with selected intervals.
 
-        Parameters
-        ----------
-        scope_key : tuple[str, str]
-            Scope key, currently source genome and source contig.
-        start : int
-            Candidate half-open interval start.
-        end : int
-            Candidate half-open interval end.
-        k : int
-            Candidate k value. Existing intervals with the same k are ignored
-            to preserve the previous cross-k-only spacing behaviour.
-        padding : int
-            Minimum required separating distance between different k values.
+        Args:
+            scope_key: Scope key, currently source genome and source contig.
+            start: Candidate half-open interval start.
+            end: Candidate half-open interval end.
+            k: Candidate k value. Existing intervals with the same k are ignored to preserve the
+                previous cross-k-only spacing behaviour.
+            padding: Minimum required separating distance between different k values.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if a selected different-k interval is closer than ``padding``.
         """
         padding = int(padding)
@@ -436,37 +373,27 @@ class SelectedIntervalIndex:
     def n_intervals(self, *, scope_key: tuple[str, str] | None = None) -> int:
         """Return the number of intervals stored in the index.
 
-        Parameters
-        ----------
-        scope_key : tuple[str, str] or None, optional
-            Specific scope to count. If omitted, all scopes are counted.
+        Args:
+            scope_key: Specific scope to count. If omitted, all scopes are counted.
 
-        Returns
-        -------
-        int
+        Returns:
             Number of selected intervals in the requested scope.
         """
         if scope_key is not None:
             return len(self.intervals_by_scope.get(scope_key, []))
         return sum(len(intervals) for intervals in self.intervals_by_scope.values())
 
+
 def interval_gap(*, start_a: int, end_a: int, start_b: int, end_b: int) -> int:
     """Return the distance between two half-open marker intervals.
 
-    Parameters
-    ----------
-    start_a : int
-        Start coordinate of interval A.
-    end_a : int
-        End coordinate of interval A.
-    start_b : int
-        Start coordinate of interval B.
-    end_b : int
-        End coordinate of interval B.
+    Args:
+        start_a: Start coordinate of interval A.
+        end_a: End coordinate of interval A.
+        start_b: Start coordinate of interval B.
+        end_b: End coordinate of interval B.
 
-    Returns
-    -------
-    int
+    Returns:
         Zero when intervals overlap or touch, otherwise the separating bases.
     """
     left_end = min(int(end_a), int(end_b))
@@ -485,24 +412,16 @@ def cross_k_region_is_available(
 ) -> bool:
     """Return whether a candidate is far enough from selected cross-k markers.
 
-    Parameters
-    ----------
-    selected_positions : list[tuple[str, str, int, int]]
-        Existing selected markers as genome, contig, position and k.
-    genome_id : str
-        Candidate source genome identifier.
-    contig_id : str
-        Candidate source contig identifier.
-    position : int
-        Candidate marker position.
-    k : int
-        Candidate k value.
-    min_cross_k_marker_distance : int
-        Minimum distance required from markers with a different k value.
+    Args:
+        selected_positions: Existing selected markers as genome, contig, position and k.
+        genome_id: Candidate source genome identifier.
+        contig_id: Candidate source contig identifier.
+        position: Candidate marker position.
+        k: Candidate k value.
+        min_cross_k_marker_distance: Minimum distance required from markers with a different k
+            value.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if the candidate can be selected without cross-k nesting.
     """
     if min_cross_k_marker_distance < 0:
@@ -520,12 +439,15 @@ def cross_k_region_is_available(
             continue
         selected_start = int(selected_position)
         selected_end = selected_start + selected_k
-        if interval_gap(
-            start_a=candidate_position,
-            end_a=candidate_end,
-            start_b=selected_start,
-            end_b=selected_end,
-        ) < min_cross_k_marker_distance:
+        if (
+            interval_gap(
+                start_a=candidate_position,
+                end_a=candidate_end,
+                start_b=selected_start,
+                end_b=selected_end,
+            )
+            < min_cross_k_marker_distance
+        ):
             return False
     return True
 
@@ -533,14 +455,10 @@ def cross_k_region_is_available(
 def diagnostic_retention_key_without_k(item: DiagnosticKmer) -> tuple[str, str, str, str]:
     """Return the evidence bucket key without k value.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    tuple[str, str, str, str]
+    Returns:
         Evidence key shared across k values.
     """
     return (
@@ -550,6 +468,7 @@ def diagnostic_retention_key_without_k(item: DiagnosticKmer) -> tuple[str, str, 
         item.clade,
     )
 
+
 def genome_bin_key(
     *,
     item: DiagnosticKmer,
@@ -557,16 +476,11 @@ def genome_bin_key(
 ) -> tuple[str, str, int]:
     """Return a positional genome-bin key for one diagnostic k-mer.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
-    genome_bin_size : int
-        Number of reference bases per bin.
+    Args:
+        item: Diagnostic k-mer record.
+        genome_bin_size: Number of reference bases per bin.
 
-    Returns
-    -------
-    tuple[str, str, int]
+    Returns:
         Source-genome, source-contig and positional-bin key.
     """
     if genome_bin_size <= 0:
@@ -583,14 +497,10 @@ def marker_score(item: DiagnosticKmer) -> int:
     Lower scores are preferred. The score is based on stable marker metadata and
     is independent of input order, making genome-spread selection reproducible.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    int
+    Returns:
         Deterministic integer score.
     """
     payload = "\t".join(
@@ -614,14 +524,10 @@ def marker_score(item: DiagnosticKmer) -> int:
 def _find_worst_index(selected: list[_SelectedMarker]) -> int:
     """Return the index of the least desirable selected marker.
 
-    Parameters
-    ----------
-    selected : list[_SelectedMarker]
-        Selected marker records.
+    Args:
+        selected: Selected marker records.
 
-    Returns
-    -------
-    int
+    Returns:
         Index of the marker with the highest score.
     """
     if not selected:
@@ -635,21 +541,15 @@ def _find_worst_index_in_bin(
 ) -> int | None:
     """Return the least desirable selected marker index for one bin.
 
-    Parameters
-    ----------
-    selected : list[_SelectedMarker]
-        Selected marker records.
-    bin_key : tuple[str, str, int]
-        Genome-bin key.
+    Args:
+        selected: Selected marker records.
+        bin_key: Genome-bin key.
 
-    Returns
-    -------
-    int or None
+    Returns:
         Matching marker index, or ``None`` if the bin is absent.
     """
     candidate_indices = [
-        index for index, selected_item in enumerate(selected)
-        if selected_item.bin_key == bin_key
+        index for index, selected_item in enumerate(selected) if selected_item.bin_key == bin_key
     ]
     if not candidate_indices:
         return None
@@ -664,14 +564,13 @@ def _replace_marker(
 ) -> None:
     """Replace one selected marker and update bin counts.
 
-    Parameters
-    ----------
-    state : _BucketState
-        Bucket state to update.
-    index : int
-        Selected marker index to replace.
-    candidate : _SelectedMarker
-        Replacement marker.
+    Args:
+        state: Bucket state to update.
+        index: Selected marker index to replace.
+        candidate: Replacement marker.
+
+    Returns:
+        None.
     """
     previous = state.selected[index]
     state.bin_counts[previous.bin_key] -= 1
@@ -689,14 +588,13 @@ def _add_or_replace_genome_spread_marker(
 ) -> None:
     """Add or replace a marker under genome-spread constraints.
 
-    Parameters
-    ----------
-    state : _BucketState
-        Selection state for one evidence bucket.
-    candidate : _SelectedMarker
-        Candidate marker.
-    config : MarkerSelectionConfig
-        Validated selection configuration.
+    Args:
+        state: Selection state for one evidence bucket.
+        candidate: Candidate marker.
+        config: Validated selection configuration.
+
+    Returns:
+        None.
     """
     max_per_bucket = config.max_per_bucket
     bin_count = state.bin_counts.get(candidate.bin_key, 0)
@@ -727,14 +625,10 @@ def _add_or_replace_genome_spread_marker(
 def _marker_sort_key(item: DiagnosticKmer) -> tuple[object, ...]:
     """Return a deterministic output sort key for a marker.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Marker to sort.
+    Args:
+        item: Marker to sort.
 
-    Returns
-    -------
-    tuple[object, ...]
+    Returns:
         Stable sort key.
     """
     bin_key = genome_bin_key(item=item, genome_bin_size=1)
@@ -756,16 +650,11 @@ def _choose_bucket_markers(
 ) -> list[DiagnosticKmer]:
     """Choose final markers for one evidence bucket.
 
-    Parameters
-    ----------
-    bin_markers : dict[tuple[str, str, int], list[DiagnosticKmer]]
-        Candidate markers retained within each source genome bin.
-    config : MarkerSelectionConfig
-        Marker-selection settings.
+    Args:
+        bin_markers: Candidate markers retained within each source genome bin.
+        config: Marker-selection settings.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Selected markers for the evidence bucket.
     """
     candidates: list[DiagnosticKmer] = []
@@ -808,20 +697,13 @@ def select_genome_spread_markers(
 ) -> Iterator[DiagnosticKmer]:
     """Select a deterministic genome-spread subset of diagnostic k-mers.
 
-    Parameters
-    ----------
-    diagnostic_kmers : iterable of DiagnosticKmer
-        Candidate diagnostic k-mers.
-    config : MarkerSelectionConfig
-        Marker-selection settings. ``strategy`` must be ``genome_spread``.
+    Args:
+        diagnostic_kmers: Candidate diagnostic k-mers.
+        config: Marker-selection settings. ``strategy`` must be ``genome_spread``.
 
-    Yields
-    ------
-    DiagnosticKmer
+    Yields:
         Selected diagnostic k-mer records.
 
-    Notes
-    -----
     The implementation keeps a small bounded heap for each evidence-bucket and
     genome-bin pair. This avoids the earlier O(N * max_per_bucket) replacement
     scan when a bucket contained millions of candidate markers.
@@ -877,21 +759,13 @@ def _select_independent_multik_markers(
 ) -> Iterator[DiagnosticKmer]:
     """Select markers using shifted bins and cross-k de-correlation.
 
-    Parameters
-    ----------
-    diagnostic_kmers : iterable of DiagnosticKmer
-        Candidate diagnostic k-mers.
-    config : MarkerSelectionConfig
-        Selection settings. ``strategy`` must be
-        ``independent_multik_genome_spread``.
+    Args:
+        diagnostic_kmers: Candidate diagnostic k-mers.
+        config: Selection settings. ``strategy`` must be ``independent_multik_genome_spread``.
 
-    Yields
-    ------
-    DiagnosticKmer
+    Yields:
         Selected diagnostic markers.
 
-    Notes
-    -----
     This strategy is the default from v0.31.0 onward. It first applies
     k-specific shifted genome bins so different k values do not begin sampling
     from identical genomic windows. It then enforces a minimum cross-k distance
@@ -902,8 +776,7 @@ def _select_independent_multik_markers(
     config.validate()
     if config.strategy != "independent_multik_genome_spread":
         raise ValueError(
-            "_select_independent_multik_markers requires "
-            "independent_multik_genome_spread strategy"
+            "_select_independent_multik_markers requires independent_multik_genome_spread strategy"
         )
 
     rows = list(diagnostic_kmers)

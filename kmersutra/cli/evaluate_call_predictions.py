@@ -14,36 +14,24 @@ from kmersutra.table_io import read_records_table, write_records_table
 def count_column(*, records: list[dict[str, object]], column: str) -> list[dict[str, object]]:
     """Count records by a column.
 
-    Parameters
-    ----------
-    records : list of dict
-        Input records.
-    column : str
-        Column name.
+    Args:
+        records: Input records.
+        column: Column name.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count records.
     """
     counts = Counter(str(row.get(column, "")) for row in records)
-    return [
-        {column: value, "n_records": counts[value]}
-        for value in sorted(counts)
-    ]
+    return [{column: value, "n_records": counts[value]} for value in sorted(counts)]
 
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
-    parser = argparse.ArgumentParser(
-        description="Evaluate KmerSutra call-calibrator predictions."
-    )
+    parser = argparse.ArgumentParser(description="Evaluate KmerSutra call-calibrator predictions.")
     parser.add_argument("--predictions_table", required=True)
     parser.add_argument("--out_metrics", required=True)
     parser.add_argument("--out_prediction_counts", required=True)
@@ -67,7 +55,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Evaluate predictions."""
+    """Evaluate predictions.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_path = Path(args.out_metrics)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,15 +72,11 @@ def main() -> None:
     include_labels = set(args.include_label or [])
     exclude_labels = set(args.exclude_label or [])
     if include_labels:
-        records = [
-            row for row in records
-            if str(row.get(args.label_column, "")) in include_labels
-        ]
+        records = [row for row in records if str(row.get(args.label_column, "")) in include_labels]
         logger.info("Filtered to %d rows using include labels", len(records))
     if exclude_labels:
         records = [
-            row for row in records
-            if str(row.get(args.label_column, "")) not in exclude_labels
+            row for row in records if str(row.get(args.label_column, "")) not in exclude_labels
         ]
         logger.info("Filtered to %d rows after excluding labels", len(records))
     metrics = evaluate_predictions(

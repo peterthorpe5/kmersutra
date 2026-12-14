@@ -121,7 +121,14 @@ class AssemblyRecord:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments."""
+    """Parse command-line arguments.
+
+    Args:
+        argv: Explicit command-line arguments, or None to use the process arguments.
+
+    Returns:
+        Parsed command-line options.
+    """
     parser = argparse.ArgumentParser(
         description=(
             "Download genomes from NCBI Assembly by taxid and write "
@@ -352,7 +359,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def configure_logging(log_file: Path, verbose: bool = False) -> None:
-    """Configure console and file logging."""
+    """Configure console and file logging.
+
+    Args:
+        log_file: Destination for the run log.
+        verbose: Whether to emit progress information.
+
+    Returns:
+        None.
+    """
     for handler in list(LOGGER.handlers):
         LOGGER.removeHandler(handler)
         handler.close()
@@ -376,7 +391,14 @@ def configure_logging(log_file: Path, verbose: bool = False) -> None:
 
 
 def read_tsv(path: Path) -> list[dict[str, str]]:
-    """Read a tab-separated file into dictionaries."""
+    """Read a tab-separated file into dictionaries.
+
+    Args:
+        path: File to read or write for this operation.
+
+    Returns:
+        One dictionary per data row, keyed by column name.
+    """
     rows: list[dict[str, str]] = []
     with path.open("r", encoding="utf-8") as handle:
         header_line = handle.readline().rstrip("\n")
@@ -391,9 +413,7 @@ def read_tsv(path: Path) -> list[dict[str, str]]:
             if len(values) < len(header):
                 values.extend([""] * (len(header) - len(values)))
             if len(values) > len(header):
-                LOGGER.warning(
-                    "Ignoring extra fields in %s at line %s", path, line_number
-                )
+                LOGGER.warning("Ignoring extra fields in %s at line %s", path, line_number)
                 values = values[: len(header)]
             rows.append(dict(zip(header, values)))
     return rows
@@ -514,13 +534,20 @@ def fasta_excluded_accessions(
         return set()
     from kmersutra.reference_audit import fasta_header_accessions
 
-    return fasta_header_accessions(Path(fasta_path)).intersection(
-        excluded_accessions
-    )
+    return fasta_header_accessions(Path(fasta_path)).intersection(excluded_accessions)
 
 
 def write_tsv(path: Path, rows: list[dict[str, Any]], header: list[str]) -> None:
-    """Write dictionaries to a tab-separated file with a fixed header."""
+    """Write dictionaries to a tab-separated file with a fixed header.
+
+    Args:
+        path: File to read or write for this operation.
+        rows: Source table rows in input order.
+        header: Column names in the order to write them.
+
+    Returns:
+        None.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as handle:
         handle.write("\t".join(header) + "\n")
@@ -530,7 +557,14 @@ def write_tsv(path: Path, rows: list[dict[str, Any]], header: list[str]) -> None
 
 
 def normalise_tsv_value(value: Any) -> str:
-    """Convert a value to TSV-safe text."""
+    """Convert a value to TSV-safe text.
+
+    Args:
+        value: Value to parse or normalise.
+
+    Returns:
+        Text that can be written as a single TSV cell.
+    """
     if value is None:
         return ""
     text = str(value)
@@ -538,7 +572,15 @@ def normalise_tsv_value(value: Any) -> str:
 
 
 def safe_name(value: str, fallback: str = "unknown") -> str:
-    """Return a filesystem-safe label."""
+    """Return a filesystem-safe label.
+
+    Args:
+        value: Value to parse or normalise.
+        fallback: Replacement used when the input is empty or invalid.
+
+    Returns:
+        A filesystem-safe label.
+    """
     text = value.strip() or fallback
     text = re.sub(r"[^A-Za-z0-9._-]+", "_", text)
     text = re.sub(r"_+", "_", text)
@@ -546,17 +588,32 @@ def safe_name(value: str, fallback: str = "unknown") -> str:
 
 
 def parse_int(value: Any, default: int = 0) -> int:
-    """Parse an integer-like value safely."""
+    """Parse an integer-like value safely.
+
+    Args:
+        value: Value to parse or normalise.
+        default: Value to use for missing input.
+
+    Returns:
+        Parsed integer or the supplied default.
+    """
     try:
         if value in (None, ""):
             return default
         return int(float(str(value).replace(",", "")))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
 def build_taxon_plan(args: argparse.Namespace) -> list[TaxonPlan]:
-    """Build a list of taxon download plans from CLI arguments."""
+    """Build a list of taxon download plans from CLI arguments.
+
+    Args:
+        args: Parsed command-line options.
+
+    Returns:
+        Ordered selection plans for the requested taxonomic identifiers.
+    """
     plans: list[TaxonPlan] = []
     if args.taxid_plan:
         for row in read_tsv(Path(args.taxid_plan)):
@@ -566,10 +623,8 @@ def build_taxon_plan(args: argparse.Namespace) -> list[TaxonPlan]:
             plans.append(
                 TaxonPlan(
                     taxid=taxid,
-                    role=row.get("role", args.default_role).strip()
-                    or args.default_role,
-                    clade=row.get("clade", args.default_clade).strip()
-                    or args.default_clade,
+                    role=row.get("role", args.default_role).strip() or args.default_role,
+                    clade=row.get("clade", args.default_clade).strip() or args.default_clade,
                     group_label=row.get("group_label", "").strip(),
                     max_assemblies=parse_optional_int(row.get("max_assemblies", "")),
                     best_per_species=parse_optional_int(row.get("best_per_species", "")),
@@ -604,7 +659,14 @@ def build_taxon_plan(args: argparse.Namespace) -> list[TaxonPlan]:
 
 
 def parse_optional_int(value: Any) -> int | None:
-    """Parse an optional integer from TSV configuration text."""
+    """Parse an optional integer from TSV configuration text.
+
+    Args:
+        value: Value to parse or normalise.
+
+    Returns:
+        Parsed integer, or None for an unspecified limit.
+    """
     if value in (None, ""):
         return None
     return parse_int(value, default=0)
@@ -613,22 +675,24 @@ def parse_optional_int(value: Any) -> int | None:
 def normalise_assembly_level(value: Any) -> str:
     """Return a case-insensitive normal form for an NCBI assembly level.
 
-    Parameters
-    ----------
-    value : object
-        Raw assembly level from NCBI, such as ``Complete Genome`` or
-        ``Scaffold``.
+    Args:
+        value: Raw assembly level from NCBI, such as ``Complete Genome`` or ``Scaffold``.
 
-    Returns
-    -------
-    str
+    Returns:
         Lowercase, whitespace-normalised assembly level.
     """
     return " ".join(str(value or "").strip().lower().split())
 
 
 def normalise_assembly_level_set(levels: list[str] | None) -> set[str]:
-    """Normalise requested assembly levels for robust filtering."""
+    """Normalise requested assembly levels for robust filtering.
+
+    Args:
+        levels: Assembly levels specified by the caller.
+
+    Returns:
+        Normalised assembly levels for equality checks.
+    """
     return {
         normalise_assembly_level(level)
         for level in (levels or [])
@@ -639,18 +703,13 @@ def normalise_assembly_level_set(levels: list[str] | None) -> set[str]:
 def normalise_download_url(path_or_url: str, suffix: str | None = None) -> str:
     """Normalise an NCBI FTP/HTTPS assembly path to a download URL.
 
-    Parameters
-    ----------
-    path_or_url : str
-        NCBI assembly directory or file URL. Historical NCBI metadata fields
-        are named ``ftp_path`` and may contain ``ftp://`` URLs.
-    suffix : str | None, optional
-        Filename suffix such as ``genomic.fna.gz``. When supplied, the final
-        filename is derived from the assembly directory basename.
+    Args:
+        path_or_url: NCBI assembly directory or file URL. Historical NCBI metadata fields are named
+            ``ftp_path`` and may contain ``ftp://`` URLs.
+        suffix: Filename suffix such as ``genomic.fna.gz``. When supplied, the final filename is
+            derived from the assembly directory basename.
 
-    Returns
-    -------
-    str
+    Returns:
         HTTPS download URL, or an empty string for blank input.
     """
     raw = str(path_or_url or "").strip()
@@ -666,7 +725,15 @@ def normalise_download_url(path_or_url: str, suffix: str | None = None) -> str:
 
 
 def count_values(rows: list[dict[str, Any]], column: str) -> dict[str, int]:
-    """Count string values from a list of dictionaries."""
+    """Count string values from a list of dictionaries.
+
+    Args:
+        rows: Source table rows in input order.
+        column: Name of the column to count.
+
+    Returns:
+        Number of occurrences of each text value.
+    """
     counts: dict[str, int] = {}
     for row in rows:
         key = str(row.get(column, "") or "")
@@ -677,25 +744,22 @@ def count_values(rows: list[dict[str, Any]], column: str) -> dict[str, int]:
 def configure_entrez(email: str, api_key: str | None = None) -> None:
     """Configure Bio.Entrez identity metadata.
 
-    Parameters
-    ----------
-    email : str
-        Contact email address required by NCBI Entrez.
-    api_key : str | None
-        Optional NCBI API key.
+    Args:
+        email: Contact email address required by NCBI Entrez.
+        api_key: Optional NCBI API key.
 
-    Raises
-    ------
-    ImportError
-        Raised if BioPython is not installed.
+    Returns:
+        None.
+
+    Raises:
+        ImportError: Raised if BioPython is not installed.
     """
     global Entrez
     try:
         from Bio import Entrez as bio_entrez  # type: ignore
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise ImportError(
-            "BioPython is required for Entrez access. Install with: "
-            "pip install biopython"
+            "BioPython is required for Entrez access. Install with: pip install biopython"
         ) from exc
 
     Entrez = bio_entrez
@@ -713,7 +777,18 @@ def entrez_retry(
     sleep_seconds: float = 0.34,
     **kwargs: Any,
 ) -> Any:
-    """Run an Entrez call with retry and polite sleep handling."""
+    """Run an Entrez call with retry and polite sleep handling.
+
+    Args:
+        func: Function to call on each attempt.
+        *args: Arguments passed through to the supplied function.
+        retries: Maximum number of attempts.
+        sleep_seconds: Polite delay and retry backoff base in seconds.
+        **kwargs: Additional named arguments forwarded to the wrapped operation.
+
+    Returns:
+        Open response from the first successful attempt.
+    """
     last_error: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
@@ -733,7 +808,6 @@ def entrez_retry(
     raise RuntimeError(f"Entrez request failed after {retries} attempts") from last_error
 
 
-
 def entrez_read_retry(
     func: Any,
     *args: Any,
@@ -745,36 +819,22 @@ def entrez_read_retry(
 ) -> Any:
     """Run an Entrez request and parse the response with retries.
 
-    Parameters
-    ----------
-    func : callable
-        Entrez function such as ``esearch`` or ``esummary``.
-    *args : object
-        Positional arguments passed to ``func``.
-    retries : int, optional
-        Maximum number of attempts.
-    sleep_seconds : float, optional
-        Polite base delay between attempts. Backoff is linear by attempt.
-    validate : bool, optional
-        Value passed to ``Entrez.read``.
-    context : str, optional
-        Human-readable context included in warning/error messages, such as a
-        taxid, query or summary batch range.
-    **kwargs : object
-        Keyword arguments passed to ``func``.
+    Args:
+        func: Entrez function such as ``esearch`` or ``esummary``.
+        *args: Arguments passed through to the supplied function.
+        retries: Maximum number of attempts.
+        sleep_seconds: Polite base delay between attempts. Backoff is linear by attempt.
+        validate: Value passed to ``Entrez.read``.
+        context: Human-readable context included in warning/error messages, such as a taxid, query
+            or summary batch range.
+        **kwargs: Keyword arguments passed to ``func``.
 
-    Returns
-    -------
-    object
+    Returns:
         Parsed Entrez record.
 
-    Raises
-    ------
-    RuntimeError
-        Raised after all attempts fail.
+    Raises:
+        RuntimeError: Raised after all attempts fail.
 
-    Notes
-    -----
     Biopython can raise ``http.client.IncompleteRead`` while parsing a
     truncated chunked Entrez response. Retrying only handle creation is not
     sufficient in that case because the failure occurs during ``Entrez.read``.
@@ -813,18 +873,15 @@ def entrez_read_retry(
         f"{context} failed after {retries} attempt(s): {last_error!r}"
     ) from last_error
 
+
 def require_entrez() -> object:
     """Return the configured Entrez module.
 
-    Returns
-    -------
-    object
+    Returns:
         Bio.Entrez module.
 
-    Raises
-    ------
-    RuntimeError
-        Raised if Entrez has not been configured.
+    Raises:
+        RuntimeError: Raised if Entrez has not been configured.
     """
     if Entrez is None:
         raise RuntimeError("Entrez has not been configured. Call configure_entrez() first.")
@@ -839,21 +896,14 @@ def search_assembly_uids(
 ) -> list[str]:
     """Search NCBI Assembly for all assemblies under a taxonomy subtree.
 
-    Parameters
-    ----------
-    taxid : str
-        NCBI taxonomy ID to search using the organism-expansion query.
-    retries : int
-        Maximum Entrez retry attempts.
-    sleep_seconds : float
-        Polite delay and retry backoff base in seconds.
-    max_records : int | None, optional
-        Optional cap on the number of assembly UIDs returned for very broad
-        taxid searches.
+    Args:
+        taxid: NCBI taxonomy ID to search using the organism-expansion query.
+        retries: Maximum Entrez retry attempts.
+        sleep_seconds: Polite delay and retry backoff base in seconds.
+        max_records: Optional cap on the number of assembly UIDs returned for very broad taxid
+            searches.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Assembly UIDs returned by Entrez.
     """
     query = f"txid{taxid}[Organism:exp]"
@@ -884,8 +934,7 @@ def search_assembly_uids(
         )
         retmax = max_records
     fetch_context = (
-        f"Entrez esearch UIDs taxid={taxid} query={query!r} "
-        f"retmax={retmax} count={count}"
+        f"Entrez esearch UIDs taxid={taxid} query={query!r} retmax={retmax} count={count}"
     )
     uid_record = entrez_read_retry(
         entrez.esearch,
@@ -909,24 +958,15 @@ def fetch_assembly_summaries(
 ) -> list[dict[str, Any]]:
     """Fetch full NCBI Assembly summaries in retryable batches.
 
-    Parameters
-    ----------
-    assembly_uids : list[str]
-        Assembly UIDs to fetch.
-    batch_size : int
-        Number of UIDs per Entrez summary request.
-    retries : int
-        Maximum Entrez retry attempts per batch.
-    sleep_seconds : float
-        Polite delay and retry backoff base in seconds.
-    taxid : str, optional
-        Query taxid for log/error context.
-    query : str, optional
-        Original Entrez query for log/error context.
+    Args:
+        assembly_uids: Assembly UIDs to fetch.
+        batch_size: Number of UIDs per Entrez summary request.
+        retries: Maximum Entrez retry attempts per batch.
+        sleep_seconds: Polite delay and retry backoff base in seconds.
+        taxid: Query taxid for log/error context.
+        query: Original Entrez query for log/error context.
 
-    Returns
-    -------
-    list[dict[str, Any]]
+    Returns:
         NCBI Assembly document summaries.
     """
     if batch_size <= 0:
@@ -956,8 +996,16 @@ def fetch_assembly_summaries(
         summaries.extend(document_set.get("DocumentSummary", []))
     return summaries
 
+
 def extract_strain_name(summary: dict[str, Any]) -> str:
-    """Extract a strain or isolate label from an Assembly summary."""
+    """Extract a strain or isolate label from an Assembly summary.
+
+    Args:
+        summary: Assembly summary returned by the metadata service.
+
+    Returns:
+        Strain or isolate label, or an empty string if unavailable.
+    """
     biosource = summary.get("Biosource", {})
     infraspecies = biosource.get("InfraspeciesList", []) if biosource else []
     for entry in infraspecies:
@@ -970,7 +1018,15 @@ def extract_strain_name(summary: dict[str, Any]) -> str:
 
 
 def choose_ftp_path(summary: dict[str, Any], source: str) -> tuple[str, str]:
-    """Choose the best FTP path from an Assembly summary."""
+    """Choose the best FTP path from an Assembly summary.
+
+    Args:
+        summary: Assembly summary returned by the metadata service.
+        source: Preferred source of assembly files.
+
+    Returns:
+        Selected source name and assembly directory.
+    """
     refseq_path = str(summary.get("FtpPath_RefSeq", "") or "")
     genbank_path = str(summary.get("FtpPath_GenBank", "") or "")
     if source == "refseq":
@@ -993,7 +1049,18 @@ def summary_to_record(
     source: str,
     plan: TaxonPlan,
 ) -> AssemblyRecord:
-    """Convert an NCBI Assembly summary into an AssemblyRecord."""
+    """Convert an NCBI Assembly summary into an AssemblyRecord.
+
+    Args:
+        summary: Assembly summary returned by the metadata service.
+        query_taxid: Taxonomic identifier used in the original assembly query.
+        assembly_uid: Identifier returned by the assembly search.
+        source: Preferred source of assembly files.
+        plan: Selection and labelling rules for this query.
+
+    Returns:
+        Assembly metadata combined with the query labels.
+    """
     selected_source, selected_path = choose_ftp_path(summary=summary, source=source)
     return AssemblyRecord(
         query_taxid=query_taxid,
@@ -1020,7 +1087,6 @@ def summary_to_record(
     )
 
 
-
 def record_to_candidate_audit_row(
     record: AssemblyRecord,
     filter_status: str,
@@ -1028,18 +1094,12 @@ def record_to_candidate_audit_row(
 ) -> dict[str, Any]:
     """Convert an assembly record to a pre-filter audit row.
 
-    Parameters
-    ----------
-    record : AssemblyRecord
-        Candidate assembly record.
-    filter_status : str
-        ``retained`` or ``excluded``.
-    filter_reason : str
-        Explicit reason for the final candidate decision.
+    Args:
+        record: Candidate assembly record.
+        filter_status: ``retained`` or ``excluded``.
+        filter_reason: Explicit reason for the final candidate decision.
 
-    Returns
-    -------
-    dict[str, Any]
+    Returns:
         TSV-ready candidate audit row.
     """
     suffix = FORMAT_SUFFIXES["genomic_fna"]
@@ -1088,6 +1148,18 @@ def evaluate_record_filter_reason(
     A return value of ``retained`` means the record passes basic filtering.
     Later selection steps may still exclude it by best-per-species or maximum
     assembly caps.
+
+    Args:
+        record: Record to inspect or convert.
+        assembly_levels: Assembly levels to retain.
+        include_unplaced: Whether to keep assemblies without a standard placement.
+        min_total_length: Lower bound on assembly length in bases.
+        max_total_length: Upper bound on assembly length in bases.
+        min_scaffold_n50: Minimum permitted scaffold N50 in bases.
+        min_contig_n50: Minimum permitted contig N50 in bases.
+
+    Returns:
+        The first basic filter reason for an assembly record.
     """
     allowed_levels = normalise_assembly_level_set(assembly_levels)
     record_level = normalise_assembly_level(record.assembly_level)
@@ -1120,6 +1192,18 @@ def filter_records_with_audit(
     Parameters are equivalent to :func:`filter_records`. The audit table is
     written before download so zero-retained taxids still explain why records
     were excluded.
+
+    Args:
+        records: Input records in source order.
+        assembly_levels: Assembly levels to retain.
+        include_unplaced: Whether to keep assemblies without a standard placement.
+        min_total_length: Lower bound on assembly length in bases.
+        max_total_length: Upper bound on assembly length in bases.
+        min_scaffold_n50: Minimum permitted scaffold N50 in bases.
+        min_contig_n50: Minimum permitted contig N50 in bases.
+
+    Returns:
+        Retained assemblies and the decision recorded for each candidate.
     """
     retained: list[AssemblyRecord] = []
     audit_rows: list[dict[str, Any]] = []
@@ -1155,7 +1239,20 @@ def filter_records(
     min_scaffold_n50: int | None = None,
     min_contig_n50: int | None = None,
 ) -> list[AssemblyRecord]:
-    """Filter assembly records by level, downloadability, and quality."""
+    """Filter assembly records by level, downloadability, and quality.
+
+    Args:
+        records: Input records in source order.
+        assembly_levels: Assembly levels to retain.
+        include_unplaced: Whether to keep assemblies without a standard placement.
+        min_total_length: Lower bound on assembly length in bases.
+        max_total_length: Upper bound on assembly length in bases.
+        min_scaffold_n50: Minimum permitted scaffold N50 in bases.
+        min_contig_n50: Minimum permitted contig N50 in bases.
+
+    Returns:
+        Assemblies that pass the configured filters.
+    """
     retained, _audit_rows = filter_records_with_audit(
         records=records,
         assembly_levels=assembly_levels,
@@ -1167,8 +1264,16 @@ def filter_records(
     )
     return retained
 
+
 def sort_records_by_quality(records: list[AssemblyRecord]) -> list[AssemblyRecord]:
-    """Sort records from highest to lowest assembly quality."""
+    """Sort records from highest to lowest assembly quality.
+
+    Args:
+        records: Input records in source order.
+
+    Returns:
+        Assemblies in descending order of quality.
+    """
     return sorted(
         records,
         key=lambda rec: (
@@ -1186,7 +1291,15 @@ def select_best_per_species(
     records: list[AssemblyRecord],
     best_per_species: int | None,
 ) -> list[AssemblyRecord]:
-    """Retain the best N assemblies per species taxid."""
+    """Retain the best N assemblies per species taxid.
+
+    Args:
+        records: Input records in source order.
+        best_per_species: Maximum number of assemblies to retain per species.
+
+    Returns:
+        Highest-ranked records from each species.
+    """
     if not best_per_species or best_per_species <= 0:
         return records
     grouped: dict[str, list[AssemblyRecord]] = {}
@@ -1203,20 +1316,44 @@ def limit_records(
     records: list[AssemblyRecord],
     max_assemblies: int | None,
 ) -> list[AssemblyRecord]:
-    """Limit records after quality sorting."""
+    """Limit records after quality sorting.
+
+    Args:
+        records: Input records in source order.
+        max_assemblies: Upper limit on the number of selected assemblies.
+
+    Returns:
+        Quality-ranked assemblies up to the requested limit.
+    """
     sorted_records = sort_records_by_quality(records)
     if not max_assemblies or max_assemblies <= 0:
         return sorted_records
     return sorted_records[:max_assemblies]
 
 
-
 def ftp_url_to_file_url(ftp_path: str, suffix: str) -> str:
-    """Convert an NCBI assembly FTP directory to a downloadable HTTPS URL."""
+    """Convert an NCBI assembly FTP directory to a downloadable HTTPS URL.
+
+    Args:
+        ftp_path: Assembly FTP path from NCBI esummary.
+        suffix: File suffix to add to the assembly name.
+
+    Returns:
+        HTTPS URL for the requested assembly file.
+    """
     return normalise_download_url(ftp_path, suffix=suffix)
 
+
 def assembly_output_dir(out_dir: Path, record: AssemblyRecord) -> Path:
-    """Return the organised output directory for one assembly."""
+    """Return the organised output directory for one assembly.
+
+    Args:
+        out_dir: Destination directory.
+        record: Record to inspect or convert.
+
+    Returns:
+        The organised output directory for one assembly.
+    """
     taxid_label = safe_name(f"taxid_{record.query_taxid}_{record.group_label or record.clade}")
     species_label = safe_name(record.species_name or record.organism_name)
     accession_label = safe_name(record.assembly_accession)
@@ -1230,7 +1367,18 @@ def download_file(
     retries: int,
     sleep_seconds: float,
 ) -> str:
-    """Download a URL to a local path with retries."""
+    """Download a URL to a local path with retries.
+
+    Args:
+        url: Source URL for the requested file.
+        out_path: Destination file.
+        force: Whether to replace an existing local file.
+        retries: Maximum number of attempts.
+        sleep_seconds: Polite delay and retry backoff base in seconds.
+
+    Returns:
+        Transfer status, with the failure reason if all attempts failed.
+    """
     if not url:
         return "missing_url"
     if out_path.exists() and out_path.stat().st_size > 0 and not force:
@@ -1263,7 +1411,16 @@ def download_file(
 
 
 def decompress_gzip(gzip_path: Path, out_path: Path, force: bool = False) -> str:
-    """Decompress a gzip file to a target path."""
+    """Decompress a gzip file to a target path.
+
+    Args:
+        gzip_path: Path to the gzip-compressed input file.
+        out_path: Destination file.
+        force: Whether to replace an existing local file.
+
+    Returns:
+        The status string "exists" or "decompressed".
+    """
     if out_path.exists() and out_path.stat().st_size > 0 and not force:
         return "exists"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1284,7 +1441,23 @@ def download_record_files(
     metadata_only: bool,
     dry_run: bool,
 ) -> dict[str, str]:
-    """Download requested files for one assembly and return path metadata."""
+    """Download requested files for one assembly and return path metadata.
+
+    Args:
+        record: Record to inspect or convert.
+        out_dir: Destination directory.
+        formats: Requested file types from the assembly directory.
+        force: Whether to replace an existing local file.
+        retries: Maximum number of attempts.
+        sleep_seconds: Polite delay and retry backoff base in seconds.
+        decompress: Whether to expand downloaded genomic FASTA files.
+        delete_archives: Whether to remove the archive after successful extraction.
+        metadata_only: Whether to record planned files without downloading them.
+        dry_run: Whether to describe requested transfers without performing them.
+
+    Returns:
+        Local paths, source URLs and transfer states keyed by file type.
+    """
     record_dir = assembly_output_dir(out_dir=out_dir, record=record)
     result: dict[str, str] = {
         "record_dir": str(record_dir),
@@ -1341,7 +1514,15 @@ def download_record_files(
 
 
 def record_to_metadata_row(record: AssemblyRecord, file_info: dict[str, str]) -> dict[str, Any]:
-    """Convert one assembly record and file-info dictionary to TSV metadata."""
+    """Convert one assembly record and file-info dictionary to TSV metadata.
+
+    Args:
+        record: Record to inspect or convert.
+        file_info: Local paths and status values for the selected files.
+
+    Returns:
+        Table row combining assembly metadata and file status.
+    """
     row = {
         "query_taxid": record.query_taxid,
         "assembly_uid": record.assembly_uid,
@@ -1372,7 +1553,14 @@ def record_to_metadata_row(record: AssemblyRecord, file_info: dict[str, str]) ->
 def metadata_to_kmersutra_config_rows(
     metadata_rows: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Create KmerSutra genome-config rows from download metadata."""
+    """Create KmerSutra genome-config rows from download metadata.
+
+    Args:
+        metadata_rows: Assembly and file metadata to convert.
+
+    Returns:
+        Genome configuration rows for available FASTA files.
+    """
     rows: list[dict[str, Any]] = []
     for row in metadata_rows:
         fasta_path = row.get("genome_fasta", "")
@@ -1397,7 +1585,16 @@ def metadata_to_kmersutra_config_rows(
 
 
 def write_run_config(path: Path, args: argparse.Namespace, plans: list[TaxonPlan]) -> None:
-    """Write a JSON run configuration for reproducibility."""
+    """Write a JSON run configuration for reproducibility.
+
+    Args:
+        path: File to read or write for this operation.
+        args: Parsed command-line options.
+        plans: Taxon plans used for this run.
+
+    Returns:
+        None.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     options = vars(args).copy()
     if options.get("api_key"):
@@ -1425,23 +1622,16 @@ def load_custom_genome_config_rows(
 ) -> list[dict[str, Any]]:
     """Load and validate user-supplied KmerSutra genome-config rows.
 
-    Parameters
-    ----------
-    path : Path
-        TSV file with KmerSutra genome-config columns.
-    allow_missing_fastas : bool, optional
-        If true, keep rows whose FASTA paths do not exist. This is intended
-        only for dry-run/planning workflows.
+    Args:
+        path: TSV file with KmerSutra genome-config columns.
+        allow_missing_fastas: If true, keep rows whose FASTA paths do not exist. This is intended
+            only for dry-run/planning workflows.
 
-    Returns
-    -------
-    list[dict[str, Any]]
+    Returns:
         Normalised genome-config rows ready to append to downloaded rows.
 
-    Raises
-    ------
-    ValueError
-        Raised if required columns are missing or FASTA paths are unusable.
+    Raises:
+        ValueError: Raised if required columns are missing or FASTA paths are unusable.
     """
     required = set(KMERSUTRA_CONFIG_HEADER[:4])
     rows = read_tsv(path)
@@ -1451,18 +1641,18 @@ def load_custom_genome_config_rows(
     missing = required.difference(rows[0])
     if missing:
         raise ValueError(
-            f"Custom genome config {path} is missing required columns: "
-            f"{', '.join(sorted(missing))}"
+            f"Custom genome config {path} is missing required columns: {', '.join(sorted(missing))}"
         )
     normalised_rows: list[dict[str, Any]] = []
     for index, row in enumerate(rows, start=2):
-        fasta = Path(str(row.get("genome_fasta", "") or "")).expanduser()
-        if not str(fasta):
+        filename = str(row.get("genome_fasta", "") or "").strip()
+        if not filename:
             raise ValueError(f"Custom genome config {path} line {index} has blank genome_fasta")
-        if not allow_missing_fastas and (not fasta.exists() or fasta.stat().st_size <= 0):
-            raise ValueError(
-                f"Custom genome FASTA is missing or empty at line {index}: {fasta}"
-            )
+        fasta = Path(filename).expanduser()
+        if fasta.is_dir() or (
+            not allow_missing_fastas and (not fasta.is_file() or not fasta.stat().st_size)
+        ):
+            raise ValueError(f"Custom genome FASTA is missing or empty at line {index}: {fasta}")
         normalised = {column: row.get(column, "") for column in KMERSUTRA_CONFIG_HEADER}
         normalised["genome_fasta"] = str(fasta)
         normalised.setdefault("role", "custom")
@@ -1472,7 +1662,14 @@ def load_custom_genome_config_rows(
 
 
 def custom_rows_to_metadata_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Convert custom genome-config rows to metadata-like rows."""
+    """Convert custom genome-config rows to metadata-like rows.
+
+    Args:
+        rows: Source table rows in input order.
+
+    Returns:
+        Metadata records for the user-supplied files.
+    """
     metadata_rows: list[dict[str, Any]] = []
     for row in rows:
         metadata_rows.append(
@@ -1509,7 +1706,6 @@ def custom_rows_to_metadata_rows(rows: list[dict[str, Any]]) -> list[dict[str, A
     return metadata_rows
 
 
-
 def collect_records_for_plan(
     plan: TaxonPlan,
     args: argparse.Namespace,
@@ -1520,6 +1716,14 @@ def collect_records_for_plan(
     Returns both retained records and a full candidate audit. The audit is
     emitted even when no assemblies survive filtering, so broad NCBI searches
     and source/quality filters can be diagnosed without rerunning Entrez.
+
+    Args:
+        plan: Selection and labelling rules for this query.
+        args: Parsed command-line options.
+        excluded_accessions: Assembly and sequence identifiers to omit.
+
+    Returns:
+        Selected assemblies and an audit row for each candidate.
     """
     query = f"txid{plan.taxid}[Organism:exp]"
     assembly_uids = search_assembly_uids(
@@ -1568,14 +1772,20 @@ def collect_records_for_plan(
     records_after_best = select_best_per_species(records=records, best_per_species=best_n)
     best_selected = {record.assembly_accession for record in records_after_best}
     for row in audit_rows:
-        if row.get("filter_reason") == "retained" and row.get("assembly_accession") not in best_selected:
+        if (
+            row.get("filter_reason") == "retained"
+            and row.get("assembly_accession") not in best_selected
+        ):
             row["filter_status"] = "excluded"
             row["filter_reason"] = "excluded_by_best_per_species"
     max_n = plan.max_assemblies or args.max_assemblies_per_taxid
     final_records = limit_records(records=records_after_best, max_assemblies=max_n)
     final_selected = {record.assembly_accession for record in final_records}
     for row in audit_rows:
-        if row.get("filter_reason") == "retained" and row.get("assembly_accession") not in final_selected:
+        if (
+            row.get("filter_reason") == "retained"
+            and row.get("assembly_accession") not in final_selected
+        ):
             row["filter_status"] = "excluded"
             row["filter_reason"] = "excluded_by_max_assemblies"
     reason_counts = count_values(audit_rows, "filter_reason")
@@ -1589,7 +1799,14 @@ def collect_records_for_plan(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the NCBI genome downloader."""
+    """Run the NCBI genome downloader.
+
+    Args:
+        argv: Explicit command-line arguments, or None to use the process arguments.
+
+    Returns:
+        Process exit status.
+    """
     args = parse_args(argv)
     out_dir = Path(args.out_dir).resolve()
     log_file = Path(args.log_file) if args.log_file else out_dir / "logs" / "download.log"
@@ -1742,9 +1959,7 @@ def main(argv: list[str] | None = None) -> int:
     query_summary_rows = []
     for plan in plans:
         retained = [row for row in metadata_rows if row.get("query_taxid") == plan.taxid]
-        audit_for_taxid = [
-            row for row in candidate_audit_rows if row.get("taxid") == plan.taxid
-        ]
+        audit_for_taxid = [row for row in candidate_audit_rows if row.get("taxid") == plan.taxid]
         reason_counts = count_values(audit_for_taxid, "filter_reason")
         query_summary_rows.append(
             {

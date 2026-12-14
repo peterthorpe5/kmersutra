@@ -11,7 +11,14 @@ from kmersutra.reporting import report_page, table_fragment
 
 
 def _safe_int(value: object) -> int:
-    """Convert a value to int, returning zero for missing values."""
+    """Convert a value to int, returning zero for missing values.
+
+    Args:
+        value: Value to parse or normalise.
+
+    Returns:
+        Parsed integer, or zero for an invalid value.
+    """
     try:
         return int(float(str(value)))
     except (TypeError, ValueError):
@@ -19,7 +26,14 @@ def _safe_int(value: object) -> int:
 
 
 def _safe_float(value: object) -> float:
-    """Convert a value to float, returning zero for missing values."""
+    """Convert a value to float, returning zero for missing values.
+
+    Args:
+        value: Value to parse or normalise.
+
+    Returns:
+        Parsed number, or zero for an invalid value.
+    """
     try:
         return float(str(value))
     except (TypeError, ValueError):
@@ -29,14 +43,10 @@ def _safe_float(value: object) -> float:
 def species_from_call_column(*, column: str) -> str:
     """Extract a species label from a KmerSutra call column name.
 
-    Parameters
-    ----------
-    column : str
-        Summary column such as ``kmersutra_Plasmodium_vivax_call``.
+    Args:
+        column: Summary column such as ``kmersutra_Plasmodium_vivax_call``.
 
-    Returns
-    -------
-    str
+    Returns:
         Species label with underscores converted to spaces.
     """
     prefix = "kmersutra_"
@@ -49,14 +59,10 @@ def species_from_call_column(*, column: str) -> str:
 def find_species_labels(*, records: list[dict[str, str]]) -> list[str]:
     """Find species labels encoded in a KmerSutra run summary.
 
-    Parameters
-    ----------
-    records : list[dict[str, str]]
-        Parsed summary records.
+    Args:
+        records: Parsed summary records.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Species labels in the order they appear in the table.
     """
     if not records:
@@ -71,14 +77,10 @@ def find_species_labels(*, records: list[dict[str, str]]) -> list[str]:
 def build_species_long_summary(*, records: list[dict[str, str]]) -> list[dict[str, object]]:
     """Convert a wide KmerSutra spike-in summary to species-long rows.
 
-    Parameters
-    ----------
-    records : list[dict[str, str]]
-        Parsed summary table.
+    Args:
+        records: Parsed summary table.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         One row per replicate, spike level and species.
     """
     species_labels = find_species_labels(records=records)
@@ -93,9 +95,15 @@ def build_species_long_summary(*, records: list[dict[str, str]]) -> list[dict[st
                     "total_spiked_reads": _safe_int(row.get("total_spiked_reads", 0)),
                     "species_name": species,
                     "call": row.get(f"kmersutra_{safe_species}_call", ""),
-                    "n_unique_kmers": _safe_int(row.get(f"kmersutra_{safe_species}_unique_kmers", 0)),
-                    "n_positive_sequences": _safe_int(row.get(f"kmersutra_{safe_species}_positive_reads", 0)),
-                    "confidence_score": _safe_float(row.get(f"kmersutra_{safe_species}_confidence", 0)),
+                    "n_unique_kmers": _safe_int(
+                        row.get(f"kmersutra_{safe_species}_unique_kmers", 0)
+                    ),
+                    "n_positive_sequences": _safe_int(
+                        row.get(f"kmersutra_{safe_species}_positive_reads", 0)
+                    ),
+                    "confidence_score": _safe_float(
+                        row.get(f"kmersutra_{safe_species}_confidence", 0)
+                    ),
                     "kmersutra_runtime_seconds": _safe_int(row.get("kmersutra_runtime_seconds", 0)),
                     "kmersutra_out_dir": row.get("kmersutra_out_dir", ""),
                     "kmersutra_calls_tsv": row.get("kmersutra_calls_tsv", ""),
@@ -109,14 +117,10 @@ def build_species_long_summary(*, records: list[dict[str, str]]) -> list[dict[st
 def summarise_call_counts(*, species_long_rows: list[dict[str, object]]) -> list[dict[str, object]]:
     """Summarise call counts by species and call class.
 
-    Parameters
-    ----------
-    species_long_rows : list[dict[str, object]]
-        Long-format species summary records.
+    Args:
+        species_long_rows: Long-format species summary records.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Call-count summary rows.
     """
     counter: Counter[tuple[str, str]] = Counter()
@@ -131,14 +135,10 @@ def summarise_call_counts(*, species_long_rows: list[dict[str, object]]) -> list
 def summarise_by_spike(*, species_long_rows: list[dict[str, object]]) -> list[dict[str, object]]:
     """Summarise calls and evidence by spike level and species.
 
-    Parameters
-    ----------
-    species_long_rows : list[dict[str, object]]
-        Long-format species summary records.
+    Args:
+        species_long_rows: Long-format species summary records.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Spike/species summary rows.
     """
     grouped: dict[tuple[int, str], list[dict[str, object]]] = defaultdict(list)
@@ -175,7 +175,9 @@ def summarise_by_spike(*, species_long_rows: list[dict[str, object]]) -> list[di
                 )
                 if rows
                 else 0,
-                "call_counts": "; ".join(f"{call}={count}" for call, count in sorted(call_counts.items())),
+                "call_counts": "; ".join(
+                    f"{call}={count}" for call, count in sorted(call_counts.items())
+                ),
             }
         )
     return out_rows
@@ -191,25 +193,30 @@ def write_run_summary_html(
 ) -> None:
     """Write an HTML run-level summary report.
 
-    Parameters
-    ----------
-    summary_records : list[dict[str, str]]
-        Parsed wide summary records.
-    species_long_rows : list[dict[str, object]]
-        Long-format species records.
-    call_count_rows : list[dict[str, object]]
-        Call count records.
-    by_spike_rows : list[dict[str, object]]
-        Spike/species summary records.
-    output_path : str or pathlib.Path
-        Output HTML path.
+    Args:
+        summary_records: Parsed wide summary records.
+        species_long_rows: Long-format species records.
+        call_count_rows: Call count records.
+        by_spike_rows: Spike/species summary records.
+        output_path: Output HTML path.
+
+    Returns:
+        None.
     """
-    tables = [("Call counts", call_count_rows), ("By spike level", by_spike_rows),
-              ("Species-long summary", species_long_rows), ("Raw wide summary", summary_records)]
-    page = report_page(title="KmerSutra run summary",
+    tables = [
+        ("Call counts", call_count_rows),
+        ("By spike level", by_spike_rows),
+        ("Species-long summary", species_long_rows),
+        ("Raw wide summary", summary_records),
+    ]
+    page = report_page(
+        title="KmerSutra run summary",
         guide="The label present_in_mixed_sample means that several species passed the reporting rules. Check each against the expected mixture before counting additional calls.",
-        metrics={"Sample rows":len(summary_records),"Species rows":len(species_long_rows)},
-        sections=[(name, table_fragment(records=rows[:500],total=len(rows))) for name,rows in tables])
+        metrics={"Sample rows": len(summary_records), "Species rows": len(species_long_rows)},
+        sections=[
+            (name, table_fragment(records=rows[:500], total=len(rows))) for name, rows in tables
+        ],
+    )
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
@@ -225,18 +232,15 @@ def write_run_summary_excel(
 ) -> None:
     """Write a formatted Excel summary workbook.
 
-    Parameters
-    ----------
-    summary_records : list[dict[str, str]]
-        Parsed wide summary records.
-    species_long_rows : list[dict[str, object]]
-        Long-format species records.
-    call_count_rows : list[dict[str, object]]
-        Call count records.
-    by_spike_rows : list[dict[str, object]]
-        Spike/species summary records.
-    output_path : str or pathlib.Path
-        Output XLSX path.
+    Args:
+        summary_records: Parsed wide summary records.
+        species_long_rows: Long-format species records.
+        call_count_rows: Call count records.
+        by_spike_rows: Spike/species summary records.
+        output_path: Output XLSX path.
+
+    Returns:
+        None.
     """
     try:
         from openpyxl import Workbook
@@ -315,20 +319,13 @@ def build_run_summary_reports(
 ) -> dict[str, Path]:
     """Build run-level Excel and HTML summaries from a KmerSutra TSV.
 
-    Parameters
-    ----------
-    summary_tsv : str or pathlib.Path
-        KmerSutra spike-in summary TSV.
-    out_xlsx : str or pathlib.Path or None, optional
-        Optional Excel output path.
-    out_html : str or pathlib.Path or None, optional
-        Optional HTML output path.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        summary_tsv: KmerSutra spike-in summary TSV.
+        out_xlsx: Optional Excel output path.
+        out_html: Optional HTML output path.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    dict[str, pathlib.Path]
+    Returns:
         Paths written, keyed by output type.
     """
     summary_path = Path(summary_tsv)

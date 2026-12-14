@@ -91,14 +91,10 @@ SAME_SPECIES_ROLE = "same_species_competitor"
 def normalise_text(value: object) -> str:
     """Return stripped text for robust category matching.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    str
+    Returns:
         Stripped text, or an empty string for missing values.
     """
     return str(value or "").strip()
@@ -107,14 +103,10 @@ def normalise_text(value: object) -> str:
 def normalise_role(value: object) -> str:
     """Return a lower-case role label.
 
-    Parameters
-    ----------
-    value : object
-        Raw role value.
+    Args:
+        value: Raw role value.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised role.
     """
     return normalise_text(value).lower()
@@ -123,14 +115,10 @@ def normalise_role(value: object) -> str:
 def species_from_reference_label(value: object) -> str:
     """Infer a binomial species name from a reference-label string.
 
-    Parameters
-    ----------
-    value : object
-        Reference label such as ``Escherichia_coli__NRRL_B-1109``.
+    Args:
+        value: Reference label such as ``Escherichia_coli__NRRL_B-1109``.
 
-    Returns
-    -------
-    str
+    Returns:
         Inferred species name, or an empty string if it cannot be inferred.
     """
     label = normalise_text(value)
@@ -143,19 +131,13 @@ def species_from_reference_label(value: object) -> str:
     return " ".join(parts[:2])
 
 
-
-
 def normalise_species_name(value: object) -> str:
     """Return a human-readable species name from row text.
 
-    Parameters
-    ----------
-    value : object
-        Species-like value or reference label.
+    Args:
+        value: Species-like value or reference label.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised species name.
     """
     text = normalise_text(value)
@@ -174,16 +156,11 @@ def normalise_species_name(value: object) -> str:
 def first_non_empty(*, record: dict[str, object], columns: Iterable[str]) -> str:
     """Return the first non-empty value from a record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input row.
-    columns : iterable of str
-        Candidate columns.
+    Args:
+        record: Input row.
+        columns: Candidate columns.
 
-    Returns
-    -------
-    str
+    Returns:
         First non-empty value, or an empty string.
     """
     for column in columns:
@@ -196,14 +173,10 @@ def first_non_empty(*, record: dict[str, object], columns: Iterable[str]) -> str
 def infer_reference_label(*, record: dict[str, object]) -> str:
     """Infer a reference label from a KmerSutra output row.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
+    Args:
+        record: KmerSutra row.
 
-    Returns
-    -------
-    str
+    Returns:
         Reference label if one is evident, otherwise an empty string.
     """
     for column in REFERENCE_LABEL_COLUMNS:
@@ -216,14 +189,10 @@ def infer_reference_label(*, record: dict[str, object]) -> str:
 def infer_species_name(*, record: dict[str, object]) -> str:
     """Infer a species name from a KmerSutra output row.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
+    Args:
+        record: KmerSutra row.
 
-    Returns
-    -------
-    str
+    Returns:
         Species name or inferred species name.
     """
     reference_label = infer_reference_label(record=record)
@@ -243,16 +212,11 @@ def read_reference_label_map(
 ) -> tuple[dict[str, str], set[str], set[str]]:
     """Read reference-label roles and expected target labels.
 
-    Parameters
-    ----------
-    reference_label_map : str or pathlib.Path or None
-        Optional reference-label map table.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        reference_label_map: Optional reference-label map table.
+        logger: Logger.
 
-    Returns
-    -------
-    tuple[dict[str, str], set[str], set[str]]
+    Returns:
         Role mapping, expected reference labels and expected species names.
     """
     roles: dict[str, str] = {}
@@ -299,16 +263,11 @@ def infer_row_role(
 ) -> str:
     """Infer the panel role for a row.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
-    reference_label_roles : dict[str, str]
-        Mapping from reference label to role.
+    Args:
+        record: KmerSutra row.
+        reference_label_roles: Mapping from reference label to role.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised role, or an empty string.
     """
     explicit_role = normalise_role(first_non_empty(record=record, columns=ROLE_COLUMNS))
@@ -321,14 +280,10 @@ def infer_row_role(
 def row_has_evidence(*, record: dict[str, object]) -> bool:
     """Return whether a row has any KmerSutra evidence signal.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
+    Args:
+        record: KmerSutra row.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if hit or positive-sequence evidence is non-zero.
     """
     evidence_columns = [
@@ -344,14 +299,10 @@ def row_has_evidence(*, record: dict[str, object]) -> bool:
 def row_is_reportable(*, record: dict[str, object]) -> bool:
     """Return whether a row appears reportable at the KmerSutra call layer.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
+    Args:
+        record: KmerSutra row.
 
-    Returns
-    -------
-    bool
+    Returns:
         True for reportable positive-style calls.
     """
     call = normalise_role(
@@ -374,14 +325,10 @@ def row_is_reportable(*, record: dict[str, object]) -> bool:
 def row_is_below_threshold(*, record: dict[str, object]) -> bool:
     """Return whether a row is explicitly below threshold.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row.
+    Args:
+        record: KmerSutra row.
 
-    Returns
-    -------
-    bool
+    Returns:
         True for below-threshold/evidence-only calls.
     """
     call = normalise_role(
@@ -402,20 +349,13 @@ def classify_zymo_truth_category(
 ) -> dict[str, object]:
     """Classify one Zymo row into fine and coarse truth categories.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        KmerSutra row from a Zymo species-detection table.
-    reference_label_roles : dict[str, str]
-        Mapping from reference labels to panel roles.
-    expected_reference_labels : set[str]
-        Official expected Zymo reference labels.
-    expected_species_names : set[str] or None, optional
-        Expected organism species names.
+    Args:
+        record: KmerSutra row from a Zymo species-detection table.
+        reference_label_roles: Mapping from reference labels to panel roles.
+        expected_reference_labels: Official expected Zymo reference labels.
+        expected_species_names: Expected organism species names.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Fine category, coarse ML label and supporting flags.
     """
     expected_species = expected_species_names or EXPECTED_ZYMO_D6300_SPECIES
@@ -479,22 +419,14 @@ def build_zymo_ai_feature_records(
 ) -> list[dict[str, object]]:
     """Build AI feature records with clean Zymo truth categories.
 
-    Parameters
-    ----------
-    records : iterable of dict
-        Zymo KmerSutra call rows.
-    reference_label_roles : dict[str, str] or None, optional
-        Reference-label role map.
-    expected_reference_labels : set[str] or None, optional
-        Expected official reference labels.
-    expected_species_names : set[str] or None, optional
-        Expected species names.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        records: Zymo KmerSutra call rows.
+        reference_label_roles: Reference-label role map.
+        expected_reference_labels: Expected official reference labels.
+        expected_species_names: Expected species names.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         AI-ready feature records with fine Zymo truth labels.
     """
     roles = reference_label_roles or {}
@@ -534,23 +466,15 @@ def count_records_by_column(
 ) -> list[dict[str, object]]:
     """Count records by a single column.
 
-    Parameters
-    ----------
-    records : iterable of dict
-        Input records.
-    column : str
-        Column name.
+    Args:
+        records: Input records.
+        column: Column name.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count table records.
     """
     counts = Counter(str(row.get(column, "")) for row in records)
-    return [
-        {column: value, "n_records": count}
-        for value, count in sorted(counts.items())
-    ]
+    return [{column: value, "n_records": count} for value, count in sorted(counts.items())]
 
 
 def write_zymo_ai_feature_table(
@@ -564,24 +488,15 @@ def write_zymo_ai_feature_table(
 ) -> list[dict[str, object]]:
     """Read Zymo calls and write a clean AI validation feature table.
 
-    Parameters
-    ----------
-    calls_table : str or pathlib.Path
-        KmerSutra species-detection calls table.
-    output_table : str or pathlib.Path
-        Output AI feature table.
-    reference_label_map : str or pathlib.Path or None, optional
-        Reference-label map with target/near-neighbour roles.
-    category_counts_table : str or pathlib.Path or None, optional
-        Optional fine-category count table.
-    coarse_label_counts_table : str or pathlib.Path or None, optional
-        Optional coarse ML-label count table.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        calls_table: KmerSutra species-detection calls table.
+        output_table: Output AI feature table.
+        reference_label_map: Reference-label map with target/near-neighbour roles.
+        category_counts_table: Optional fine-category count table.
+        coarse_label_counts_table: Optional coarse ML-label count table.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Written feature records.
     """
     roles, expected_labels, expected_species = read_reference_label_map(

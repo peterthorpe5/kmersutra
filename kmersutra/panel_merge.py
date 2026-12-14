@@ -50,18 +50,15 @@ VALIDATION_ISSUE_COLUMNS = [
 class PanelMergeResult:
     """Container for merged panel outputs.
 
-    Attributes
-    ----------
-    master_records : list[dict[str, object]]
-        Records retained in the validated master panel.
-    removed_records : list[dict[str, object]]
-        Records removed because no useful global evidence level was found.
-    downgraded_records : list[dict[str, object]]
-        Records whose evidence rank became broader during merging.
-    validation_rows : list[dict[str, object]]
-        Summary rows describing the merge process.
-    taxonomic_level_rows : list[dict[str, object]]
-        Counts by k, panel type, evidence rank and evidence name.
+    Attributes:
+        master_records (list[dict[str, object]]): Records retained in the validated master panel.
+        removed_records (list[dict[str, object]]): Records removed because no useful global evidence
+            level was found.
+        downgraded_records (list[dict[str, object]]): Records whose evidence rank became broader
+            during merging.
+        validation_rows (list[dict[str, object]]): Summary rows describing the merge process.
+        taxonomic_level_rows (list[dict[str, object]]): Counts by k, panel type, evidence rank and
+            evidence name.
     """
 
     master_records: list[dict[str, object]]
@@ -74,14 +71,10 @@ class PanelMergeResult:
 def _split_semicolon(value: object) -> set[str]:
     """Split a semicolon-separated value into non-empty tokens.
 
-    Parameters
-    ----------
-    value : object
-        Value to split.
+    Args:
+        value: Value to split.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty stripped tokens.
     """
     if value is None:
@@ -95,14 +88,10 @@ def _split_semicolon(value: object) -> set[str]:
 def _join_sorted(values: Iterable[object]) -> str:
     """Join non-empty values as a stable semicolon-separated string.
 
-    Parameters
-    ----------
-    values : iterable of object
-        Values to join.
+    Args:
+        values: Values to join.
 
-    Returns
-    -------
-    str
+    Returns:
         Sorted semicolon-separated values.
     """
     clean_values = sorted({str(value).strip() for value in values if str(value).strip()})
@@ -116,24 +105,19 @@ def _normalise_panel_record(
 ) -> dict[str, object]:
     """Normalise one panel record to the current master-panel schema.
 
-    Parameters
-    ----------
-    record : dict[str, str]
-        Raw input panel record.
-    source_panel : str
-        Path or label for the panel from which the record was read.
+    Args:
+        record: Raw input panel record.
+        source_panel: Path or label for the panel from which the record was read.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Normalised panel record.
     """
-    output: dict[str, object] = {column: record.get(column, "") for column in PANEL_REQUIRED_COLUMNS}
+    output: dict[str, object] = {
+        column: record.get(column, "") for column in PANEL_REQUIRED_COLUMNS
+    }
     output["k"] = int(str(output["k"])) if str(output["k"]).strip() else 0
     output["example_position"] = (
-        int(str(output["example_position"]))
-        if str(output["example_position"]).strip()
-        else 0
+        int(str(output["example_position"])) if str(output["example_position"]).strip() else 0
     )
     output["source_panels"] = source_panel
     output["n_panel_records"] = 1
@@ -147,16 +131,11 @@ def load_panel_records(
 ) -> list[dict[str, object]]:
     """Load one or more KmerSutra panel files.
 
-    Parameters
-    ----------
-    panel_paths : sequence of str or pathlib.Path
-        Panel paths to load. Paths may point to TSV or TSV.GZ files.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        panel_paths: Panel paths to load. Paths may point to TSV or TSV.GZ files.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Normalised records with a ``source_panels`` column.
     """
     records: list[dict[str, object]] = []
@@ -180,14 +159,10 @@ def load_panel_records(
 def _record_source_taxids(record: dict[str, object]) -> set[str]:
     """Return all source taxids represented by a panel record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Panel record.
+    Args:
+        record: Panel record.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Taxids from ``source_taxids`` plus fallback evidence taxid.
     """
     taxids = _split_semicolon(record.get("source_taxids", ""))
@@ -207,14 +182,10 @@ def _choose_without_taxonomy(
     unique to one species or one clade and removes k-mers that span multiple
     clades without taxonomic context.
 
-    Parameters
-    ----------
-    group : list[dict[str, object]]
-        Records sharing the same k and k-mer.
+    Args:
+        group: Records sharing the same k and k-mer.
 
-    Returns
-    -------
-    tuple[dict[str, object] | None, str]
+    Returns:
         Merged record and status string. The record is ``None`` when removed.
     """
     species = {str(row.get("species_name", "")).strip() for row in group}
@@ -269,28 +240,17 @@ def _build_merged_record(
 ) -> dict[str, object]:
     """Build a single merged panel record from grouped records.
 
-    Parameters
-    ----------
-    group : list[dict[str, object]]
-        Records sharing the same k and k-mer.
-    panel_type : str
-        Assigned panel type.
-    species_name : str
-        Species name if species-level evidence is retained.
-    clade : str
-        Clade or broad group label.
-    evidence_taxid : str
-        Assigned evidence taxid.
-    evidence_name : str
-        Assigned taxonomic evidence name.
-    evidence_rank : str
-        Assigned evidence rank.
-    lineage_taxids : str
-        Assigned lineage taxids.
+    Args:
+        group: Records sharing the same k and k-mer.
+        panel_type: Assigned panel type.
+        species_name: Species name if species-level evidence is retained.
+        clade: Clade or broad group label.
+        evidence_taxid: Assigned evidence taxid.
+        evidence_name: Assigned taxonomic evidence name.
+        evidence_rank: Assigned evidence rank.
+        lineage_taxids: Assigned lineage taxids.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Merged panel record.
     """
     first = group[0]
@@ -325,18 +285,12 @@ def _choose_with_taxonomy(
 ) -> tuple[dict[str, object] | None, str]:
     """Assign a merged record using NCBI taxonomy.
 
-    Parameters
-    ----------
-    group : list[dict[str, object]]
-        Records sharing the same k and k-mer.
-    taxonomy_db : TaxonomyDatabase
-        Parsed taxonomy database.
-    preferred_ranks : list[str]
-        Ranks allowed as diagnostic evidence levels.
+    Args:
+        group: Records sharing the same k and k-mer.
+        taxonomy_db: Parsed taxonomy database.
+        preferred_ranks: Ranks allowed as diagnostic evidence levels.
 
-    Returns
-    -------
-    tuple[dict[str, object] | None, str]
+    Returns:
         Merged record and status string. The record is ``None`` when removed.
     """
     source_taxids: set[str] = set()
@@ -359,7 +313,9 @@ def _choose_with_taxonomy(
     if evidence_node.rank not in preferred_ranks:
         return None, "removed_unsupported_taxonomic_rank"
 
-    panel_type = "species_unique" if evidence_node.rank == "species" else f"{evidence_node.rank}_core"
+    panel_type = (
+        "species_unique" if evidence_node.rank == "species" else f"{evidence_node.rank}_core"
+    )
     species_name = evidence_node.name if evidence_node.rank == "species" else ""
     lineage_taxids = ";".join(taxonomy_db.get_lineage(evidence_node.taxid))
     record = _build_merged_record(
@@ -386,14 +342,10 @@ def _choose_with_taxonomy(
 def _summarise_taxonomic_levels(records: Iterable[dict[str, object]]) -> list[dict[str, object]]:
     """Summarise merged records by taxonomic evidence level.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Panel records.
+    Args:
+        records: Panel records.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count summaries by k, panel type, evidence rank and evidence name.
     """
     counter: Counter[tuple[str, str, str, str]] = Counter()
@@ -428,20 +380,13 @@ def merge_panel_records(
 ) -> PanelMergeResult:
     """Merge panel records into a globally validated master panel.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Input panel records.
-    taxonomy_db : TaxonomyDatabase | None, optional
-        Taxonomy database used to assign globally valid evidence levels.
-    preferred_ranks : list[str] | None, optional
-        Diagnostic evidence ranks to retain.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        records: Input panel records.
+        taxonomy_db: Taxonomy database used to assign globally valid evidence levels.
+        preferred_ranks: Diagnostic evidence ranks to retain.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    PanelMergeResult
+    Returns:
         Merged records and validation summaries.
     """
     input_records = list(records)
@@ -488,8 +433,12 @@ def merge_panel_records(
         if status.startswith("downgraded"):
             downgraded = dict(merged_record)
             downgraded["downgrade_reason"] = status
-            downgraded["original_panel_types"] = _join_sorted(row.get("panel_type", "") for row in group)
-            downgraded["original_evidence_ranks"] = _join_sorted(row.get("evidence_rank", "") for row in group)
+            downgraded["original_panel_types"] = _join_sorted(
+                row.get("panel_type", "") for row in group
+            )
+            downgraded["original_evidence_ranks"] = _join_sorted(
+                row.get("evidence_rank", "") for row in group
+            )
             downgraded_records.append(downgraded)
 
     validation_rows = [
@@ -533,22 +482,14 @@ def merge_panel_files(
 ) -> PanelMergeResult:
     """Merge panel files and write a master-panel directory.
 
-    Parameters
-    ----------
-    panel_paths : sequence of str or pathlib.Path
-        Input panel files.
-    out_dir : str or pathlib.Path
-        Output directory.
-    taxonomy_db : TaxonomyDatabase | None, optional
-        Optional taxonomy database for taxonomic evidence reassignment.
-    preferred_ranks : list[str] | None, optional
-        Evidence ranks to retain.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        panel_paths: Input panel files.
+        out_dir: Output directory.
+        taxonomy_db: Optional taxonomy database for taxonomic evidence reassignment.
+        preferred_ranks: Evidence ranks to retain.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    PanelMergeResult
+    Returns:
         Result object containing all written table data.
     """
     output_dir = Path(out_dir)
@@ -607,16 +548,11 @@ def validate_panel_records(
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]:
     """Validate one panel and return summary, issue and level tables.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Panel records to validate.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        records: Panel records to validate.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Validation summary rows, issue rows and taxonomic-level summaries.
     """
     record_list = list(records)
@@ -676,7 +612,9 @@ def validate_panel_records(
             for row in group
         }
         severity = "warning" if len(evidence_keys) == 1 else "error"
-        issue_type = "duplicate_kmer_key" if len(evidence_keys) == 1 else "conflicting_duplicate_kmer_key"
+        issue_type = (
+            "duplicate_kmer_key" if len(evidence_keys) == 1 else "conflicting_duplicate_kmer_key"
+        )
         if len(evidence_keys) > 1:
             conflicting_duplicate_keys += 1
         issues.append(
@@ -697,7 +635,10 @@ def validate_panel_records(
         {"metric": "n_conflicting_duplicate_kmer_keys", "value": conflicting_duplicate_keys},
         {"metric": "n_issues", "value": len(issues)},
         {"metric": "n_error_issues", "value": sum(row["severity"] == "error" for row in issues)},
-        {"metric": "n_warning_issues", "value": sum(row["severity"] == "warning" for row in issues)},
+        {
+            "metric": "n_warning_issues",
+            "value": sum(row["severity"] == "warning" for row in issues),
+        },
     ]
     level_rows = _summarise_taxonomic_levels(record_list)
 
@@ -719,18 +660,12 @@ def validate_panel_file(
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]:
     """Validate a panel file and write validation tables.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Panel file to validate.
-    out_dir : str or pathlib.Path
-        Output directory.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        panel_path: Panel file to validate.
+        out_dir: Output directory.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Validation summary rows, issue rows and taxonomic-level summaries.
     """
     output_dir = Path(out_dir)

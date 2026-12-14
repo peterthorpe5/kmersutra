@@ -45,13 +45,17 @@ mkdir -p \
 python -m ruff check \
     kmersutra \
     tests \
-    scripts/check_wheel_contents.py \
+    scripts KmerSutra_read_metrics kmersutra_ai_validation \
     2>&1 | tee "${RUN_DIR}/ruff.log"
 
 COVERAGE_FILE="${COVERAGE_FILE_PATH}" python -m coverage erase
 COVERAGE_FILE="${COVERAGE_FILE_PATH}" python -m coverage run \
     -m unittest discover -s tests -p 'test_*.py' \
     2>&1 | tee "${RUN_DIR}/main_unittest.log"
+COVERAGE_FILE="${COVERAGE_FILE_PATH}" python -m coverage json --fail-under=0 \
+    -o "${RUN_DIR}/coverage.json"
+python scripts/coverage_summary.py --report "${RUN_DIR}/coverage.json" \
+    --badge "${RUN_DIR}/coverage.svg" | tee "${RUN_DIR}/coverage.md"
 COVERAGE_FILE="${COVERAGE_FILE_PATH}" python -m coverage report \
     2>&1 | tee "${RUN_DIR}/coverage_report.txt"
 COVERAGE_FILE="${COVERAGE_FILE_PATH}" python -m coverage xml \

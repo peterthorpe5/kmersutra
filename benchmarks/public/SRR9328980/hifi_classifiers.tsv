@@ -1,0 +1,12 @@
+method	setting_id	setting_context	confidence	min_score	min_sp_score	precise	reused_existing_run	total_reads	classified_reads	unclassified_reads	classified_percent	expected_species_total	species_labels_ge_1	expected_species_ge_1	additional_species_ge_1	expected_species_ge_2	additional_species_ge_2	expected_species_ge_10	additional_species_ge_10	expected_species_ge_100	additional_species_ge_100	focus_taxid_direct_reads
+kraken2	confidence_0p00	software_default	0.0				True	2419037	2407036	12001	99.503893	20	171	20	151	20	124	20	89	20	46	82
+kraken2	confidence_0p05	predeclared_sweep	0.05				False	2419037	2372891	46146	98.092381	20	79	20	59	20	51	20	38	20	21	80
+kraken2	confidence_0p10	predeclared_sweep	0.1				False	2419037	2359466	59571	97.537408	20	67	20	47	20	39	20	30	19	19	77
+kraken2	confidence_0p20	predeclared_sweep	0.2				False	2419037	2330910	88127	96.356939	20	52	20	32	20	24	20	24	18	12	62
+kraken2	confidence_0p50	predeclared_sweep	0.5				False	2419037	2178224	240813	90.045088	20	35	19	16	19	14	18	11	16	1	2
+metabuli	default_min0p000_sp0p000	software_default		0.0	0.0	0	False	2419038	2418987	51	99.997892	20	86	20	66	20	39	20	22	19	7	0
+metabuli	previous_min0p008_sp0p000	previous_ont_setting		0.008	0.0	0	True	2419038	2418973	65	99.997313	20	79	20	59	20	39	20	22	19	7	0
+metabuli	hifi_score_min0p070_sp0p000	hifi_score_only		0.07	0.0	0	False	2419038	2418950	88	99.996362	20	75	20	55	20	39	20	22	19	7	0
+metabuli	hifi_thresholds_min0p070_sp0p300	hifi_explicit_thresholds		0.07	0.3	0	False	2419038	2418950	88	99.996362	20	72	20	52	20	37	20	22	19	7	0
+metabuli	hifi_precise_preset2	hifi_recommended_current				2	False	2419038	2418950	88	99.996362	20	72	20	52	20	37	20	22	19	7	0
+metabuli	strict_min0p100_sp0p300	predeclared_strict		0.1	0.3	0	False	2419038	2418948	90	99.99628	20	72	20	52	20	37	20	22	19	7	0

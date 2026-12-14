@@ -64,8 +64,7 @@ class TestPackageInventory(unittest.TestCase):
             observed = sha256_file(path=path, chunk_size=1)
         self.assertEqual(
             observed,
-            "ba7816bf8f01cfea414140de5dae2223"
-            "b00361a396177a9cb410ff61f20015ad",
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
         )
 
     def test_parser_requires_named_paths(self) -> None:

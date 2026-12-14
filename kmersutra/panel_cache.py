@@ -22,14 +22,10 @@ _HASH_CHUNK_SIZE = 1024 * 1024
 def get_default_panel_cache_path(*, panel_path: str | Path) -> Path:
     """Return the default cache path for a panel file.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Source panel file path.
+    Args:
+        panel_path: Source panel file path.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Default cache path next to the panel.
     """
     return Path(f"{Path(panel_path)}.index.pkl")
@@ -38,14 +34,10 @@ def get_default_panel_cache_path(*, panel_path: str | Path) -> Path:
 def _sha256_file(*, path: str | Path) -> str:
     """Return the SHA-256 digest of a file.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        File to hash.
+    Args:
+        path: File to hash.
 
-    Returns
-    -------
-    str
+    Returns:
         Hexadecimal SHA-256 digest.
     """
     digest = hashlib.sha256()
@@ -58,14 +50,10 @@ def _sha256_file(*, path: str | Path) -> str:
 def _panel_signature(*, panel_path: str | Path) -> dict[str, object]:
     """Return a panel signature for stale-cache detection.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Source panel file path.
+    Args:
+        panel_path: Source panel file path.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         File path, size, modification time and SHA-256 digest.
     """
     panel_file = Path(panel_path)
@@ -84,14 +72,10 @@ def _plain_panel_index(
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Convert nested defaultdict objects to plain dictionaries.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Panel index that may contain ``defaultdict`` instances.
+    Args:
+        panel_index: Panel index that may contain ``defaultdict`` instances.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
+    Returns:
         Plain nested dictionary suitable for pickling.
     """
     return {int(k): dict(kmer_map) for k, kmer_map in panel_index.items()}
@@ -103,14 +87,10 @@ def _panel_index_metadata(
 ) -> dict[str, object]:
     """Return compact metadata describing a parsed panel index.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Parsed panel index.
+    Args:
+        panel_index: Parsed panel index.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         K values, number of unique k-mer keys and number of taxa/species.
     """
     species_names: set[str] = set()
@@ -141,14 +121,13 @@ def write_panel_index_cache(
 ) -> None:
     """Write a pickled panel index cache.
 
-    Parameters
-    ----------
-    panel_index : dict[int, dict[str, list[DiagnosticKmer]]]
-        Loaded KmerSutra panel index.
-    panel_path : str or pathlib.Path
-        Source panel path used to build the index.
-    cache_path : str or pathlib.Path
-        Output cache path.
+    Args:
+        panel_index: Loaded KmerSutra panel index.
+        panel_path: Source panel path used to build the index.
+        cache_path: Output cache path.
+
+    Returns:
+        None.
     """
     if not panel_index:
         raise ValueError("panel_index is empty; refusing to write an empty cache")
@@ -174,24 +153,16 @@ def load_panel_index_cache(
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Load a pickled panel index cache.
 
-    Parameters
-    ----------
-    cache_path : str or pathlib.Path
-        Input cache path.
-    panel_path : str or pathlib.Path or None, optional
-        Source panel path used for stale-cache checks.
-    require_current : bool, optional
-        If True, require the cache signature to match the current panel file.
+    Args:
+        cache_path: Input cache path.
+        panel_path: Source panel path used for stale-cache checks.
+        require_current: If True, require the cache signature to match the current panel file.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
+    Returns:
         Cached panel index.
 
-    Raises
-    ------
-    ValueError
-        If the cache format is unsupported, stale or malformed.
+    Raises:
+        ValueError: If the cache format is unsupported, stale or malformed.
     """
     with Path(cache_path).open("rb") as handle:
         payload = pickle.load(handle)
@@ -200,9 +171,7 @@ def load_panel_index_cache(
         raise ValueError("Unsupported panel cache format version")
 
     if payload.get("format_version") != CACHE_FORMAT_VERSION:
-        raise ValueError(
-            "Panel cache was written by an older cache format; rebuild the cache"
-        )
+        raise ValueError("Panel cache was written by an older cache format; rebuild the cache")
 
     if payload.get("kmersutra_version") != __version__:
         raise ValueError("Panel cache KmerSutra version does not match this package")
@@ -230,25 +199,17 @@ def load_panel_with_cache(
 ) -> tuple[dict[int, dict[str, list[DiagnosticKmer]]], str]:
     """Load a panel, optionally using or writing an index cache.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Source panel TSV or TSV.GZ file.
-    cache_path : str or pathlib.Path or None, optional
-        Cache file path. If omitted, a default path next to the panel is used.
-    use_cache : bool, optional
-        If True, load the cache when it exists and is current.
-    write_cache : bool, optional
-        If True, write a cache after loading the panel from TSV.
+    Args:
+        panel_path: Source panel TSV or TSV.GZ file.
+        cache_path: Cache file path. If omitted, a default path next to the panel is used.
+        use_cache: If True, load the cache when it exists and is current.
+        write_cache: If True, write a cache after loading the panel from TSV.
 
-    Returns
-    -------
-    tuple[dict[int, dict[str, list[DiagnosticKmer]]], str]
-        Loaded panel index and a string describing whether it came from
-        ``cache`` or ``tsv``.
+    Returns:
+        Loaded panel index and a string describing whether it came from ``cache`` or ``tsv``.
     """
-    resolved_cache = Path(cache_path) if cache_path else get_default_panel_cache_path(
-        panel_path=panel_path
+    resolved_cache = (
+        Path(cache_path) if cache_path else get_default_panel_cache_path(panel_path=panel_path)
     )
 
     if use_cache and resolved_cache.exists():

@@ -84,7 +84,6 @@ class TestScreenReads(unittest.TestCase):
                 exact_orientation_index=True,
             )
 
-
     def test_screen_sequence_exact_hit(self) -> None:
         """Screening should identify exact species-unique k-mer hits."""
         diagnostic = DiagnosticKmer(
@@ -217,7 +216,9 @@ class TestScreenReads(unittest.TestCase):
             chunk_size=1,
         )
         serial_keys = {(hit.sequence_id, hit.query_position, hit.matched_kmer) for hit in serial}
-        parallel_keys = {(hit.sequence_id, hit.query_position, hit.matched_kmer) for hit in parallel}
+        parallel_keys = {
+            (hit.sequence_id, hit.query_position, hit.matched_kmer) for hit in parallel
+        }
         self.assertEqual(serial_keys, parallel_keys)
 
     def test_parallel_screening_rejects_bad_thread_count(self) -> None:

@@ -29,14 +29,11 @@ from kmersutra.taxonomy import CORE_RANK_ORDER, TaxonomyDatabase
 class TargetEvidenceBuildResult:
     """Result metadata from an SQLite-backed target-evidence build.
 
-    Attributes
-    ----------
-    sqlite_path : pathlib.Path
-        Path to the SQLite database containing target candidate k-mers.
-    collection_summary : list[dict[str, object]]
-        Per-genome k-mer collection and comparison summaries.
-    build_summary : list[dict[str, object]]
-        Coarse build-stage summary records.
+    Attributes:
+        sqlite_path (pathlib.Path): Path to the SQLite database containing target candidate k-mers.
+        collection_summary (list[dict[str, object]]): Per-genome k-mer collection and comparison
+            summaries.
+        build_summary (list[dict[str, object]]): Coarse build-stage summary records.
     """
 
     sqlite_path: Path
@@ -47,14 +44,10 @@ class TargetEvidenceBuildResult:
 def _normalise_semicolon_set(value: str) -> set[str]:
     """Convert a semicolon-separated string to a set.
 
-    Parameters
-    ----------
-    value : str
-        Semicolon-separated value.
+    Args:
+        value: Semicolon-separated value.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty values.
     """
     if not value:
@@ -65,16 +58,11 @@ def _normalise_semicolon_set(value: str) -> set[str]:
 def _merge_semicolon_value(value: str, new_value: str) -> str:
     """Merge a value into a semicolon-separated set string.
 
-    Parameters
-    ----------
-    value : str
-        Existing semicolon-separated values.
-    new_value : str
-        New value to add.
+    Args:
+        value: Existing semicolon-separated values.
+        new_value: New value to add.
 
-    Returns
-    -------
-    str
+    Returns:
         Sorted semicolon-separated values.
     """
     values = _normalise_semicolon_set(value)
@@ -86,14 +74,10 @@ def _merge_semicolon_value(value: str, new_value: str) -> str:
 def _connect(sqlite_path: str | Path) -> sqlite3.Connection:
     """Open an SQLite connection with pragmatic build settings.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
+    Args:
+        sqlite_path: SQLite database path.
 
-    Returns
-    -------
-    sqlite3.Connection
+    Returns:
         Open connection.
     """
     path = Path(sqlite_path)
@@ -109,10 +93,11 @@ def _connect(sqlite_path: str | Path) -> sqlite3.Connection:
 def initialise_target_evidence_database(*, sqlite_path: str | Path) -> None:
     """Create the SQLite schema for target-aware evidence building.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
+    Args:
+        sqlite_path: SQLite database path.
+
+    Returns:
+        None.
     """
     connection = _connect(sqlite_path=sqlite_path)
     try:
@@ -161,16 +146,14 @@ def _record_event(
 ) -> None:
     """Record a build event in the SQLite database.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    stage : str
-        Build stage name.
-    detail : str
-        Human-readable detail.
-    n_records : int, optional
-        Relevant record count.
+    Args:
+        connection: Open SQLite connection.
+        stage: Build stage name.
+        detail: Human-readable detail.
+        n_records: Relevant record count.
+
+    Returns:
+        None.
     """
     connection.execute(
         """
@@ -192,20 +175,16 @@ def _upsert_target_row(
 ) -> None:
     """Insert or update one target candidate k-mer row.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    k : int
-        K-mer length.
-    kmer : str
-        Canonical k-mer.
-    genome_config : GenomeConfig
-        Source genome metadata.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Example k-mer position.
+    Args:
+        connection: Open SQLite connection.
+        k: K-mer length.
+        kmer: Canonical k-mer.
+        genome_config: Source genome metadata.
+        contig_id: Source contig identifier.
+        position: Example k-mer position.
+
+    Returns:
+        None.
     """
     connection.execute(
         """
@@ -270,22 +249,14 @@ def collect_target_candidates_sqlite(
 ) -> list[dict[str, object]]:
     """Collect candidate k-mers from target genomes into SQLite.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Target genome configuration records.
-    k_values : iterable of int
-        K-mer lengths to collect.
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    batch_size : int, optional
-        Commit interval in processed k-mers.
-    logger : logging.Logger | None, optional
-        Optional logger.
+    Args:
+        genome_configs: Target genome configuration records.
+        k_values: K-mer lengths to collect.
+        sqlite_path: SQLite database path.
+        batch_size: Commit interval in processed k-mers.
+        logger: Optional logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-genome collection summary records.
     """
     if batch_size <= 0:
@@ -362,16 +333,14 @@ def _update_non_target_row(
 ) -> None:
     """Mark a target candidate as also observed in a non-target genome.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection.
-    k : int
-        K-mer length.
-    kmer : str
-        Canonical k-mer.
-    genome_config : GenomeConfig
-        Non-target source genome metadata.
+    Args:
+        connection: Open SQLite connection.
+        k: K-mer length.
+        kmer: Canonical k-mer.
+        genome_config: Non-target source genome metadata.
+
+    Returns:
+        None.
     """
     connection.execute(
         """
@@ -442,22 +411,14 @@ def scan_non_target_matches_sqlite(
 ) -> list[dict[str, object]]:
     """Stream non-target genomes and mark overlaps with target candidates.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Non-target genome records.
-    k_values : iterable of int
-        K-mer lengths to scan.
-    sqlite_path : str or pathlib.Path
-        SQLite database path containing target candidates.
-    batch_size : int, optional
-        Commit interval in processed k-mers.
-    logger : logging.Logger | None, optional
-        Optional logger.
+    Args:
+        genome_configs: Non-target genome records.
+        k_values: K-mer lengths to scan.
+        sqlite_path: SQLite database path containing target candidates.
+        batch_size: Commit interval in processed k-mers.
+        logger: Optional logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-genome scan summary records.
     """
     if batch_size <= 0:
@@ -538,20 +499,13 @@ def _row_to_diagnostic(
 ) -> DiagnosticKmer | None:
     """Convert an SQLite row into a diagnostic k-mer if retained.
 
-    Parameters
-    ----------
-    row : sqlite3.Row
-        Row from ``target_kmers``.
-    taxonomy_db : TaxonomyDatabase | None
-        Optional NCBI taxonomy database.
-    target_taxid : str, optional
-        Taxid root to retain.
-    preferred_ranks : list[str] | None, optional
-        Retained evidence ranks.
+    Args:
+        row: Row from ``target_kmers``.
+        taxonomy_db: Optional NCBI taxonomy database.
+        target_taxid: Taxid root to retain.
+        preferred_ranks: Retained evidence ranks.
 
-    Returns
-    -------
-    DiagnosticKmer | None
+    Returns:
         Diagnostic record, or None if the k-mer is not retained.
     """
     target_species = _normalise_semicolon_set(row["target_species"])
@@ -590,7 +544,9 @@ def _row_to_diagnostic(
         if row["non_target_taxids"]:
             return None
         evidence_rank = "species" if len(target_species) == 1 else "clade"
-        evidence_name = next(iter(sorted(target_species))) if len(target_species) == 1 else "shared_target"
+        evidence_name = (
+            next(iter(sorted(target_species))) if len(target_species) == 1 else "shared_target"
+        )
         evidence_taxid = next(iter(sorted(target_taxids))) if len(target_taxids) == 1 else ""
         lineage_taxids = ""
 
@@ -631,22 +587,14 @@ def iter_target_evidence_diagnostics(
 ) -> Iterator[DiagnosticKmer]:
     """Yield retained diagnostic k-mers from the SQLite candidate store.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite candidate database.
-    taxonomy_db : TaxonomyDatabase | None, optional
-        Optional NCBI taxonomy database.
-    target_taxid : str, optional
-        Taxid root to retain.
-    preferred_ranks : list[str] | None, optional
-        Retained evidence ranks.
-    chunk_size : int, optional
-        Number of SQLite rows fetched per batch.
+    Args:
+        sqlite_path: SQLite candidate database.
+        taxonomy_db: Optional NCBI taxonomy database.
+        target_taxid: Taxid root to retain.
+        preferred_ranks: Retained evidence ranks.
+        chunk_size: Number of SQLite rows fetched per batch.
 
-    Yields
-    ------
-    DiagnosticKmer
+    Yields:
         Retained diagnostic k-mer record.
     """
     if chunk_size <= 0:
@@ -692,21 +640,18 @@ def summarise_diagnostics_stream(
     This helper is intended for tests and small builds. The CLI uses a more
     direct streaming writer to avoid storing all diagnostics in memory.
 
-    Parameters
-    ----------
-    diagnostics : iterable of DiagnosticKmer
-        Diagnostic k-mer records.
-    max_per_evidence_per_k : int | None, optional
-        Optional retention limit per evidence bucket.
+    Args:
+        diagnostics: Diagnostic k-mer records.
+        max_per_evidence_per_k: Optional retention limit per evidence bucket.
 
-    Returns
-    -------
-    tuple[list[DiagnosticKmer], list[dict[str, object]]]
+    Returns:
         Retained diagnostics and summary rows.
     """
     counts: dict[tuple[str, str, str, str, int], int] = defaultdict(int)
     summary_counts: dict[tuple[str, str, str, str, str, int], int] = defaultdict(int)
     retained: list[DiagnosticKmer] = []
+    if max_per_evidence_per_k is not None and max_per_evidence_per_k <= 0:
+        raise ValueError("max_per_evidence_per_k must be positive")
     for diagnostic in diagnostics:
         retention_key = (
             diagnostic.panel_type,
@@ -716,8 +661,6 @@ def summarise_diagnostics_stream(
             diagnostic.k,
         )
         if max_per_evidence_per_k is not None:
-            if max_per_evidence_per_k <= 0:
-                raise ValueError("max_per_evidence_per_k must be positive")
             if counts[retention_key] >= max_per_evidence_per_k:
                 continue
         counts[retention_key] += 1
@@ -741,8 +684,9 @@ def summarise_diagnostics_stream(
             "k": k,
             "diagnostic_kmers": count,
         }
-        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count
-        in sorted(summary_counts.items())
+        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count in sorted(
+            summary_counts.items()
+        )
     ]
     return retained, summary
 
@@ -757,23 +701,15 @@ def build_target_evidence_sqlite(
 ) -> TargetEvidenceBuildResult:
     """Build an SQLite target-candidate database from genome configs.
 
-    Parameters
-    ----------
-    genome_configs : list of GenomeConfig
-        Genome records. Records with ``is_target`` are inserted as candidates;
-        all others are streamed as filters/downgrade evidence.
-    k_values : list of int
-        K-mer lengths.
-    sqlite_path : str or pathlib.Path
-        SQLite output path.
-    batch_size : int, optional
-        Commit interval.
-    logger : logging.Logger | None, optional
-        Optional logger.
+    Args:
+        genome_configs: Genome records. Records with ``is_target`` are inserted as candidates; all
+            others are streamed as filters/downgrade evidence.
+        k_values: K-mer lengths.
+        sqlite_path: SQLite output path.
+        batch_size: Commit interval.
+        logger: Optional logger.
 
-    Returns
-    -------
-    TargetEvidenceBuildResult
+    Returns:
         Build metadata and collection summaries.
     """
     target_configs = [config for config in genome_configs if config.is_target]
@@ -808,9 +744,7 @@ def build_target_evidence_sqlite(
     )
     connection = _connect(sqlite_path=sqlite_file)
     try:
-        total_candidates = connection.execute(
-            "SELECT COUNT(*) FROM target_kmers"
-        ).fetchone()[0]
+        total_candidates = connection.execute("SELECT COUNT(*) FROM target_kmers").fetchone()[0]
         shared_candidates = connection.execute(
             "SELECT COUNT(*) FROM target_kmers WHERE non_target_taxids != ''"
         ).fetchone()[0]

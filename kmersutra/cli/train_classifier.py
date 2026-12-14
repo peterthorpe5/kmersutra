@@ -12,9 +12,7 @@ from kmersutra.ml import train_model_from_tsv
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -31,7 +29,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run classifier training."""
+    """Run classifier training.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     model_path = Path(args.out_model_json)
     model_path.parent.mkdir(parents=True, exist_ok=True)

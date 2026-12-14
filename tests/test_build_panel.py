@@ -22,9 +22,15 @@ class TestBuildPanel(unittest.TestCase):
             beta.write_text(">b\nGGGGGCCCCC\n", encoding="utf-8")
             outgroup.write_text(">o\nTTTTTCCCCC\n", encoding="utf-8")
             configs = [
-                GenomeConfig(genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=outgroup, species_name="Out", role="outgroup", clade="Out"),
+                GenomeConfig(
+                    genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=outgroup, species_name="Out", role="outgroup", clade="Out"
+                ),
             ]
             diagnostics, summary, collection_summary = build_panel(
                 genome_configs=configs,
@@ -46,8 +52,12 @@ class TestBuildPanel(unittest.TestCase):
             alpha.write_text(">a\nAAAAACCCCCGGGGG\n", encoding="utf-8")
             beta.write_text(">b\nTTTTTGGGGGCCCCC\n", encoding="utf-8")
             configs = [
-                GenomeConfig(genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"),
+                GenomeConfig(
+                    genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"
+                ),
             ]
             serial, _, _ = build_panel(genome_configs=configs, k_values=[5], threads=1)
             parallel, _, _ = build_panel(genome_configs=configs, k_values=[5], threads=2)
@@ -64,8 +74,12 @@ class TestBuildPanel(unittest.TestCase):
             alpha.write_text(">a\nAAAAACCCCCGGGGGTTTTT\n", encoding="utf-8")
             beta.write_text(">b\nCCCCCGGGGGTTTTTAAAAA\n", encoding="utf-8")
             configs = [
-                GenomeConfig(genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"),
+                GenomeConfig(
+                    genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"
+                ),
             ]
             diagnostics, _, _ = build_panel(
                 genome_configs=configs,
@@ -89,9 +103,15 @@ class TestBuildPanel(unittest.TestCase):
             beta.write_text(">b\nAAAAAGGGGG\n", encoding="utf-8")
             outgroup.write_text(">o\nTTTTTGGGGG\n", encoding="utf-8")
             configs = [
-                GenomeConfig(genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"),
-                GenomeConfig(genome_fasta=outgroup, species_name="Out", role="outgroup", clade="Other"),
+                GenomeConfig(
+                    genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"
+                ),
+                GenomeConfig(
+                    genome_fasta=outgroup, species_name="Out", role="outgroup", clade="Other"
+                ),
             ]
             diagnostics, _, _ = build_panel(
                 genome_configs=configs,
@@ -101,11 +121,19 @@ class TestBuildPanel(unittest.TestCase):
         panel_types = {item.panel_type for item in diagnostics}
         self.assertIn("clade_core", panel_types)
 
+
 class TestTaxonomicBuildPanel(unittest.TestCase):
     """Tests for taxonomy-aware panel construction."""
 
     def _write_taxdump(self, root: Path) -> None:
-        """Write a tiny taxonomy dump for panel tests."""
+        """Write a tiny taxonomy dump for panel tests.
+
+        Args:
+            root: Base directory for the test data.
+
+        Returns:
+            None.
+        """
         root.mkdir(parents=True, exist_ok=True)
         (root / "nodes.dmp").write_text(
             "1\t|\t1\t|\tno rank\t|\n"
@@ -146,9 +174,27 @@ class TestTaxonomicBuildPanel(unittest.TestCase):
             beta.write_text(">b\nCATGCCATGC\n", encoding="utf-8")
             taxonomy = TaxonomyDatabase.from_taxdump(taxonomy_dir=tax_root)
             configs = [
-                GenomeConfig(genome_fasta=alpha1, species_name="Alpha one", taxid="11", role="target_species", clade="AlphaGenus"),
-                GenomeConfig(genome_fasta=alpha2, species_name="Alpha two", taxid="12", role="target_species", clade="AlphaGenus"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta one", taxid="21", role="outgroup", clade="BetaGenus"),
+                GenomeConfig(
+                    genome_fasta=alpha1,
+                    species_name="Alpha one",
+                    taxid="11",
+                    role="target_species",
+                    clade="AlphaGenus",
+                ),
+                GenomeConfig(
+                    genome_fasta=alpha2,
+                    species_name="Alpha two",
+                    taxid="12",
+                    role="target_species",
+                    clade="AlphaGenus",
+                ),
+                GenomeConfig(
+                    genome_fasta=beta,
+                    species_name="Beta one",
+                    taxid="21",
+                    role="outgroup",
+                    clade="BetaGenus",
+                ),
             ]
             diagnostics, summary, _ = build_panel(
                 genome_configs=configs,
@@ -175,8 +221,20 @@ class TestTaxonomicBuildPanel(unittest.TestCase):
             beta.write_text(">b\nTTTTTGGGGG\n", encoding="utf-8")
             taxonomy = TaxonomyDatabase.from_taxdump(taxonomy_dir=tax_root)
             configs = [
-                GenomeConfig(genome_fasta=alpha, species_name="Alpha one", taxid="11", role="target_species", clade="AlphaGenus"),
-                GenomeConfig(genome_fasta=beta, species_name="Beta one", taxid="21", role="outgroup", clade="BetaGenus"),
+                GenomeConfig(
+                    genome_fasta=alpha,
+                    species_name="Alpha one",
+                    taxid="11",
+                    role="target_species",
+                    clade="AlphaGenus",
+                ),
+                GenomeConfig(
+                    genome_fasta=beta,
+                    species_name="Beta one",
+                    taxid="21",
+                    role="outgroup",
+                    clade="BetaGenus",
+                ),
             ]
             diagnostics, _, _ = build_panel(
                 genome_configs=configs,

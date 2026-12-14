@@ -56,7 +56,6 @@ class TestNcbiGenomeDownloader(unittest.TestCase):
         self.assertEqual(plans[0].max_assemblies, 10)
         self.assertEqual(plans[0].best_per_species, 1)
 
-
     def test_build_taxon_plan_reads_quality_filters(self):
         """Taxid plan files should parse per-taxon assembly quality filters."""
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -250,7 +249,6 @@ class TestNcbiGenomeDownloader(unittest.TestCase):
         """Importing the downloader helpers should not require live Entrez access."""
         self.assertTrue(hasattr(ncbi_genomes, "parse_args"))
 
-
     def test_assembly_level_filter_is_case_insensitive(self):
         """Assembly-level filtering should accept NCBI case variants."""
         complete = ncbi_genomes.AssemblyRecord(
@@ -357,9 +355,23 @@ class TestNcbiGenomeDownloader(unittest.TestCase):
 
         class FakeEntrez:
             def __init__(self):
+                """Initialise the test double.
+
+                Returns:
+                    None.
+                """
                 self.calls = 0
 
             def read(self, handle, validate=False):
+                """Simulate a response from the metadata service.
+
+                Args:
+                    handle: Open stream for the current record.
+                    validate: Value passed to ``Entrez.read``.
+
+                Returns:
+                    Simulated response for the requested handle.
+                """
                 self.calls += 1
                 if self.calls == 1:
                     raise http.client.IncompleteRead(b"partial")
@@ -448,9 +460,7 @@ class TestNcbiGenomeDownloader(unittest.TestCase):
                 ]
             )
             self.assertEqual(status, 0)
-            config_text = (out_dir / "kmersutra_genome_config.tsv").read_text(
-                encoding="utf-8"
-            )
+            config_text = (out_dir / "kmersutra_genome_config.tsv").read_text(encoding="utf-8")
             self.assertIn("Custom species", config_text)
 
 

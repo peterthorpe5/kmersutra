@@ -21,6 +21,7 @@ main,.inner{max-width:1460px;margin:auto;padding:1.5rem clamp(1rem,4vw,4rem)}
 font-size:.85rem;letter-spacing:.05em;color:#a9eee3;font-weight:650}
 h1{font-size:clamp(1.55rem,3vw,2.5rem);line-height:1.18;margin:1rem 0}
 p{max-width:85ch;margin:.55rem 0}header p{color:#def1f6}
+h1,header p{overflow-wrap:anywhere}
 h2{font-size:1.24rem;margin:0 0 .6rem}a{color:var(--blue);text-underline-offset:3px}
 nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.92rem}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
@@ -31,10 +32,13 @@ dt,.hint,label{color:var(--muted);font-size:.9rem}
 dd{margin:.25rem 0 0;font-size:1.25rem;font-weight:650;line-height:1.3}
 section{margin:1.4rem 0;scroll-margin:1rem}
 .table-wrap{overflow:auto;max-height:65vh;border:1px solid var(--edge);border-radius:5px}
-table{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem;text-align:left}
+.table-wrap>p{margin:.75rem .85rem}table{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem;text-align:left}
 th,td{padding:.65rem .85rem;border:0;border-bottom:1px solid #e1ebed;vertical-align:top;
 white-space:nowrap}th{background:#17465d;color:white;position:sticky;top:0;z-index:2}
 td:first-child{font-weight:600}tr:nth-child(even){background:#f3f8fa}tbody tr:hover{background:#e0f6f2}
+th:first-child,td:first-child{position:sticky;left:0}
+th:first-child{z-index:3}td:first-child{background:white;box-shadow:1px 0 var(--edge)}
+@media(max-width:760px),print{th:first-child,td:first-child{position:static;box-shadow:none}}
 td.good,td.context{font-weight:650;color:#006153;background:#e0f6ee}
 td.context{background:#fff1da;color:#82420b}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin:.8rem 0}
@@ -133,14 +137,19 @@ def table_fragment(*, records: Rows, total: int | None = None) -> str:
             value = row.get(field)
             style = ""
             if field == "call" and value:
-                style = ' class="good"' if is_reportable_species_call(call=value) else ' class="context"'
+                style = (
+                    ' class="good"'
+                    if is_reportable_species_call(call=value)
+                    else ' class="context"'
+                )
             parts.append(f"<td{style}>{escape('' if value is None else str(value))}</td>")
         parts.append("</tr>")
     return "".join(parts) + "</tbody></table>"
 
 
-def report_page(*, title: str, guide: str, metrics: Mapping[str, object],
-                sections: Sequence[tuple[str, str]]) -> str:
+def report_page(
+    *, title: str, guide: str, metrics: Mapping[str, object], sections: Sequence[tuple[str, str]]
+) -> str:
     """Compose one self-contained report with keyboard-accessible navigation.
 
     Args:
@@ -214,14 +223,54 @@ def build_html_report(
             "A hit alone does not establish presence. A missing call cannot establish absence. "
             "Scores summarise support and are not probabilities of infection."
         )
+        if calls and not passed:
+            guide = (
+                "No species passed the reporting rules. Check the marker and read counts "
+                "below to distinguish sparse matches from a lack of signal. "
+                "This result cannot establish absence."
+            )
         if not calls:
             guide = "No call rows were supplied. Check the input and run log before interpreting the result."
-        fields = ("sample_id", "species_name", "call", "n_unique_kmers", "n_positive_sequences",
-                  "n_k_values_positive", "best_k", "consolidation_reason")
+        fields = (
+            "sample_id",
+            "species_name",
+            "call",
+            "n_unique_kmers",
+            "n_positive_sequences",
+            "n_k_values_positive",
+            "best_k",
+            "consolidation_reason",
+        )
         if passed:
             compact = [{key: row[key] for key in fields if key in row} for row in passed]
             sections.append(("Reportable calls", table_fragment(records=compact)))
-        sections.append(("Detection calls", table_fragment(records=calls)))
+        summary = [
+            {
+                "Species": row.get("species_name", ""),
+                "Sample": row.get("sample_id", ""),
+                "Decision": str(row.get("call", "")).replace("_", " "),
+                "Distinct markers": row.get("n_unique_kmers"),
+                "Reads at one length": row.get("n_positive_sequences"),
+                "Lengths": row.get("n_k_values_positive"),
+                "Longest match": row.get("best_k"),
+            }
+            for row in calls
+            if row.get("call") != "not_detected"
+            and not is_reportable_species_call(call=row.get("call"))
+        ]
+        if summary:
+            sections.append(
+                ("Evidence below the reporting criteria", table_fragment(records=summary))
+            )
+        guide_text = (
+            "<p>Compare distinct markers with the largest number of supporting reads at "
+            "one marker length. Repeated hits on one read can give a large hit count. "
+            "Check <code>pre_consolidation_call</code> and <code>consolidation_reason</code> "
+            "when available to see why a label changed.</p>"
+            "<p>Scores summarise support on a scale of 0 to 1. They do not estimate the "
+            "probability of infection. The output TSV contains the original field names.</p>"
+        )
+        sections.append(("Detection calls", guide_text + table_fragment(records=calls)))
         if hit_summary is not None:
             sections.append(("Hit summary", table_fragment(records=hit_summary)))
     if panel_summary is not None:
@@ -254,7 +303,13 @@ def write_html_report(
     """
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(build_html_report(title=title, panel_summary=panel_summary,
-                                    hit_summary=hit_summary, detection_calls=detection_calls),
-                    encoding="utf-8")
+    path.write_text(
+        build_html_report(
+            title=title,
+            panel_summary=panel_summary,
+            hit_summary=hit_summary,
+            detection_calls=detection_calls,
+        ),
+        encoding="utf-8",
+    )
     LOGGER.info("Wrote HTML report to %s", path)

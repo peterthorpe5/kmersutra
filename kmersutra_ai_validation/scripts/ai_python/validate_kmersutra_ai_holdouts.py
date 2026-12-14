@@ -15,8 +15,6 @@ under harder held-out designs.
 from __future__ import annotations
 
 import argparse
-import logging
-from pathlib import Path
 from typing import Sequence
 
 from kmersutra_ai_common import (
@@ -42,9 +40,7 @@ UNKNOWN_LABEL = "unknown_or_unresolved"
 def import_kmersutra_helpers():
     """Import KmerSutra helpers lazily.
 
-    Returns
-    -------
-    tuple
+    Returns:
         KmerSutra helper functions.
     """
     from kmersutra.ai_calibration import evaluate_predictions
@@ -64,9 +60,7 @@ def import_kmersutra_helpers():
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -121,16 +115,11 @@ def make_sample_hash_split(
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """Create a deterministic sample-level hash split.
 
-    Parameters
-    ----------
-    records : list of dict[str, object]
-        Input records.
-    test_fraction : float
-        Test fraction between zero and one.
+    Args:
+        records: Input records.
+        test_fraction: Test fraction between zero and one.
 
-    Returns
-    -------
-    tuple[list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Training and test records.
     """
     if not 0.0 < test_fraction < 1.0:
@@ -161,22 +150,14 @@ def make_leave_one_value_splits(
 ) -> list[tuple[str, str, str, list[dict[str, object]], list[dict[str, object]]]]:
     """Create leave-one-value-out validation splits.
 
-    Parameters
-    ----------
-    records : list of dict[str, object]
-        Input records.
-    column : str
-        Metadata column to hold out.
-    prefix : str
-        Validation split name prefix.
-    label_column : str
-        Label column.
-    only_expected_target_species : bool, optional
-        Restrict split values to species with expected-target rows.
+    Args:
+        records: Input records.
+        column: Metadata column to hold out.
+        prefix: Validation split name prefix.
+        label_column: Label column.
+        only_expected_target_species: Restrict split values to species with expected-target rows.
 
-    Returns
-    -------
-    list of tuple
+    Returns:
         Split tuples.
     """
     values = sorted({safe_value(row, column) for row in records})
@@ -211,18 +192,12 @@ def should_skip_split(
 ) -> str:
     """Return a split skip reason, or an empty string if usable.
 
-    Parameters
-    ----------
-    train_records : list of dict[str, object]
-        Training rows.
-    test_records : list of dict[str, object]
-        Test rows.
-    label_column : str
-        Label column.
+    Args:
+        train_records: Training rows.
+        test_records: Test rows.
+        label_column: Label column.
 
-    Returns
-    -------
-    str
+    Returns:
         Skip reason or empty string.
     """
     if not train_records:
@@ -249,18 +224,12 @@ def build_validation_splits(
 ) -> list[tuple[str, str, str, list[dict[str, object]], list[dict[str, object]]]]:
     """Build all configured validation splits.
 
-    Parameters
-    ----------
-    records : list of dict[str, object]
-        Input records.
-    label_column : str
-        Label column.
-    sample_test_fraction : float
-        Sample-hash split test fraction.
+    Args:
+        records: Input records.
+        label_column: Label column.
+        sample_test_fraction: Sample-hash split test fraction.
 
-    Returns
-    -------
-    list of tuple
+    Returns:
         Validation splits.
     """
     train_records, test_records = make_sample_hash_split(
@@ -310,14 +279,10 @@ def summarise_metrics_by_split(
 ) -> list[dict[str, object]]:
     """Build a compact one-row-per-split summary table.
 
-    Parameters
-    ----------
-    metrics_rows : sequence of dict[str, object]
-        Per-label metric rows.
+    Args:
+        metrics_rows: Per-label metric rows.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Summary rows.
     """
     by_split: dict[str, dict[str, dict[str, object]]] = {}
@@ -359,10 +324,11 @@ def summarise_metrics_by_split(
 def run_validation(args: argparse.Namespace) -> None:
     """Run internal held-out validation.
 
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Parsed arguments.
+    Args:
+        args: Parsed arguments.
+
+    Returns:
+        None.
     """
     training_table = existing_file(args.training_table, "training table")
     out_dir = ensure_output_dir(args.out_dir)
@@ -435,7 +401,13 @@ def run_validation(args: argparse.Namespace) -> None:
     metrics_rows: list[dict[str, object]] = []
     prediction_rows: list[dict[str, object]] = []
 
-    for validation_name, holdout_column, holdout_value, train_records, test_records in validation_splits:
+    for (
+        validation_name,
+        holdout_column,
+        holdout_value,
+        train_records,
+        test_records,
+    ) in validation_splits:
         skip_reason = should_skip_split(
             train_records=train_records,
             test_records=test_records,
@@ -631,9 +603,7 @@ def run_validation(args: argparse.Namespace) -> None:
 def main() -> int:
     """Command-line entry point.
 
-    Returns
-    -------
-    int
+    Returns:
         Exit status.
     """
     args = parse_args()

@@ -1,253 +1,311 @@
 # KmerSutra
 
-KmerSutra is a conservative, taxonomy-aware multi-k framework for
-species-resolved metagenomic detection. It combines exact evidence across
-multiple k-mer lengths, outgroup-aware marker construction, explicit
-species/lineage reporting and optional interpretable evidence calibration.
+[![CI](https://github.com/peterthorpe5/kmersutra/actions/workflows/ci.yml/badge.svg)](https://github.com/peterthorpe5/kmersutra/actions/workflows/ci.yml)
+[![Measured package coverage including command modules](docs/coverage.svg)](https://github.com/peterthorpe5/kmersutra/actions/workflows/ci.yml)
 
-It was developed in response to a practical problem identified in an ONT
-Plasmodium benchmark: Kraken2 and Metabuli detected low-abundance targets
-sensitively, but their positive reports also contained numerous non-expected
-Plasmodium labels. KmerSutra tests a different operating point, prioritising
-clean, inspectable species-level evidence rather than maximal read assignment
-or earliest-read detection. It complements general-purpose classifiers rather
-than replacing them.
+**Which species do the reads support, and why did a name appear in the report?**
+KmerSutra screens long-read metagenomes against a panel of short DNA sequences
+called *k*-mers. It records matches at several lengths, groups them by taxon and
+checks how widely the evidence is distributed across reads. You can inspect the
+matches even when a species falls below the reporting criteria.
 
-The deterministic evidence and reporting layers remain the scientific core.
-The optional AI model calibrates summary evidence; it does not replace the
-rule-based calls and it does not perform per-read neural classification.
+Use it when you have a defined group of organisms and want to examine support
+for each one in the presence of close relatives. Its results depend on which
+genomes went into the panel. An organism missing from the references cannot
+receive its own species call. A result with no calls cannot rule out infection.
 
-**Documentation:** [browsable user guide](https://peterthorpe5.github.io/kmersutra/)
-· [offline HTML](docs/html/index.html)
-· [installation](docs/source/installation.rst)
-· [command reference](docs/source/cli_reference.rst)
+[First run](#first-run) · [How it works](#how-it-works) · [Interpret a report](#interpret-a-report) ·
+[Public benchmarks](benchmarks/public/README.md) · [User guide](https://peterthorpe5.github.io/kmersutra/) ·
+[Commands](docs/source/cli_reference.rst) · [Changes](CHANGELOG.md)
 
-## Current release
+## First run
 
-Version 0.51.2 is the ATCC reference-preparation repair release. It preserves
-the installed v0.50.1 command surface and adds:
+The example uses three small artificial references included in this repository.
+It runs locally and needs no downloaded genomes, taxonomy database or cluster.
+Use Python 3.10–3.12. Run the commands from the repository root so the paths in
+[the example configuration](examples/example_genome_config.tsv) resolve.
 
-- generic mock-community truth manifests;
-- truth-accession exclusion and reference-panel leakage auditing;
-- deterministic depth-series generation;
-- a restartable benchmark controller;
-- a Slurm workflow for ATCC MSA-1003 HiFi, SRR9328980;
-- restored, Slurm-native ONT Zymo D6300 screening;
-- explicit ATCC `--database-root` and `--ai-model` options;
-- early rejection of unresolved configuration placeholders;
-- dated test, coverage and package-inventory result directories;
-- Read the Docs-style HTML documentation;
-- continuous integration, coverage, documentation and wheel-content checks.
-- a leakage-controlled ATCC reference builder using held-out target genomes,
-  genus-level near neighbours and the established v4 collection as background;
-- a tested Python reference gate that prevents screening when any ATCC target
-  is missing or any published truth accession leaks into the panel.
-
-See the [changelog](https://github.com/peterthorpe5/kmersutra/blob/main/CHANGELOG.md)
-and the [v0.51.2 release notes](docs/releases/V0_51_2_RELEASE_NOTES.md). The
-[overlay and cluster handoff](docs/DEPLOYMENT_COMMANDS_v0_51_2.md) uses named
-paths and keeps generated validation artefacts outside the repository root.
-
-## Installation
-
-Create the Conda environment:
+### 1. Install
 
 ```bash
-conda env create --file environment.yml
-conda run --name kmersutra kmersutra-screen --help
+git clone https://github.com/peterthorpe5/kmersutra.git
+cd kmersutra
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+kmersutra-screen --help
 ```
 
-Install into an existing environment:
+For Conda, use `conda env create --file environment.yml` and `conda activate kmersutra`
+in the cloned repository. For a pip installation with all optional analyses,
+use `python -m pip install -e ".[all]"`. You can also install just one extra,
+such as `".[parquet]"`. See the [installation guide](docs/source/installation.rst).
 
-```bash
-python -m pip install --editable ".[all,dev,docs]"
-```
-
-The package supports Python 3.10–3.12. See the
-[complete installation guide](docs/source/installation.rst).
-
-## Core workflow
-
-Build a panel:
+### 2. Build a small panel
 
 ```bash
 kmersutra-build-panel \
-    --genome_config genome_config.tsv \
-    --out_dir panel_build \
-    --k_values 51 77 101 151 \
-    --global_candidate_evidence \
-    --global_source_index_mode candidate_universe \
-    --marker_selection independent_multik_genome_spread \
-    --min_cross_k_marker_distance 5000 \
-    --threads 8 \
-    --profile \
-    --verbose
+    --genome_config examples/example_genome_config.tsv \
+    --k_values 5 7 \
+    --out_dir demo/panel \
+    --panel_storage_format tsv \
+    --no_write_module_manifest
 ```
 
-Screen a sample using exact matching:
+Open `demo/panel/species_detection_report.html` to see the marker counts.
+The compressed file `species_kmer_panel.tsv.gz` is the input to the next step.
+The example uses short markers to fit the tiny sequences. These lengths have
+no biological interpretation.
+
+### 3. Screen a sequence and check the answer
+
+```bash
+kmersutra-screen \
+    --input examples/species_a.fna \
+    --input_format fasta \
+    --panel demo/panel/species_kmer_panel.tsv.gz \
+    --sample_id example \
+    --out_dir demo/screen \
+    --screen_preset exact \
+    --consolidate_species_calls \
+    --call_preset lineage_aware
+```
+
+Open **`demo/screen/species_detection_report.html`** in a browser or inspect
+`demo/screen/species_detection_calls.tsv`. A successful run produces these results.
+
+| Species | Hits | Distinct markers | Supporting sequences | Lengths | Longest match | Final call |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Species alpha | 19 | 10 | 1 | 2 | 7 | `observed_below_threshold` |
+| Species beta | 0 | 0 | 0 | 0 | 0 | `not_detected` |
+
+**Why is there no positive call for alpha?** The 19 hits come from just ten
+distinct markers on one sequence. The signal score is 0.5472, above the 0.50
+minimum, but the marker count, read count, number of exact hits and longest
+match all fall short. The score cannot override those criteria. Beta provides
+a useful contrast because it has no matching marker at all.
+
+## How it works
+
+### What can a marker distinguish?
+
+A marker is specific only within the reference collection used to build the
+panel. If two strains of the same species share it, the marker can still support
+that species. If a close relative also has it, the same match may resolve only
+a genus. Outgroups help reveal matches shared more widely.
+
+```mermaid
+flowchart TD
+    A["Target genomes and alternative assemblies"] --> C["Compare markers at each length"]
+    B["Relatives and outgroups"] --> C
+    C --> D{"Which genomes share the marker?"}
+    D -->|"One species"| E["Species evidence"]
+    D -->|"Several species"| F["Check their common ancestor"]
+    F -->|"Supported rank"| G["Genus or broader evidence"]
+    F -->|"No supported rank"| H["Exclude the marker"]
+    E --> I["Panel with marker ranks and sources"]
+    G --> I
+```
+
+A short exact match is more likely to survive a sequencing error. A longer one
+covers more bases. Where the panel design uses marker spacing, neighbouring
+or nested matches are limited so that one genomic region contributes less
+repeated evidence. See [panel construction](docs/source/panel_building.rst) and
+[marker concepts](docs/source/concepts.rst).
+
+### How does a match become a call?
+
+```mermaid
+flowchart TD
+    A["FASTA or FASTQ reads"] --> C["Find marker matches"]
+    B["Reference panel"] --> C
+    C --> D["Summarise distinct markers, reads and lengths"]
+    D --> E["Save evidence at each supported rank"]
+    D --> F{"Does the species meet the evidence criteria?"}
+    F -->|"No"| G["Keep sparse or absent evidence in the table"]
+    F -->|"Yes"| H["Compare support for competing species"]
+    H --> I["Apply requested genus and background checks"]
+    I --> J["Report qualifying species"]
+    I --> K["Retain weaker relatives and background signals separately"]
+```
+
+The `--screen_preset` controls how markers are matched. The `--call_preset`
+controls how the pooled evidence is assessed. `--consolidate_species_calls`
+adds a review of related species and any listed background candidates.
+In a mixture, more than one species can be reportable. The optional calibration
+model works downstream of the rules and is unnecessary for a standard screen.
+
+## Screen your own sample
+
+Use a panel that contains your intended species, plausible relatives and suitable
+outgroups. Record the panel metadata, reference list, program version and settings.
+Keep different samples and configurations in separate output directories.
 
 ```bash
 kmersutra-screen \
     --input sample.fastq.gz \
     --input_format fastq \
-    --panel panel_build/species_kmer_panel.tsv.gz \
+    --panel panel/species_kmer_panel.tsv.gz \
     --sample_id sample_001 \
     --out_dir results/sample_001 \
-    --screen_mode flat \
     --screen_preset exact \
     --call_preset lineage_aware \
     --consolidate_species_calls \
-    --same_genus_reportable_min_fraction 0.05 \
-    --threads 8 \
-    --decompressor auto \
-    --use_panel_cache \
     --no_read_level_hits \
-    --write_parquet_outputs \
-    --profile \
-    --verbose
+    --profile
 ```
 
-All primary tables are TSV, TSV.GZ or Parquet. CSV output is deliberately not
-used.
+Omit `--no_read_level_hits` if you want to trace individual matches. On a large
+run the read-level table may be the largest output. For a new panel, start
+with [the example TSV](examples/example_genome_config.tsv). Supply one reference
+per row and check the FASTA path, species, role, clade and taxid. Do not reuse
+the artificial identifiers. The [screening guide](docs/source/screening.rst)
+and [Slurm examples](docs/source/hpc.rst) cover larger jobs.
 
-## Independent ATCC benchmark
+## Interpret a report
 
-The benchmark specification is under
-[`benchmarks/atcc_msa1003_hifi`](https://github.com/peterthorpe5/kmersutra/tree/main/benchmarks/atcc_msa1003_hifi).
-Its primary settings are frozen before examining SRR9328980:
+**Start with the final `call` column.** The HTML report works offline. Filter a
+table by species or sample ID, or select a heading to sort it. Summary counts
+refer to the whole input table. Filtering a preview affects only the rows shown.
+The full TSV is the source for downstream analysis.
 
-- exact matching;
-- k = 51, 77, 101 and 151;
-- same-genus reportability fraction = 0.05;
-- AI novelty scale = 2.9 without retraining;
-- truth reference sequences excluded from the panel;
-- flat-panel result primary;
-- hierarchical result secondary;
-- no primary threshold sweep.
+| Call | What it means | What to inspect |
+| --- | --- | --- |
+| `present_high_confidence` | A species passed the applied evidence and competition checks. | Verify distinct markers, read support and representation of relatives. |
+| `present_in_mixed_sample` | Several species passed together. | Compare their relative support and check the final consolidation decisions. |
+| `observed_below_threshold` or `present_low_confidence` | Some evidence was recorded, but it was insufficient for a reportable call. | Compare the counts with the actual settings in `screen_reads.log`. |
+| `neighbour_lineage_evidence` | A stronger candidate or the mixed-support rule limited the assignment. | Check `primary_species`, the support fraction and `consolidation_reason`. |
+| `ambiguous_conflicting_signal` | Competing support prevented a clear species assignment. | Examine conflicts and evidence shared at a broader rank. |
+| `background_candidate_signal` | The species matched a background taxon supplied for separate review. | Check the background list and controls. This label alone does not identify contamination. |
+| `not_detected` | No distinct species marker was observed for this row. | Check coverage, read quality, panel scope and broader lineage evidence. |
 
-Pass site-specific paths explicitly. The example JSON remains portable and is
-not edited to contain private cluster paths:
+Legacy output may contain `present` or `mixed_species_present`. These are also
+reportable labels. Count distinct species per sample when several reference rows
+refer to the same organism. A label outside a mock community’s expected set
+is an additional label. Its cause requires investigation.
+
+### Read the evidence columns
+
+| Column | How to use it |
+| --- | --- |
+| `n_hits`, `n_exact_hits`, `n_fuzzy_hits` | Count match events, including repeated matches. An exact screen has no fuzzy hits. |
+| `n_unique_kmers` | Count distinct matched markers. A marker seen repeatedly contributes only once. |
+| `n_positive_sequences` | Take the largest number of distinct supporting sequence IDs at any one marker length. Adding counts across lengths would count some reads repeatedly. |
+| `n_k_values_positive`, `best_k` | Count how many lengths matched and record the longest. A high `best_k` alone says nothing about the number of reads. |
+| `signal_confidence_score` | Combines distinct markers, sequence support, the number of lengths and the longest match on a 0–1 scale. |
+| `confidence_score` | Includes a penalty for competing support. Accepted mixed calls use the unpenalised signal score. Neither score estimates an infection probability. |
+| `conflict_ratio`, `reportable_conflict_ratio` | Compare the fraction of support from other species before and after restricting competitors to reportable candidates. |
+| `mixed_species_support_fraction` | Distinct markers relative to the strongest passing species in the sample. A value of zero is also used when the candidate failed the initial checks. |
+| `pre_consolidation_call`, `call`, `report_layer`, `consolidation_reason` | Trace changes after the initial call when consolidation is enabled. The final `call` drives the report. |
+
+For the `lineage_aware` preset, the initial checks require at least **20 distinct
+markers, 20 exact hits, five supporting sequences at one length, two marker
+lengths, a longest match of at least 101 bases and a signal score of 0.50**.
+When multiple species pass, the mixed-support minimum is 0.25 of the strongest
+passing count. The single-species conflict limit is 0.10. Check the log for
+overrides. The separate `--same_genus_reportable_min_fraction` applies within
+a genus during consolidation. Its CLI default is 0.0. The manuscript’s primary
+ONT/PCR and HiFi analyses explicitly used 0.05 for this separate check.
+
+For example, a candidate with 30 distinct markers alongside a passing species
+with 150 has a relative fraction of 0.20. With mixed calls enabled and the
+0.25 rule, the weaker candidate stays in the evidence table. That fraction
+does not measure organism abundance.
+
+### Find the right file
+
+| Question | Output in the screen directory |
+| --- | --- |
+| Which species passed? | `species_detection_report.html` and `species_detection_calls.tsv` |
+| Did consolidation change a call? | `species_detection_calls_raw.tsv` when consolidation was requested |
+| What matched before the rules? | `sample_species_kmer_evidence.tsv` and `sample_species_kmer_hits.tsv` |
+| Is there support for a broader lineage? | `sample_taxonomic_kmer_evidence.tsv` and `sample_lineage_interpretation.tsv` |
+| Which reads contributed? | `read_level_species_kmer_hits.tsv.gz` if read-level output was enabled |
+| Which modules ran? | `module_activation.tsv`. A flat screen can produce a header-only table. |
+| Which settings and timings were used? | `screen_reads.log` and, with profiling enabled, `profile_timing.tsv` |
+
+See the [output reference](docs/source/outputs.rst) for auxiliary files.
+
+## Public benchmarks
+
+The [public benchmark directory](benchmarks/public/README.md) contains archived
+tables, expected organisms, checksums, accession links and instructions for
+obtaining the reads. The multi-gigabyte read files remain at the public archives.
+Build an interactive summary from the bundled data without a new screen.
 
 ```bash
-DATABASE_ROOT="/absolute/path/to/kmersutra_db"
-AI_MODEL="/absolute/path/to/final_internal_calibrator_all_training.json"
-OUTPUT_ROOT="/absolute/path/to/kmersutra_atcc_msa1003"
-
-bash benchmarks/atcc_msa1003_hifi/submit_atcc_msa1003_benchmark.sh \
-    --config benchmarks/atcc_msa1003_hifi/config.example.json \
-    --database-root "${DATABASE_ROOT}" \
-    --ai-model "${AI_MODEL}" \
-    --output-root "${OUTPUT_ROOT}" \
-    --account barton \
-    --partition barton \
-    --conda-env kmersutra \
-    --resume
+python scripts/public_benchmark_report.py --output benchmark_runs/public.html
 ```
 
-Full instructions are in
-[the ATCC guide](docs/source/benchmarks/atcc_msa1003.rst).
+| Public community | Species with exact matches | Reported by the indicated rules |
+| --- | --- | --- |
+| ONT Zymo D6300 · ERR5396170 | 10 of 10 | Expanded panel, 2 of 10. A separate reference-label panel reported 10 of 10 at a threshold selected on that sample. |
+| HiFi ATCC MSA-1003 · SRR9328980 | 20 of 20 | Primary rules, 10 expected and no additional species. Conservative preset on the same matches, 19 expected and three additional species. |
 
-## Existing ONT Zymo benchmark
+A change in the panel can alter which markers match. A change in the reporting
+rules can alter the species list even when the matches stay fixed. These are
+results from two mixtures. They do not establish clinical performance.
 
-The public ONT Q20 Zymo D6300 benchmark (`ERR5396170`) remains part of the
-package and manuscript evidence. Its original qsub wrapper was stored inside
-the cluster dataset directory rather than GitHub. Version 0.51.1 provides a
-current Slurm replacement:
-
-```bash
-bash benchmarks/zymo_d6300_ont/submit_zymo_d6300_screen.sh \
-    --reads /absolute/path/to/ERR5396170.fastq.gz \
-    --panel /absolute/path/to/species_kmer_panel.tsv.gz \
-    --output-root /absolute/path/to/zymo_d6300_screen \
-    --min-mixed 0.05 \
-    --account barton \
-    --partition barton \
-    --threads 24 \
-    --conda-env kmersutra
-```
-
-See the [Zymo benchmark guide](docs/source/benchmarks/zymo_d6300.rst).
-
-## Manifest-driven truth labelling
-
-Label calls from any mock community:
-
-```bash
-kmersutra-label-mock-calls \
-    --calls_table species_detection_calls.tsv \
-    --truth_manifest mock_community_truth.tsv \
-    --out_table labelled_calls.tsv.gz \
-    --out_category_counts truth_category_counts.tsv \
-    --out_coarse_label_counts coarse_label_counts.tsv \
-    --verbose
-```
-
-The historical `kmersutra-label-zymo-calls` command remains available and
-unchanged.
-
-## Reference leakage audit
-
-Before an external benchmark:
+For a new comparison, check the [ONT](docs/source/benchmarks/zymo_d6300.rst)
+and [HiFi](docs/source/benchmarks/atcc_msa1003.rst) instructions first.
+Audit references before building and label the resulting calls against a truth
+manifest. The audit can check declared accessions and FASTA checksums where
+available. Missing information limits what the audit can exclude.
 
 ```bash
 kmersutra-audit-reference-panel \
     --genome_config kmersutra_genome_config.tsv \
     --truth_manifest mock_community_truth.tsv \
     --out_table reference_panel_audit.tsv \
-    --fail_on_leakage \
-    --verbose
+    --fail_on_leakage
+
+kmersutra-label-mock-calls \
+    --calls_table species_detection_calls.tsv \
+    --truth_manifest mock_community_truth.tsv \
+    --out_table labelled_calls.tsv.gz \
+    --out_category_counts truth_category_counts.tsv \
+    --out_coarse_label_counts coarse_label_counts.tsv
 ```
 
-The audit checks exact assembly accessions, truth sequence accessions in FASTA
-headers and exact FASTA SHA-256 values where the truth manifest provides a
-truth FASTA.
+## Troubleshooting
 
-## Testing and quality checks
+- **The command is missing.** Activate the environment used for installation.
+  Check `python -m pip show kmersutra` and `command -v kmersutra-screen`.
+- **The panel is missing or has few markers.** Check paths relative to the
+  working directory, reference roles and retained counts by rank in the panel
+  report. Adding relatives can reduce the number of species-specific markers.
+- **There are hits but no calls.** Read the example above. Check each minimum
+  in the log and the separate within-genus decision. Keep the original evidence
+  when comparing settings.
+- **A sample looks empty.** Confirm that the input was read successfully, that the
+  run completed, and that the report belongs to this sample. A missing output
+  and a completed screen with zero matches have different meanings.
+- **A benchmark stopped partway through.** Inspect the task log and failed-task
+  directory. Use the same configuration for a resume. Keep changed inputs in a
+  separate run directory. See [reproducibility](docs/source/reproducibility.rst)
+  and [troubleshooting](docs/source/troubleshooting.rst).
 
-Run the compatibility test suite and keep its logs beneath a dedicated result
-directory:
-
-```bash
-bash run_tests.sh \
-    --results-dir /absolute/project/path/kmersutra_test_results
-```
-
-Run release checks, including branch coverage and an HTML coverage browser:
-
-```bash
-bash run_quality_checks.sh \
-    --results-dir /absolute/project/path/kmersutra_test_results
-```
-
-Each run writes its logs, coverage reports and package inventory below one dated
-directory. Generated `test_results_*` and `PACKAGE_FILE_INVENTORY_*` files no
-longer accumulate in the repository root or home directory.
-
-Historical SGE and AI-validation wrappers are retained for provenance beneath
-[`scripts/legacy`](scripts/legacy/README.md). Current Slurm launchers live with
-their benchmark specifications under `benchmarks/`.
-
-## Documentation
-
-Build the Read the Docs-style site locally:
+## Tests and documentation
 
 ```bash
-python -m pip install --editable ".[docs]"
+python -m pip install -e ".[dev,all,docs]"
+bash run_quality_checks.sh --results-dir "$PWD/test_results" --run-label local
 bash scripts/build_documentation.sh --output-dir docs/html
 ```
 
-Then open `docs/html/index.html`. The repository also includes a Read the Docs
-configuration and a GitHub Actions documentation build.
-
-The guide covers installation, scientific concepts, panel construction,
-screening, outputs, Slurm, reproducibility, troubleshooting, ATCC, Zymo, the
-command catalogue and the Python API.
+Open `test_results/local/coverage_html/index.html` for uncovered lines and branches
+or `docs/html/index.html` for the local guide. The badge above is a measured
+release snapshot. [GitHub Actions](https://github.com/peterthorpe5/kmersutra/actions/workflows/ci.yml)
+reports the current line, branch and combined percentages for each tested revision.
+Both line coverage and combined coverage must exceed 95%. The measured scope
+is the installed `kmersutra` package including the CLI. Supporting scripts and
+supplementary analyses are checked separately. The [development guide](docs/source/development.rst)
+describes how to refresh the badge. Generated test results and site builds stay
+out of Git.
 
 ## Citation and licence
 
-Citation metadata are provided in [CITATION.cff](https://github.com/peterthorpe5/kmersutra/blob/main/CITATION.cff). A permanent
-software archive identifier should be added after the public release.
-
-An institutional licence decision is still required; see
-[LICENCE_SELECTION_REQUIRED.md](https://github.com/peterthorpe5/kmersutra/blob/main/docs/LICENCE_SELECTION_REQUIRED.md). No open-source
-licence is granted by this technical rebuild.
+See [CITATION.cff](CITATION.cff) for software citation details. A permanent
+software identifier and [licence selection](docs/LICENCE_SELECTION_REQUIRED.md)
+are pending. Earlier entry points are documented in [command compatibility](docs/CLI_COMPATIBILITY.md)
+and [legacy scripts](scripts/legacy/README.md).

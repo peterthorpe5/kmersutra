@@ -20,8 +20,12 @@ class TestSummariseHits(unittest.TestCase):
     def test_summarise_species_hits_groups_by_species_and_k(self) -> None:
         """Hit summary should aggregate hits by species, panel type and k."""
         hits = [
-            KmerHit("s1", "r1", "read", 5, 0, "AAAAA", "AAAAA", 0, "species_unique", "Alpha", "Demo"),
-            KmerHit("s1", "r2", "read", 5, 0, "AAAAC", "AAAAC", 0, "species_unique", "Alpha", "Demo"),
+            KmerHit(
+                "s1", "r1", "read", 5, 0, "AAAAA", "AAAAA", 0, "species_unique", "Alpha", "Demo"
+            ),
+            KmerHit(
+                "s1", "r2", "read", 5, 0, "AAAAC", "AAAAC", 0, "species_unique", "Alpha", "Demo"
+            ),
         ]
         summary = summarise_species_hits(hits=hits)
         self.assertEqual(summary[0]["n_hits"], 2)
@@ -31,14 +35,28 @@ class TestSummariseHits(unittest.TestCase):
         """Species evidence should collapse k-specific rows into one record."""
         summary = [
             {
-                "sample_id": "s1", "panel_type": "species_unique", "label": "Alpha",
-                "clade": "Demo", "k": 5, "n_hits": 2, "n_unique_kmers": 2,
-                "n_positive_sequences": 1, "n_exact_hits": 2, "n_fuzzy_hits": 0,
+                "sample_id": "s1",
+                "panel_type": "species_unique",
+                "label": "Alpha",
+                "clade": "Demo",
+                "k": 5,
+                "n_hits": 2,
+                "n_unique_kmers": 2,
+                "n_positive_sequences": 1,
+                "n_exact_hits": 2,
+                "n_fuzzy_hits": 0,
             },
             {
-                "sample_id": "s1", "panel_type": "species_unique", "label": "Alpha",
-                "clade": "Demo", "k": 7, "n_hits": 3, "n_unique_kmers": 3,
-                "n_positive_sequences": 2, "n_exact_hits": 3, "n_fuzzy_hits": 0,
+                "sample_id": "s1",
+                "panel_type": "species_unique",
+                "label": "Alpha",
+                "clade": "Demo",
+                "k": 7,
+                "n_hits": 3,
+                "n_unique_kmers": 3,
+                "n_positive_sequences": 2,
+                "n_exact_hits": 3,
+                "n_fuzzy_hits": 0,
             },
         ]
         evidence = summarise_sample_species_evidence(species_summary=summary)
@@ -53,14 +71,24 @@ class TestSummariseHits(unittest.TestCase):
             write_tsv(
                 records=[
                     {
-                        "kmer": "AAAAA", "k": 5, "panel_type": "species_unique",
-                        "species_name": "Alpha", "clade": "Demo", "source_genomes": "g1",
-                        "source_contigs": "c1", "example_position": 0,
+                        "kmer": "AAAAA",
+                        "k": 5,
+                        "panel_type": "species_unique",
+                        "species_name": "Alpha",
+                        "clade": "Demo",
+                        "source_genomes": "g1",
+                        "source_contigs": "c1",
+                        "example_position": 0,
                     },
                     {
-                        "kmer": "CCCCC", "k": 5, "panel_type": "clade_core",
-                        "species_name": "", "clade": "Demo", "source_genomes": "g1;g2",
-                        "source_contigs": "c1", "example_position": 0,
+                        "kmer": "CCCCC",
+                        "k": 5,
+                        "panel_type": "clade_core",
+                        "species_name": "",
+                        "clade": "Demo",
+                        "source_genomes": "g1;g2",
+                        "source_contigs": "c1",
+                        "example_position": 0,
                     },
                 ],
                 output_path=panel_path,
@@ -73,9 +101,15 @@ class TestSummariseHits(unittest.TestCase):
         completed = complete_sample_species_evidence(
             evidence_records=[
                 {
-                    "sample_id": "s1", "species_name": "Alpha", "clade": "Demo",
-                    "n_hits": 5, "n_unique_kmers": 5, "n_positive_sequences": 2,
-                    "n_k_values_positive": 1, "best_k": 71, "n_exact_hits": 5,
+                    "sample_id": "s1",
+                    "species_name": "Alpha",
+                    "clade": "Demo",
+                    "n_hits": 5,
+                    "n_unique_kmers": 5,
+                    "n_positive_sequences": 2,
+                    "n_k_values_positive": 1,
+                    "best_k": 71,
+                    "n_exact_hits": 5,
                     "n_fuzzy_hits": 0,
                 }
             ],

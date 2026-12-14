@@ -128,9 +128,7 @@ def split_values(value: object) -> frozenset[str]:
     Returns:
         Non-empty stripped values.
     """
-    return frozenset(
-        item.strip() for item in str(value or "").split(";") if item.strip()
-    )
+    return frozenset(item.strip() for item in str(value or "").split(";") if item.strip())
 
 
 def normalise_accession(value: object) -> str:
@@ -169,7 +167,15 @@ def sha256_file(path: Path, *, chunk_size: int = 1024 * 1024) -> str:
 
 
 def _resolve_truth_fasta(*, manifest_path: Path, value: object) -> Path | None:
-    """Resolve an optional truth FASTA relative to its manifest."""
+    """Resolve an optional truth FASTA relative to its manifest.
+
+    Args:
+        manifest_path: Path to the manifest used to resolve relative files.
+        value: Value to parse or normalise.
+
+    Returns:
+        Absolute reference path, or None if unspecified.
+    """
     text = str(value or "").strip()
     if not text:
         return None
@@ -205,8 +211,7 @@ def load_truth_manifest(
     missing = TRUTH_REQUIRED_COLUMNS.difference(rows[0])
     if missing:
         raise ValueError(
-            "Truth manifest is missing required columns: "
-            + ", ".join(sorted(missing))
+            "Truth manifest is missing required columns: " + ", ".join(sorted(missing))
         )
 
     records: list[MockCommunityTruth] = []
@@ -244,8 +249,7 @@ def load_truth_manifest(
         truth_fasta_sha256 = str(row.get("truth_fasta_sha256", "")).strip().lower()
         if truth_fasta_sha256 and not re.fullmatch(r"[0-9a-f]{64}", truth_fasta_sha256):
             raise ValueError(
-                f"truth_fasta_sha256 must contain 64 hexadecimal characters "
-                f"at row {line_number}"
+                f"truth_fasta_sha256 must contain 64 hexadecimal characters at row {line_number}"
             )
         records.append(
             MockCommunityTruth(
@@ -263,16 +267,12 @@ def load_truth_manifest(
                 truth_strain=str(row.get("truth_strain", "")).strip(),
                 truth_assembly_accessions=frozenset(
                     normalise_accession(value)
-                    for value in split_values(
-                        row.get("truth_assembly_accessions", "")
-                    )
+                    for value in split_values(row.get("truth_assembly_accessions", ""))
                     if normalise_accession(value)
                 ),
                 truth_sequence_accessions=frozenset(
                     normalise_accession(value)
-                    for value in split_values(
-                        row.get("truth_sequence_accessions", "")
-                    )
+                    for value in split_values(row.get("truth_sequence_accessions", ""))
                     if normalise_accession(value)
                 ),
                 truth_fasta=truth_fasta,
@@ -285,10 +285,7 @@ def load_truth_manifest(
         raise ValueError("Truth manifest has no expected organisms")
     total_fraction = sum(record.expected_abundance_fraction for record in expected)
     if total_fraction > 1.000001:
-        raise ValueError(
-            "Expected abundance fractions exceed one: "
-            f"{total_fraction:.8f}"
-        )
+        raise ValueError(f"Expected abundance fractions exceed one: {total_fraction:.8f}")
     benchmark_ids = {record.benchmark_id for record in records}
     if len(benchmark_ids) != 1:
         raise ValueError(
@@ -443,10 +440,7 @@ def count_records_by_column(
         Sorted count records.
     """
     counts = Counter(str(row.get(column, "")) for row in records)
-    return [
-        {column: value, "n_records": count}
-        for value, count in sorted(counts.items())
-    ]
+    return [{column: value, "n_records": count} for value, count in sorted(counts.items())]
 
 
 def write_mock_ai_feature_table(

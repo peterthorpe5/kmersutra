@@ -18,7 +18,15 @@ class TestReferenceAudit(unittest.TestCase):
     """Test exact assembly, sequence and checksum leakage checks."""
 
     def write_truth(self, root: Path, *, truth_fasta: str = "") -> Path:
-        """Write a one-species truth manifest."""
+        """Write a one-species truth manifest.
+
+        Args:
+            root: Base directory for the test data.
+            truth_fasta: Local file representing the expected reference.
+
+        Returns:
+            Path of the test truth manifest.
+        """
         path = root / "truth.tsv"
         path.write_text(
             "benchmark_id\torganism_id\tspecies_name\texpected\t"
@@ -37,7 +45,16 @@ class TestReferenceAudit(unittest.TestCase):
         fasta: Path,
         assembly_accession: str,
     ) -> Path:
-        """Write a one-row genome configuration."""
+        """Write a one-row genome configuration.
+
+        Args:
+            root: Base directory for the test data.
+            fasta: FASTA file used in the test configuration.
+            assembly_accession: Assembly identifier and version.
+
+        Returns:
+            Path of the test configuration.
+        """
         path = root / "genome_config.tsv"
         path.write_text(
             "genome_fasta\tspecies_name\tstrain_name\ttaxid\t"
@@ -47,6 +64,25 @@ class TestReferenceAudit(unittest.TestCase):
             encoding="utf-8",
         )
         return path
+
+    def test_missing_panel_fastas(self) -> None:
+        """Require an explicit opt-in before recording a missing reference as incomplete."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            truth = self.write_truth(root=root)
+            config = root / "bad.tsv"
+            config.write_text("genome_fasta\tspecies_name\tassembly_accession\n", encoding="utf-8")
+            options = dict(genome_config=config, truth_manifest=truth)
+            with self.assertRaises(ValueError):
+                audit_reference_panel(**options)
+            config.write_text(
+                "genome_fasta\tspecies_name\tassembly_accession\nmissing.fa\tSample\tABC\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(FileNotFoundError):
+                audit_reference_panel(**options)
+            rows = audit_reference_panel(**options, allow_missing_fastas=True)
+            self.assertIn("incomplete", rows[0].values())
 
     def test_fasta_header_accessions_normalises_versions(self) -> None:
         """Header accessions should be returned without version suffixes."""

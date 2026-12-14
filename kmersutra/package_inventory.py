@@ -119,7 +119,11 @@ def create_package_inventory(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the package-inventory argument parser."""
+    """Build the package-inventory argument parser.
+
+    Returns:
+        Configured argument parser.
+    """
     parser = argparse.ArgumentParser(
         description="Write a deterministic KmerSutra package inventory."
     )

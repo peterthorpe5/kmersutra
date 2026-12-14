@@ -19,7 +19,11 @@ class TestRunSummary(unittest.TestCase):
     """Tests for run-level summary helpers."""
 
     def _summary_records(self) -> list[dict[str, str]]:
-        """Return a small KmerSutra spike-in summary table."""
+        """Return a small KmerSutra spike-in summary table.
+
+        Returns:
+            A small KmerSutra spike-in summary table.
+        """
         return [
             {
                 "replicate": "1",

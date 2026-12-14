@@ -82,16 +82,11 @@ class ValidationError(RuntimeError):
 def configure_logging(*, log_path: Path, verbose: bool) -> logging.Logger:
     """Configure console and file logging.
 
-    Parameters
-    ----------
-    log_path : pathlib.Path
-        Path to the log file to write.
-    verbose : bool
-        If true, write debug-level messages to the console.
+    Args:
+        log_path: Path to the log file to write.
+        verbose: If true, write debug-level messages to the console.
 
-    Returns
-    -------
-    logging.Logger
+    Returns:
         Configured logger.
     """
     logger = logging.getLogger(log_path.stem)
@@ -121,22 +116,15 @@ def configure_logging(*, log_path: Path, verbose: bool) -> logging.Logger:
 def existing_file(path: str | Path, description: str) -> Path:
     """Validate that a file exists and is not empty.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        File path to validate.
-    description : str
-        Human-readable description for error messages.
+    Args:
+        path: File path to validate.
+        description: Human-readable description for error messages.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Validated path.
 
-    Raises
-    ------
-    ValidationError
-        If the path is missing or empty.
+    Raises:
+        ValidationError: If the path is missing or empty.
     """
     parsed = Path(path)
     if not parsed.exists():
@@ -151,14 +139,10 @@ def existing_file(path: str | Path, description: str) -> Path:
 def ensure_output_dir(path: str | Path) -> Path:
     """Create and return an output directory.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Output directory path.
+    Args:
+        path: Output directory path.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Created directory.
     """
     parsed = Path(path)
@@ -169,14 +153,10 @@ def ensure_output_dir(path: str | Path) -> Path:
 def normalise_name(value: object) -> str:
     """Return a stripped string representation of a label or name.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised string.
     """
     return str(value or "").strip()
@@ -185,14 +165,10 @@ def normalise_name(value: object) -> str:
 def normalise_status(value: object) -> str:
     """Return a lower-case status string.
 
-    Parameters
-    ----------
-    value : object
-        Input status value.
+    Args:
+        value: Input status value.
 
-    Returns
-    -------
-    str
+    Returns:
         Lower-case status string.
     """
     return normalise_name(value).lower().replace(" ", "_")
@@ -201,16 +177,11 @@ def normalise_status(value: object) -> str:
 def safe_value(record: dict[str, object], column: str) -> str:
     """Return a non-empty string value for a split/group column.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input record.
-    column : str
-        Column name.
+    Args:
+        record: Input record.
+        column: Column name.
 
-    Returns
-    -------
-    str
+    Returns:
         Clean value, or ``missing``.
     """
     value = normalise_name(record.get(column, ""))
@@ -220,14 +191,10 @@ def safe_value(record: dict[str, object], column: str) -> str:
 def stable_group_hash(value: str) -> int:
     """Return a deterministic hash for grouped splitting.
 
-    Parameters
-    ----------
-    value : str
-        Value to hash.
+    Args:
+        value: Value to hash.
 
-    Returns
-    -------
-    int
+    Returns:
         Stable integer hash.
     """
     digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -237,14 +204,10 @@ def stable_group_hash(value: str) -> int:
 def sanitise_name(value: str) -> str:
     """Return a filesystem-safe name fragment.
 
-    Parameters
-    ----------
-    value : str
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    str
+    Returns:
         Sanitised value.
     """
     cleaned = normalise_name(value)
@@ -265,16 +228,11 @@ def sanitise_name(value: str) -> str:
 def label_counts(records: Iterable[dict[str, object]], label_column: str) -> Counter:
     """Count labels in records.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Input records.
-    label_column : str
-        Label column name.
+    Args:
+        records: Input records.
+        label_column: Label column name.
 
-    Returns
-    -------
-    collections.Counter
+    Returns:
         Label counts.
     """
     return Counter(
@@ -287,16 +245,11 @@ def label_counts(records: Iterable[dict[str, object]], label_column: str) -> Cou
 def label_counts_text(records: Iterable[dict[str, object]], label_column: str) -> str:
     """Return compact label-count text.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Input records.
-    label_column : str
-        Label column name.
+    Args:
+        records: Input records.
+        label_column: Label column name.
 
-    Returns
-    -------
-    str
+    Returns:
         Semicolon-delimited label counts.
     """
     counts = label_counts(records=records, label_column=label_column)
@@ -310,34 +263,26 @@ def count_records_by_column(
 ) -> list[dict[str, object]]:
     """Count records by a column.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Input records.
-    column : str
-        Column to count.
+    Args:
+        records: Input records.
+        column: Column to count.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count table records.
     """
     counts = Counter(normalise_name(row.get(column, "")) for row in records)
-    return [
-        {column: value, "n_records": count}
-        for value, count in sorted(counts.items())
-    ]
+    return [{column: value, "n_records": count} for value, count in sorted(counts.items())]
 
 
 def write_json(data: object, output_path: str | Path) -> None:
     """Write JSON using stable formatting.
 
-    Parameters
-    ----------
-    data : object
-        JSON-serialisable object.
-    output_path : str or pathlib.Path
-        Output path.
+    Args:
+        data: JSON-serialisable object.
+        output_path: Output path.
+
+    Returns:
+        None.
     """
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -347,16 +292,11 @@ def write_json(data: object, output_path: str | Path) -> None:
 def open_text_auto(path: str | Path, mode: str = "rt"):
     """Open plain or gzip-compressed text.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input path.
-    mode : str, optional
-        Text mode.
+    Args:
+        path: Input path.
+        mode: Text mode.
 
-    Returns
-    -------
-    file-like
+    Returns:
         Open handle.
     """
     parsed = Path(path)
@@ -368,14 +308,10 @@ def open_text_auto(path: str | Path, mode: str = "rt"):
 def read_tsv_simple(path: str | Path) -> list[dict[str, str]]:
     """Read a small TSV or TSV.GZ file without pandas.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Input table.
+    Args:
+        path: Input table.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Parsed rows.
     """
     with open_text_auto(path, "rt") as handle:
@@ -390,18 +326,12 @@ def write_tsv_simple(
 ) -> int:
     """Write a TSV or TSV.GZ file without pandas.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Records to write.
-    output_path : str or pathlib.Path
-        Output path.
-    fieldnames : sequence of str or None, optional
-        Output columns. If omitted, the first row keys are used.
+    Args:
+        records: Records to write.
+        output_path: Output path.
+        fieldnames: Output columns. If omitted, the first row keys are used.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of rows written.
     """
     rows = [dict(record) for record in records]
@@ -432,18 +362,12 @@ def read_reference_label_map(
 ) -> tuple[set[str], set[str], dict[str, str]]:
     """Read expected Zymo reference labels/species from a map table.
 
-    Parameters
-    ----------
-    reference_label_map : str, pathlib.Path or None
-        Optional reference-label map.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        reference_label_map: Optional reference-label map.
+        logger: Logger.
 
-    Returns
-    -------
-    tuple[set[str], set[str], dict[str, str]]
-        Expected reference labels, expected species names and a reference-label
-        to role mapping.
+    Returns:
+        Expected reference labels, expected species names and a reference-label to role mapping.
     """
     expected_reference_labels: set[str] = set()
     expected_species_names: set[str] = set(EXPECTED_ZYMO_D6300_SPECIES)
@@ -463,14 +387,10 @@ def read_reference_label_map(
     for row in read_tsv_simple(path):
         role = normalise_status(row.get("role"))
         reference_label = normalise_name(
-            row.get("reference_label")
-            or row.get("label")
-            or row.get("species_name")
+            row.get("reference_label") or row.get("label") or row.get("species_name")
         )
         original_species = normalise_name(
-            row.get("original_species_name")
-            or row.get("species")
-            or row.get("species_name")
+            row.get("original_species_name") or row.get("species") or row.get("species_name")
         )
         species_name = normalise_name(row.get("species_name"))
 
@@ -503,18 +423,12 @@ def infer_public_truth_label(
     validation of a previously trained evidence calibrator, not for read-level
     truth labelling.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        KmerSutra species-detection row.
-    expected_reference_labels : set[str]
-        Expected reference labels from ``reference_label_map.tsv``.
-    expected_species_names : set[str]
-        Expected species names.
+    Args:
+        row: KmerSutra species-detection row.
+        expected_reference_labels: Expected reference labels from ``reference_label_map.tsv``.
+        expected_species_names: Expected species names.
 
-    Returns
-    -------
-    str
+    Returns:
         Label compatible with the internal calibrator.
     """
     candidate_values = {
@@ -552,14 +466,10 @@ def infer_public_truth_label(
 def parse_float(value: object) -> float:
     """Parse a float with defensive handling of missing values.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    float
+    Returns:
         Parsed float or zero.
     """
     if value is None:
@@ -580,16 +490,11 @@ def find_present_features(
 ) -> list[str]:
     """Return requested features present in the first record.
 
-    Parameters
-    ----------
-    records : list of dict[str, object]
-        Input records.
-    requested_features : sequence of str
-        Requested feature names.
+    Args:
+        records: Input records.
+        requested_features: Requested feature names.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Present feature names.
     """
     if not records:
@@ -601,14 +506,10 @@ def find_present_features(
 def audit_feature_columns(features: Sequence[str]) -> list[dict[str, object]]:
     """Audit whether feature columns are likely safe or leakage-prone.
 
-    Parameters
-    ----------
-    features : sequence of str
-        Feature names.
+    Args:
+        features: Feature names.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Audit rows.
     """
     rows = []
@@ -627,10 +528,11 @@ def audit_feature_columns(features: Sequence[str]) -> list[dict[str, object]]:
 def add_common_parser_arguments(parser: argparse.ArgumentParser) -> None:
     """Add common verbosity argument to a parser.
 
-    Parameters
-    ----------
-    parser : argparse.ArgumentParser
-        Parser to modify.
+    Args:
+        parser: Parser to modify.
+
+    Returns:
+        None.
     """
     parser.add_argument(
         "--verbose",

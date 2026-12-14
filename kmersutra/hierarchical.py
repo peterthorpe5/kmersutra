@@ -60,29 +60,17 @@ MODULE_ACTIVATION_FIELDNAMES = [
 class ModuleDefinition:
     """Definition of a screenable KmerSutra taxonomic module.
 
-    Parameters
-    ----------
-    module_id : str
-        Stable module identifier, for example ``apicomplexa`` or
-        ``plasmodium``.
-    module_name : str
-        Human-readable module name.
-    rank : str
-        Taxonomic or organisational rank represented by the module.
-    parent_module_id : str
-        Parent module identifier. Empty means root-level module.
-    gate_panel_path : str
-        Optional broad-rank gate panel used to activate this module.
-    module_panel_path : str
-        Detailed panel screened if the module is activated.
-    min_gate_unique_kmers : int
-        Minimum unique gate k-mers required for activation.
-    min_gate_positive_sequences : int
-        Minimum independent gate-positive reads/contigs required.
-    min_gate_k_values : int
-        Minimum number of positive k values required.
-    min_gate_best_k : int
-        Minimum longest positive k value required.
+    Attributes:
+        module_id (str): Stable module identifier, for example ``apicomplexa`` or ``plasmodium``.
+        module_name (str): Human-readable module name.
+        rank (str): Taxonomic or organisational rank represented by the module.
+        parent_module_id (str): Parent module identifier. Empty means root-level module.
+        gate_panel_path (str): Optional broad-rank gate panel used to activate this module.
+        module_panel_path (str): Detailed panel screened if the module is activated.
+        min_gate_unique_kmers (int): Minimum unique gate k-mers required for activation.
+        min_gate_positive_sequences (int): Minimum independent gate-positive reads/contigs required.
+        min_gate_k_values (int): Minimum number of positive k values required.
+        min_gate_best_k (int): Minimum longest positive k value required.
     """
 
     module_id: str
@@ -105,22 +93,15 @@ class ModuleDefinition:
     ) -> "ModuleDefinition":
         """Create a module definition from a manifest record.
 
-        Parameters
-        ----------
-        record : dict[str, str]
-            Manifest row.
-        manifest_dir : pathlib.Path
-            Directory used to resolve relative panel paths.
+        Args:
+            record: Manifest row.
+            manifest_dir: Directory used to resolve relative panel paths.
 
-        Returns
-        -------
-        ModuleDefinition
+        Returns:
             Parsed module definition.
 
-        Raises
-        ------
-        ValueError
-            If required identifiers or panel paths are missing.
+        Raises:
+            ValueError: If required identifiers or panel paths are missing.
         """
         module_id = record.get("module_id", "").strip()
         if not module_id:
@@ -170,7 +151,16 @@ class ModuleDefinition:
 
 
 def _parse_positive_int(*, value: object, default: int, name: str) -> int:
-    """Parse a positive integer with a default."""
+    """Parse a positive integer with a default.
+
+    Args:
+        value: Value to parse or normalise.
+        default: Value to use for missing input.
+        name: Name of the field to include in validation errors.
+
+    Returns:
+        Validated positive integer, using the default for a blank value.
+    """
     parsed = default if value in (None, "") else int(str(value))
     if parsed <= 0:
         raise ValueError(f"{name} must be positive")
@@ -178,7 +168,16 @@ def _parse_positive_int(*, value: object, default: int, name: str) -> int:
 
 
 def _parse_non_negative_int(*, value: object, default: int, name: str) -> int:
-    """Parse a non-negative integer with a default."""
+    """Parse a non-negative integer with a default.
+
+    Args:
+        value: Value to parse or normalise.
+        default: Value to use for missing input.
+        name: Name of the field to include in validation errors.
+
+    Returns:
+        Validated non-negative integer, using the default for a blank value.
+    """
     parsed = default if value in (None, "") else int(str(value))
     if parsed < 0:
         raise ValueError(f"{name} must be zero or greater")
@@ -186,7 +185,15 @@ def _parse_non_negative_int(*, value: object, default: int, name: str) -> int:
 
 
 def _resolve_optional_path(*, value: str | None, base_dir: Path) -> str:
-    """Resolve an optional manifest path."""
+    """Resolve an optional manifest path.
+
+    Args:
+        value: Value to parse or normalise.
+        base_dir: Directory against which relative paths are resolved.
+
+    Returns:
+        Absolute path string or an empty string if unspecified.
+    """
     if value is None or not str(value).strip():
         return ""
     path = Path(str(value).strip())
@@ -198,22 +205,15 @@ def _resolve_optional_path(*, value: str | None, base_dir: Path) -> str:
 def load_module_manifest(*, manifest_path: str | Path) -> list[ModuleDefinition]:
     """Load a hierarchical module manifest.
 
-    Parameters
-    ----------
-    manifest_path : str or pathlib.Path
-        Module manifest TSV.
+    Args:
+        manifest_path: Module manifest TSV.
 
-    Returns
-    -------
-    list[ModuleDefinition]
+    Returns:
         Parsed modules in manifest order.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the manifest or referenced panels are missing.
-    ValueError
-        If the manifest is empty, malformed, or contains duplicate module IDs.
+    Raises:
+        FileNotFoundError: If the manifest or referenced panels are missing.
+        ValueError: If the manifest is empty, malformed, or contains duplicate module IDs.
     """
     path = Path(manifest_path)
     if not path.is_file() or path.stat().st_size == 0:
@@ -224,8 +224,7 @@ def load_module_manifest(*, manifest_path: str | Path) -> list[ModuleDefinition]
         raise ValueError(f"Module manifest contains no modules: {path}")
 
     modules = [
-        ModuleDefinition.from_record(record=record, manifest_dir=path.parent)
-        for record in records
+        ModuleDefinition.from_record(record=record, manifest_dir=path.parent) for record in records
     ]
     module_ids = [module.module_id for module in modules]
     duplicates = sorted({module_id for module_id in module_ids if module_ids.count(module_id) > 1})
@@ -250,26 +249,28 @@ def load_module_manifest(*, manifest_path: str | Path) -> list[ModuleDefinition]
 def order_modules_by_parentage(*, modules: list[ModuleDefinition]) -> list[ModuleDefinition]:
     """Return modules sorted so parents are screened before children.
 
-    Parameters
-    ----------
-    modules : list[ModuleDefinition]
-        Parsed module definitions.
+    Args:
+        modules: Parsed module definitions.
 
-    Returns
-    -------
-    list[ModuleDefinition]
+    Returns:
         Modules sorted by parent depth and then module identifier.
 
-    Raises
-    ------
-    ValueError
-        If a cyclic parent relationship is detected.
+    Raises:
+        ValueError: If a cyclic parent relationship is detected.
     """
     by_id = {module.module_id: module for module in modules}
     visiting: set[str] = set()
     depth_cache: dict[str, int] = {}
 
     def depth(module_id: str) -> int:
+        """Count parent links and reject cycles in the module graph.
+
+        Args:
+            module_id: Unique identifier of the module being processed.
+
+        Returns:
+            Number of parent links between this module and its root.
+        """
         if module_id in depth_cache:
             return depth_cache[module_id]
         if module_id in visiting:
@@ -290,14 +291,10 @@ def order_modules_by_parentage(*, modules: list[ModuleDefinition]) -> list[Modul
 def summarise_gate_hits(*, hits: Iterable[KmerHit]) -> dict[str, int]:
     """Summarise gate hits for module activation.
 
-    Parameters
-    ----------
-    hits : iterable of KmerHit
-        Hits observed against a gate panel.
+    Args:
+        hits: Hits observed against a gate panel.
 
-    Returns
-    -------
-    dict[str, int]
+    Returns:
         Hit, unique-marker, independent-sequence, k-value and best-k summary.
     """
     hit_list = list(hits)
@@ -316,16 +313,11 @@ def summarise_gate_hits(*, hits: Iterable[KmerHit]) -> dict[str, int]:
 def gate_summary_passes(*, module: ModuleDefinition, summary: dict[str, int]) -> bool:
     """Return whether a gate summary activates a module.
 
-    Parameters
-    ----------
-    module : ModuleDefinition
-        Module thresholds.
-    summary : dict[str, int]
-        Gate hit summary from :func:`summarise_gate_hits`.
+    Args:
+        module: Module thresholds.
+        summary: Gate hit summary from :func:`summarise_gate_hits`.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when all module activation thresholds are met.
     """
     return (
@@ -339,14 +331,10 @@ def gate_summary_passes(*, module: ModuleDefinition, summary: dict[str, int]) ->
 def unique_hits(*, hits: Iterable[KmerHit]) -> list[KmerHit]:
     """Deduplicate hits produced by overlapping gate and module panels.
 
-    Parameters
-    ----------
-    hits : iterable of KmerHit
-        Candidate hit records.
+    Args:
+        hits: Candidate hit records.
 
-    Returns
-    -------
-    list[KmerHit]
+    Returns:
         First-seen unique hits in deterministic insertion order.
     """
     seen: set[tuple[object, ...]] = set()
@@ -379,12 +367,9 @@ def unique_hits(*, hits: Iterable[KmerHit]) -> list[KmerHit]:
 class HierarchicalScreenResult:
     """Result from hierarchical screening.
 
-    Attributes
-    ----------
-    hits : list[KmerHit]
-        Combined gate and activated-module hits.
-    activation_records : list[dict[str, object]]
-        Per-module activation summary records.
+    Attributes:
+        hits (list[KmerHit]): Combined gate and activated-module hits.
+        activation_records (list[dict[str, object]]): Per-module activation summary records.
     """
 
     hits: list[KmerHit]
@@ -396,7 +381,16 @@ def _module_cache_path(
     panel_path: str,
     panel_cache_path: str | Path | None,
 ) -> str | Path | None:
-    """Resolve a safe cache path for a module panel."""
+    """Resolve a safe cache path for a module panel.
+
+    Args:
+        panel_path: Panel TSV or TSV.GZ path.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+
+    Returns:
+        Cache path specific to the panel, or None when caching is disabled.
+    """
     if panel_cache_path is None:
         return None
     base = Path(panel_cache_path)
@@ -421,7 +415,30 @@ def _screen_panel(
     profile_records: list[dict[str, object]] | None,
     logger: logging.Logger | None,
 ) -> list[KmerHit]:
-    """Screen one panel with cache handling suitable for module mode."""
+    """Screen one panel with cache handling suitable for module mode.
+
+    Args:
+        input_path: Source file.
+        panel_path: Panel TSV or TSV.GZ path.
+        sample_id: Sample identifier.
+        input_format: Sequence format of the input records.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        threads: Number of worker processes.
+        chunk_size: Number of records to process in one batch.
+        max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
+            omitted, twice the worker count is used. This avoids materialising all chunks in memory
+            for large FASTQ/FASTA files.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        profile_records: Optional profile sink.
+        logger: Logger for progress messages and warnings.
+
+    Returns:
+        Hit records for the requested module panel.
+    """
     return screen_file_for_species_kmers(
         input_path=input_path,
         panel_path=panel_path,
@@ -443,18 +460,13 @@ def _screen_panel(
     )
 
 
-
 def diagnostic_signature(*, diagnostic: DiagnosticKmer) -> tuple[str, ...]:
     """Return a stable signature for a diagnostic marker record.
 
-    Parameters
-    ----------
-    diagnostic : DiagnosticKmer
-        Diagnostic marker from a panel index.
+    Args:
+        diagnostic: Diagnostic marker from a panel index.
 
-    Returns
-    -------
-    tuple[str, ...]
+    Returns:
         Signature that can be matched back from a :class:`KmerHit`.
     """
     return (
@@ -470,7 +482,14 @@ def diagnostic_signature(*, diagnostic: DiagnosticKmer) -> tuple[str, ...]:
 
 
 def hit_signature(*, hit: KmerHit) -> tuple[str, ...]:
-    """Return the diagnostic-marker signature represented by a hit."""
+    """Return the diagnostic-marker signature represented by a hit.
+
+    Args:
+        hit: Hit to sort.
+
+    Returns:
+        The diagnostic-marker signature represented by a hit.
+    """
     return (
         str(hit.k),
         hit.matched_kmer,
@@ -489,16 +508,12 @@ def merge_panel_indices(
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Merge multiple panel indices into one lookup index.
 
-    Parameters
-    ----------
-    panel_indices : iterable of dict[int, dict[str, list[DiagnosticKmer]]]
-        Panel indices to merge.
+    Args:
+        panel_indices: Panel indices to merge.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
-        Combined panel index. Duplicate diagnostic records for the same k-mer
-        are collapsed using their stable diagnostic signature.
+    Returns:
+        Combined panel index. Duplicate diagnostic records for the same k-mer are collapsed using
+            their stable diagnostic signature.
     """
     merged: dict[int, dict[str, list[DiagnosticKmer]]] = defaultdict(lambda: defaultdict(list))
     seen: set[tuple[str, ...]] = set()
@@ -522,7 +537,19 @@ def _load_panel_index_for_hierarchical(
     write_panel_cache: bool,
     logger: logging.Logger | None,
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
-    """Load one module panel with safe per-panel cache handling."""
+    """Load one module panel with safe per-panel cache handling.
+
+    Args:
+        panel_path: Panel TSV or TSV.GZ path.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        logger: Logger for progress messages and warnings.
+
+    Returns:
+        Marker lookup indexed by length and sequence.
+    """
     if logger:
         logger.info("Loading hierarchical panel: %s", panel_path)
     panel_index, source = load_panel_with_cache(
@@ -558,6 +585,17 @@ def load_combined_gate_index(
     Returns a mapping from diagnostic signature to the module IDs whose gate
     panels contain that diagnostic marker. This allows gate hits from one file
     pass to be assigned back to the correct module activation summaries.
+
+    Args:
+        modules: Parsed module definitions.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        logger: Logger for progress messages and warnings.
+
+    Returns:
+        Combined lookup and the modules associated with each signature.
     """
     panel_indices = []
     signature_to_modules: dict[tuple[str, ...], set[str]] = defaultdict(set)
@@ -598,7 +636,20 @@ def load_combined_module_index(
     write_panel_cache: bool,
     logger: logging.Logger | None,
 ) -> dict[int, dict[str, list[DiagnosticKmer]]]:
-    """Load activated module panels into one combined index."""
+    """Load activated module panels into one combined index.
+
+    Args:
+        modules: Parsed module definitions.
+        active_module_ids: Identifiers of modules that passed the activation checks.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        logger: Logger for progress messages and warnings.
+
+    Returns:
+        Marker lookup for the activated modules.
+    """
     panel_indices = []
     seen_paths: set[str] = set()
     for module in modules:
@@ -633,12 +684,21 @@ def split_gate_hits_by_module(
     gate_hits: Iterable[KmerHit],
     signature_to_modules: dict[tuple[str, ...], set[str]],
 ) -> dict[str, list[KmerHit]]:
-    """Assign combined gate hits back to module IDs."""
+    """Assign combined gate hits back to module IDs.
+
+    Args:
+        gate_hits: Matches found in the combined gate panel.
+        signature_to_modules: Mapping from marker signatures to the modules containing them.
+
+    Returns:
+        Lists of gate hits indexed by module identifier.
+    """
     hits_by_module: dict[str, list[KmerHit]] = defaultdict(list)
     for hit in gate_hits:
         for module_id in signature_to_modules.get(hit_signature(hit=hit), set()):
             hits_by_module[module_id].append(hit)
     return dict(hits_by_module)
+
 
 def screen_file_hierarchical(
     *,
@@ -661,49 +721,30 @@ def screen_file_hierarchical(
 ) -> HierarchicalScreenResult:
     """Run sample-level hierarchical cascade screening.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Query FASTA/FASTQ path.
-    module_manifest_path : str or pathlib.Path
-        Hierarchical module manifest TSV.
-    sample_id : str
-        Sample identifier.
-    input_format : str
-        Input format, either ``fastq`` or ``fasta``.
-    decompressor : str, optional
-        Text decompressor for gzip inputs. ``python`` preserves historical
-        behaviour; ``pigz`` uses external pigz; ``auto`` uses pigz when
-        available and falls back to Python gzip.
-    max_mismatches : int, optional
-        Maximum mismatches for fuzzy matching.
-    fuzzy_min_k : int, optional
-        Minimum k value eligible for fuzzy matching.
-    threads : int, optional
-        Worker count for each panel screen.
-    chunk_size : int, optional
-        Records per chunk.
-    max_pending_chunks : int or None, optional
-        Maximum queued chunks.
-    panel_cache_path : str or pathlib.Path or None, optional
-        Optional base cache path. In module mode, panel-specific suffixes are
-        derived from this path so modules do not overwrite each other's caches.
-    use_panel_cache : bool, optional
-        Use current panel caches when available.
-    write_panel_cache : bool, optional
-        Write panel caches after TSV loading.
-    hierarchical_fail_open : bool, optional
-        If no module passes its gate but weak gate evidence is observed,
-        activate detailed module panels in fail-open mode. This preserves
-        sensitivity for unresolved/novel signals while recording the reason.
-    profile_records : list[dict[str, object]] or None, optional
-        Optional profile sink.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        input_path: Query FASTA/FASTQ path.
+        module_manifest_path: Hierarchical module manifest TSV.
+        sample_id: Sample identifier.
+        input_format: Input format, either ``fastq`` or ``fasta``.
+        decompressor: Text decompressor for gzip inputs. ``python`` preserves historical behaviour;
+            ``pigz`` uses external pigz; ``auto`` uses pigz when available and falls back to Python
+            gzip.
+        max_mismatches: Maximum mismatches for fuzzy matching.
+        fuzzy_min_k: Minimum k value eligible for fuzzy matching.
+        threads: Worker count for each panel screen.
+        chunk_size: Records per chunk.
+        max_pending_chunks: Maximum queued chunks.
+        panel_cache_path: Optional base cache path. In module mode, panel-specific suffixes are
+            derived from this path so modules do not overwrite each other's caches.
+        use_panel_cache: Use current panel caches when available.
+        write_panel_cache: Write panel caches after TSV loading.
+        hierarchical_fail_open: If no module passes its gate but weak gate evidence is observed,
+            activate detailed module panels in fail-open mode. This preserves sensitivity for
+            unresolved/novel signals while recording the reason.
+        profile_records: Optional profile sink.
+        logger: Logger.
 
-    Returns
-    -------
-    HierarchicalScreenResult
+    Returns:
         Combined hits and activation records.
     """
     modules = load_module_manifest(manifest_path=module_manifest_path)
@@ -766,13 +807,15 @@ def screen_file_hierarchical(
                 "gate_k_values": 0,
                 "gate_best_k": 0,
             }
-            activation_records.append(_activation_record(
-                sample_id=sample_id,
-                module=module,
-                summary=summary,
-                activated=False,
-                reason="parent_not_active",
-            ))
+            activation_records.append(
+                _activation_record(
+                    sample_id=sample_id,
+                    module=module,
+                    summary=summary,
+                    activated=False,
+                    reason="parent_not_active",
+                )
+            )
             continue
 
         if module.gate_panel_path:
@@ -793,43 +836,47 @@ def screen_file_hierarchical(
 
         if passes:
             active_modules.add(module.module_id)
-            activation_records.append(_activation_record(
-                sample_id=sample_id,
-                module=module,
-                summary=summary,
-                activated=True,
-                reason="gate_passed" if module.gate_panel_path else "root_without_gate",
-            ))
+            activation_records.append(
+                _activation_record(
+                    sample_id=sample_id,
+                    module=module,
+                    summary=summary,
+                    activated=True,
+                    reason="gate_passed" if module.gate_panel_path else "root_without_gate",
+                )
+            )
         else:
-            activation_records.append(_activation_record(
-                sample_id=sample_id,
-                module=module,
-                summary=summary,
-                activated=False,
-                reason="gate_below_threshold",
-            ))
+            activation_records.append(
+                _activation_record(
+                    sample_id=sample_id,
+                    module=module,
+                    summary=summary,
+                    activated=False,
+                    reason="gate_below_threshold",
+                )
+            )
 
     if hierarchical_fail_open and not active_modules and weak_gate_modules:
         if logger:
-            logger.info(
-                "Hierarchical fail-open activated because weak gate evidence was observed"
-            )
+            logger.info("Hierarchical fail-open activated because weak gate evidence was observed")
         for module in modules:
             if module.module_panel_path:
                 active_modules.add(module.module_id)
-                activation_records.append(_activation_record(
-                    sample_id=sample_id,
-                    module=module,
-                    summary={
-                        "gate_n_hits": 0,
-                        "gate_unique_kmers": 0,
-                        "gate_positive_sequences": 0,
-                        "gate_k_values": 0,
-                        "gate_best_k": 0,
-                    },
-                    activated=True,
-                    reason="fail_open_weak_gate_signal",
-                ))
+                activation_records.append(
+                    _activation_record(
+                        sample_id=sample_id,
+                        module=module,
+                        summary={
+                            "gate_n_hits": 0,
+                            "gate_unique_kmers": 0,
+                            "gate_positive_sequences": 0,
+                            "gate_k_values": 0,
+                            "gate_best_k": 0,
+                        },
+                        activated=True,
+                        reason="fail_open_weak_gate_signal",
+                    )
+                )
 
     module_index = load_combined_module_index(
         modules=modules,
@@ -874,7 +921,18 @@ def _activation_record(
     activated: bool,
     reason: str,
 ) -> dict[str, object]:
-    """Build one module activation record."""
+    """Build one module activation record.
+
+    Args:
+        sample_id: Sample identifier.
+        module: Module whose activation or contents are being evaluated.
+        summary: Observed counts and support values for this module.
+        activated: Whether the module passed the configured gate.
+        reason: Explanation recorded for the activation decision.
+
+    Returns:
+        Row describing the module, evidence and activation decision.
+    """
     return {
         "sample_id": sample_id,
         "module_id": module.module_id,

@@ -1,16 +1,14 @@
 KmerSutra documentation
 =======================
 
-KmerSutra is a conservative, taxonomy-aware, multi-k-mer evidence framework
-for species-resolved interpretation of long-read metagenomic data. It was
-developed in response to a practical problem: sensitive general-purpose
-classifiers can detect low-abundance targets while still producing numerous
-plausible-looking off-target species labels. KmerSutra occupies a different
-operating point, prioritising auditable evidence and clean reporting.
+KmerSutra screens metagenomic reads against a panel of DNA markers of
+different lengths. The results show which markers matched, how many reads
+support each taxon and which species passed the reporting rules. Inspect
+the evidence alongside the final calls to distinguish sparse matches from
+support shared between close relatives.
 
-The deterministic evidence and reporting layers are the scientific core. The
-optional calibration model is downstream of those rules and does not replace
-them.
+The optional model summarises categories derived from these reporting rules.
+The benchmarks use the underlying rule-based calls.
 
 Start here
 ----------
@@ -20,7 +18,7 @@ Start here
 * :doc:`panel_building` — construct an outgroup-aware multi-k panel.
 * :doc:`screening` — screen reads and interpret the output tables.
 * :doc:`hpc` — run reproducibly on Slurm.
-* :doc:`benchmarks/index` — reproduce the Zymo and locked ATCC benchmarks.
+* :doc:`benchmarks/index` — inspect the Zymo and ATCC datasets and run a new comparison.
 
 .. note::
 

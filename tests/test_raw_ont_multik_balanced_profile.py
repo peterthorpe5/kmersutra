@@ -25,9 +25,7 @@ class TestRawOntMultikBalancedProfile(unittest.TestCase):
 
     def test_parse_max_per_genome_bin_by_k_spec(self) -> None:
         """Per-k quota strings should parse to integer mappings."""
-        observed = parse_max_per_genome_bin_by_k_spec(
-            spec="51:3,77:3,101:2,151:2"
-        )
+        observed = parse_max_per_genome_bin_by_k_spec(spec="51:3,77:3,101:2,151:2")
         self.assertEqual(observed, {51: 3, 77: 3, 101: 2, 151: 2})
 
     def test_parse_max_per_genome_bin_by_k_rejects_bad_values(self) -> None:
@@ -228,7 +226,7 @@ class TestRawOntMultikLocusBalancedProfile(unittest.TestCase):
                 self.assertGreater(count, 0)
 
             for index, left in enumerate(positions):
-                for right in positions[index + 1:]:
+                for right in positions[index + 1 :]:
                     left_contig, left_pos, left_k = left
                     right_contig, right_pos, right_k = right
                     if left_contig != right_contig or int(left_k) == int(right_k):

@@ -49,8 +49,7 @@ LEAKAGE_RISK_FEATURE_COLUMNS = [
 ]
 
 SAFE_CALL_FEATURE_COLUMNS = [
-    column for column in CALL_FEATURE_COLUMNS
-    if column not in LEAKAGE_RISK_FEATURE_COLUMNS
+    column for column in CALL_FEATURE_COLUMNS if column not in LEAKAGE_RISK_FEATURE_COLUMNS
 ]
 
 BINARY_DERIVED_CALL_FEATURE_COLUMNS = [
@@ -173,14 +172,10 @@ LCA_DEFAULT_SCOPES = [
 def normalise_bool(value: object) -> bool:
     """Return a robust boolean interpretation of common TSV values.
 
-    Parameters
-    ----------
-    value : object
-        Input value from a parsed TSV row.
+    Args:
+        value: Input value from a parsed TSV row.
 
-    Returns
-    -------
-    bool
+    Returns:
         Boolean interpretation.
     """
     return str(value).strip().lower() in {"1", "true", "t", "yes", "y"}
@@ -189,14 +184,10 @@ def normalise_bool(value: object) -> bool:
 def normalise_float(value: object) -> float:
     """Return a float value with defensive missing-value handling.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    float
+    Returns:
         Parsed float, or zero for missing/non-numeric values.
     """
     if value in {None, ""}:
@@ -207,21 +198,14 @@ def normalise_float(value: object) -> float:
         return 0.0
 
 
-
-
 def safe_divide(*, numerator: float, denominator: float) -> float:
     """Return a defensive ratio with zero-denominator handling.
 
-    Parameters
-    ----------
-    numerator : float
-        Numerator.
-    denominator : float
-        Denominator.
+    Args:
+        numerator: Numerator.
+        denominator: Denominator.
 
-    Returns
-    -------
-    float
+    Returns:
         ``numerator / denominator`` when possible, otherwise zero.
     """
     if denominator == 0.0:
@@ -237,10 +221,11 @@ def add_transformed_call_features(*, feature_record: dict[str, object]) -> None:
     derived features provide a scale-compressed, leakage-safe profile for
     cross-domain AI calibration tests while preserving the original raw fields.
 
-    Parameters
-    ----------
-    feature_record : dict[str, object]
-        AI feature record containing the raw call-evidence fields.
+    Args:
+        feature_record: AI feature record containing the raw call-evidence fields.
+
+    Returns:
+        None.
     """
     for column in LOG1P_SOURCE_CALL_FEATURE_COLUMNS:
         value = max(0.0, normalise_float(feature_record.get(column, 0.0)))
@@ -251,9 +236,7 @@ def add_transformed_call_features(*, feature_record: dict[str, object]) -> None:
     n_sequences = normalise_float(feature_record.get("n_positive_sequences", 0.0))
     n_exact = normalise_float(feature_record.get("n_exact_hits", 0.0))
     n_fuzzy = normalise_float(feature_record.get("n_fuzzy_hits", 0.0))
-    n_conflict = normalise_float(
-        feature_record.get("conflicting_unique_kmers", 0.0)
-    )
+    n_conflict = normalise_float(feature_record.get("conflicting_unique_kmers", 0.0))
     n_reportable_conflict = normalise_float(
         feature_record.get("reportable_conflicting_unique_kmers", 0.0)
     )
@@ -287,24 +270,17 @@ def add_transformed_call_features(*, feature_record: dict[str, object]) -> None:
 def get_call_feature_columns(*, profile: str = "legacy") -> list[str]:
     """Return configured AI call-calibration feature columns.
 
-    Parameters
-    ----------
-    profile : str, optional
-        Feature profile. ``legacy`` preserves the original raw feature set,
-        ``safe_raw`` excludes benchmark spike-in columns, and
-        ``safe_transformed`` uses log1p-transformed count features plus
-        leakage-safe ratio features. ``safe_transformed_bounded`` removes
-        unbounded ratio features that can dominate cross-domain distances.
+    Args:
+        profile: Feature profile. ``legacy`` preserves the original raw feature set, ``safe_raw``
+            excludes benchmark spike-in columns, and ``safe_transformed`` uses log1p-transformed
+            count features plus leakage-safe ratio features. ``safe_transformed_bounded`` removes
+            unbounded ratio features that can dominate cross-domain distances.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Feature columns for the requested profile.
 
-    Raises
-    ------
-    ValueError
-        If the profile is not recognised.
+    Raises:
+        ValueError: If the profile is not recognised.
     """
     key = str(profile or "legacy").strip().lower()
     if key not in CALL_FEATURE_PROFILES:
@@ -323,16 +299,11 @@ def filter_present_feature_columns(
 ) -> list[str]:
     """Return configured feature columns present in the table.
 
-    Parameters
-    ----------
-    records : list of dict
-        Feature records.
-    feature_columns : list[str]
-        Requested feature columns.
+    Args:
+        records: Feature records.
+        feature_columns: Requested feature columns.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Requested columns that exist in the first record.
     """
     if not records:
@@ -344,22 +315,22 @@ def filter_present_feature_columns(
 def infer_report_label(*, record: dict[str, object]) -> str:
     """Infer an AI training label from a KmerSutra call/evidence row.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Combined detection-call row from a comparable summary.
+    Args:
+        record: Combined detection-call row from a comparable summary.
 
-    Returns
-    -------
-    str
+    Returns:
         Training label for call-calibration models.
     """
-    report_layer = str(
-        record.get("report_layer")
-        or record.get("interpretation_layer")
-        or record.get("call_layer")
-        or ""
-    ).strip().lower()
+    report_layer = (
+        str(
+            record.get("report_layer")
+            or record.get("interpretation_layer")
+            or record.get("call_layer")
+            or ""
+        )
+        .strip()
+        .lower()
+    )
     if report_layer in {
         "background_candidate_signal",
         "background_candidate",
@@ -391,14 +362,10 @@ def infer_report_label(*, record: dict[str, object]) -> str:
 def normalise_feature_prefix(*, value: object) -> str:
     """Return a safe feature-name prefix.
 
-    Parameters
-    ----------
-    value : object
-        Raw scope or column label.
+    Args:
+        value: Raw scope or column label.
 
-    Returns
-    -------
-    str
+    Returns:
         Lower-case feature-safe label.
     """
     text = str(value or "").strip().lower()
@@ -417,14 +384,10 @@ def normalise_feature_prefix(*, value: object) -> str:
 def lca_rank_depth(*, rank: object) -> float:
     """Return numeric depth for a taxonomic rank.
 
-    Parameters
-    ----------
-    rank : object
-        Taxonomic rank label.
+    Args:
+        rank: Taxonomic rank label.
 
-    Returns
-    -------
-    float
+    Returns:
         Rank depth where species is deepest among the configured core ranks.
     """
     return float(LCA_RANK_DEPTH.get(str(rank or "").strip().lower(), 0.0))
@@ -437,16 +400,11 @@ def build_lca_feature_map(
 ) -> dict[str, dict[str, float]]:
     """Build per-sample numeric AI features from LCA summary rows.
 
-    Parameters
-    ----------
-    lca_records : iterable of dict
-        Rows produced by ``kmersutra-summarise-lca``.
-    sample_column : str, optional
-        Sample identifier column.
+    Args:
+        lca_records: Rows produced by ``kmersutra-summarise-lca``.
+        sample_column: Sample identifier column.
 
-    Returns
-    -------
-    dict[str, dict[str, float]]
+    Returns:
         Mapping from sample id to LCA-derived numeric features.
     """
     feature_map: dict[str, dict[str, float]] = defaultdict(dict)
@@ -479,25 +437,13 @@ def add_lca_features_to_training_records(
 ) -> list[dict[str, object]]:
     """Merge LCA-derived numeric features into AI training records.
 
-    Parameters
-    ----------
-    training_records : iterable of dict
-        AI training records generated from KmerSutra call rows.
-    lca_records : iterable of dict
-        Rows from the LCA summary table.
-    sample_column : str, optional
-        Sample identifier column used for joining.
-    lca_table : str or pathlib.Path or None, optional
-        Optional LCA summary table from ``kmersutra-summarise-lca``. When
-        supplied, numeric LCA-derived features are merged by sample id.
-    lca_sample_column : str, optional
-        Sample identifier column used for LCA feature joins.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        training_records: AI training records generated from KmerSutra call rows.
+        lca_records: Rows from the LCA summary table.
+        sample_column: Sample identifier column used for joining.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Training records with additional LCA features.
     """
     rows = [dict(record) for record in training_records]
@@ -533,18 +479,13 @@ def infer_numeric_feature_columns(
 ) -> list[str]:
     """Infer numeric feature columns for AI training.
 
-    Parameters
-    ----------
-    records : list of dict
-        Training records.
-    feature_profile : str, optional
-        Call-feature profile. ``legacy`` preserves the original raw feature
-        set, while ``safe_transformed`` favours log1p and ratio features for
-        cross-domain validation.
+    Args:
+        records: Training records.
+        feature_profile: Call-feature profile. ``legacy`` preserves the original raw feature set,
+            while ``safe_transformed`` favours log1p and ratio features for cross-domain
+            validation.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Numeric feature columns including optional LCA-derived features.
     """
     if not records:
@@ -553,11 +494,9 @@ def infer_numeric_feature_columns(
         records=records,
         feature_columns=get_call_feature_columns(profile=feature_profile),
     )
-    lca_features = sorted(
-        column for column in records[0]
-        if column.startswith("lca_")
-    )
+    lca_features = sorted(column for column in records[0] if column.startswith("lca_"))
     return base_features + lca_features
+
 
 def build_call_feature_record(
     *,
@@ -566,16 +505,11 @@ def build_call_feature_record(
 ) -> dict[str, object]:
     """Convert one summary row into an AI-ready feature record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input detection/evidence row.
-    label_column : str, optional
-        Output label column name.
+    Args:
+        record: Input detection/evidence row.
+        label_column: Output label column name.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Feature record with numeric features and metadata.
     """
     feature_record: dict[str, object] = {
@@ -614,22 +548,14 @@ def build_call_training_table(
 ) -> list[dict[str, object]]:
     """Build an AI-ready training table from detection-call rows.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Detection-call records.
-    label_column : str, optional
-        Output label column name.
-    include_not_detected : bool, optional
-        Whether to retain not-detected rows.
-    max_not_detected_per_label : int or None, optional
-        Optional cap on not-detected rows to reduce class imbalance.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        records: Detection-call records.
+        label_column: Output label column name.
+        include_not_detected: Whether to retain not-detected rows.
+        max_not_detected_per_label: Optional cap on not-detected rows to reduce class imbalance.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Feature records.
     """
     output: list[dict[str, object]] = []
@@ -660,16 +586,11 @@ def build_call_training_table(
 def stable_group_hash(*, record: dict[str, object], group_columns: list[str]) -> int:
     """Return a deterministic hash for grouped train/test splitting.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input record.
-    group_columns : list[str]
-        Columns defining the split group.
+    Args:
+        record: Input record.
+        group_columns: Columns defining the split group.
 
-    Returns
-    -------
-    int
+    Returns:
         Stable integer hash.
     """
     payload = "\t".join(str(record.get(column, "")) for column in group_columns)
@@ -685,18 +606,12 @@ def split_records_by_group(
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """Split records deterministically by sample/run group.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Feature records.
-    group_columns : list[str] or None, optional
-        Grouping columns. Defaults to ``sample_id``.
-    test_fraction : float, optional
-        Approximate fraction assigned to the test split.
+    Args:
+        records: Feature records.
+        group_columns: Grouping columns. Defaults to ``sample_id``.
+        test_fraction: Approximate fraction assigned to the test split.
 
-    Returns
-    -------
-    tuple[list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Train and test records.
     """
     if not 0.0 <= test_fraction < 1.0:
@@ -723,27 +638,17 @@ def evaluate_predictions(
 ) -> list[dict[str, object]]:
     """Evaluate prediction performance by class.
 
-    Parameters
-    ----------
-    predictions : iterable of dict[str, object]
-        Prediction rows containing true and predicted labels.
-    label_column : str, optional
-        True label column.
-    prediction_column : str, optional
-        Prediction column.
+    Args:
+        predictions: Prediction rows containing true and predicted labels.
+        label_column: True label column.
+        prediction_column: Prediction column.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-label and overall metrics.
     """
     rows = list(predictions)
     labels = sorted(
-        {
-            str(row.get(label_column, ""))
-            for row in rows
-            if str(row.get(label_column, ""))
-        }
+        {str(row.get(label_column, "")) for row in rows if str(row.get(label_column, ""))}
         | {
             str(row.get(prediction_column, ""))
             for row in rows
@@ -752,22 +657,24 @@ def evaluate_predictions(
     )
     metrics: list[dict[str, object]] = []
     total_correct = sum(
-        1 for row in rows
-        if str(row.get(label_column, "")) == str(row.get(prediction_column, ""))
+        1 for row in rows if str(row.get(label_column, "")) == str(row.get(prediction_column, ""))
     )
     for label in labels:
         tp = sum(
-            1 for row in rows
+            1
+            for row in rows
             if str(row.get(label_column, "")) == label
             and str(row.get(prediction_column, "")) == label
         )
         fp = sum(
-            1 for row in rows
+            1
+            for row in rows
             if str(row.get(label_column, "")) != label
             and str(row.get(prediction_column, "")) == label
         )
         fn = sum(
-            1 for row in rows
+            1
+            for row in rows
             if str(row.get(label_column, "")) == label
             and str(row.get(prediction_column, "")) != label
         )
@@ -814,26 +721,20 @@ def write_call_training_table_from_table(
 ) -> list[dict[str, object]]:
     """Read calls and write an AI-ready training table.
 
-    Parameters
-    ----------
-    calls_table : str or pathlib.Path
-        Combined KmerSutra detection-call table. Supported suffixes are
-        ``.tsv``, ``.tsv.gz`` and ``.parquet``.
-    output_table : str or pathlib.Path
-        Output training table. Supported suffixes are ``.tsv``, ``.tsv.gz``
-        and ``.parquet``.
-    label_column : str, optional
-        Label column name.
-    include_not_detected : bool, optional
-        Whether to keep not-detected rows.
-    max_not_detected : int or None, optional
-        Optional cap on not-detected rows.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        calls_table: Combined KmerSutra detection-call table. Supported suffixes are ``.tsv``,
+            ``.tsv.gz`` and ``.parquet``.
+        output_table: Output training table. Supported suffixes are ``.tsv``, ``.tsv.gz`` and
+            ``.parquet``.
+        label_column: Label column name.
+        include_not_detected: Whether to keep not-detected rows.
+        max_not_detected: Optional cap on not-detected rows.
+        lca_table: Optional LCA summary table from ``kmersutra-summarise-lca``. When supplied,
+            numeric LCA-derived features are merged by sample id.
+        lca_sample_column: Sample identifier column used for LCA feature joins.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Written feature records.
     """
     records = read_records_table(input_path=calls_table, logger=logger)
@@ -877,26 +778,20 @@ def write_call_training_table_from_tsv(
 ) -> list[dict[str, object]]:
     """Backward-compatible wrapper for TSV-style call-training output.
 
-    Parameters
-    ----------
-    calls_tsv : str or pathlib.Path
-        Input table path. Despite the historical argument name, ``.tsv``,
-        ``.tsv.gz`` and ``.parquet`` are supported.
-    output_tsv : str or pathlib.Path
-        Output table path. Despite the historical argument name, ``.tsv``,
-        ``.tsv.gz`` and ``.parquet`` are supported.
-    label_column : str, optional
-        Label column name.
-    include_not_detected : bool, optional
-        Whether to keep not-detected rows.
-    max_not_detected : int or None, optional
-        Optional cap on not-detected rows.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        calls_tsv: Input table path. Despite the historical argument name, ``.tsv``, ``.tsv.gz``
+            and ``.parquet`` are supported.
+        output_tsv: Output table path. Despite the historical argument name, ``.tsv``, ``.tsv.gz``
+            and ``.parquet`` are supported.
+        label_column: Label column name.
+        include_not_detected: Whether to keep not-detected rows.
+        max_not_detected: Optional cap on not-detected rows.
+        lca_table: Optional LCA summary table from ``kmersutra-summarise-lca``. When supplied,
+            numeric LCA-derived features are merged by sample id.
+        lca_sample_column: Sample identifier column used for LCA feature joins.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Written feature records.
     """
     return write_call_training_table_from_table(
@@ -931,43 +826,25 @@ def train_evaluate_call_calibrator(
 ):
     """Train and evaluate an interpretable call-calibration model.
 
-    Parameters
-    ----------
-    training_tsv : str or pathlib.Path or None, optional
-        Backward-compatible training-table path. Despite the historical name,
-        ``.tsv``, ``.tsv.gz`` and ``.parquet`` are supported.
-    training_table : str or pathlib.Path or None, optional
-        Preferred generic training-table path.
-    model_json : str or pathlib.Path
-        Output model JSON.
-    summary_tsv : str or pathlib.Path or None, optional
-        Backward-compatible training summary path.
-    evaluation_tsv : str or pathlib.Path or None, optional
-        Backward-compatible evaluation path.
-    summary_table : str or pathlib.Path or None, optional
-        Preferred generic training summary path.
-    evaluation_table : str or pathlib.Path or None, optional
-        Preferred generic evaluation path.
-    label_column : str, optional
-        True label column.
-    feature_columns : list[str] or None, optional
-        Explicit feature columns. Defaults to AI numeric features.
-    feature_profile : str, optional
-        Feature profile used when feature columns are not supplied.
-    test_fraction : float, optional
-        Grouped test fraction.
-    group_columns : list[str] or None, optional
-        Grouping columns for split.
-    distance_quantile : float, optional
-        Open-set threshold quantile.
-    unknown_label : str, optional
-        Label for unresolved predictions.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        training_tsv: Backward-compatible training-table path. Despite the historical name,
+            ``.tsv``, ``.tsv.gz`` and ``.parquet`` are supported.
+        model_json: Output model JSON.
+        summary_tsv: Backward-compatible training summary path.
+        evaluation_tsv: Backward-compatible evaluation path.
+        training_table: Preferred generic training-table path.
+        summary_table: Preferred generic training summary path.
+        evaluation_table: Preferred generic evaluation path.
+        label_column: True label column.
+        feature_columns: Explicit feature columns. Defaults to AI numeric features.
+        feature_profile: Feature profile used when feature columns are not supplied.
+        test_fraction: Grouped test fraction.
+        group_columns: Grouping columns for split.
+        distance_quantile: Open-set threshold quantile.
+        unknown_label: Label for unresolved predictions.
+        logger: Logger.
 
-    Returns
-    -------
-    tuple[PrototypeClassifier, list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Model, test predictions and evaluation metrics.
     """
     resolved_training_table = training_table or training_tsv

@@ -14,34 +14,22 @@ NON_REPORTABLE_LINEAGE_CALLS = {"neighbour_lineage_evidence"}
 class SpeciesCallPreset:
     """Threshold settings for species-level detection calls.
 
-    Attributes
-    ----------
-    min_unique_kmers : int
-        Minimum number of unique diagnostic k-mers required.
-    min_positive_sequences : int
-        Minimum number of independent positive sequences required.
-    min_k_values_positive : int
-        Minimum number of k-mer lengths with positive evidence.
-    max_conflict_ratio : float
-        Maximum conflicting-evidence ratio for a high-confidence call.
-    min_best_k : int
-        Minimum longest supported k-mer length required.
-    min_exact_hits : int
-        Minimum number of exact k-mer hits required.
-    min_confidence_score : float
-        Minimum heuristic confidence score required.
-    low_evidence_call : str
-        Call label used when evidence exists but does not pass thresholds.
-    min_mixed_species_fraction : float
-        Minimum fraction of the strongest species-level support required for a
-        passing species to be promoted to a reportable mixed-species call.
-        Species below this fraction are retained as neighbouring-lineage
-        evidence rather than over-reported as present species.
-    min_total_hits : int
-        Minimum total exact-plus-fuzzy hit count required. This is useful for
-        noisy long-read screening where one-mismatch long-k evidence is allowed
-        and requiring exact hits alone would prevent rescued evidence from
-        contributing to reportable calls.
+    Attributes:
+        min_unique_kmers (int): Minimum number of unique diagnostic k-mers required.
+        min_positive_sequences (int): Minimum number of independent positive sequences required.
+        min_k_values_positive (int): Minimum number of k-mer lengths with positive evidence.
+        max_conflict_ratio (float): Maximum conflicting-evidence ratio for a high-confidence call.
+        min_best_k (int): Minimum longest supported k-mer length required.
+        min_exact_hits (int): Minimum number of exact k-mer hits required.
+        min_confidence_score (float): Minimum heuristic confidence score required.
+        low_evidence_call (str): Call label used when evidence exists but does not pass thresholds.
+        min_mixed_species_fraction (float): Minimum fraction of the strongest species-level support
+            required for a passing species to be promoted to a reportable mixed-species call.
+            Species below this fraction are retained as neighbouring-lineage evidence rather than
+            over-reported as present species.
+        min_total_hits (int): Minimum total exact-plus-fuzzy hit count required. This is useful for
+            noisy long-read screening where one-mismatch long-k evidence is allowed and requiring
+            exact hits alone would prevent rescued evidence from contributing to reportable calls.
     """
 
     min_unique_kmers: int
@@ -123,21 +111,15 @@ CALL_PRESETS: dict[str, SpeciesCallPreset] = {
 def get_species_call_preset(*, preset_name: str) -> SpeciesCallPreset:
     """Return a named species-call preset.
 
-    Parameters
-    ----------
-    preset_name : str
-        Preset name. Supported values are ``legacy``, ``conservative``,
-        ``lineage_aware``, ``raw_ont_sensitive`` and ``strict``.
+    Args:
+        preset_name: Preset name. Supported values are ``legacy``, ``conservative``,
+            ``lineage_aware``, ``raw_ont_sensitive`` and ``strict``.
 
-    Returns
-    -------
-    SpeciesCallPreset
+    Returns:
         Preset thresholds.
 
-    Raises
-    ------
-    ValueError
-        If the preset name is unsupported.
+    Raises:
+        ValueError: If the preset name is unsupported.
     """
     try:
         return CALL_PRESETS[preset_name]
@@ -152,16 +134,11 @@ def calculate_conflict_ratio(
 ) -> float:
     """Calculate the conflicting-evidence ratio.
 
-    Parameters
-    ----------
-    target_unique_kmers : int
-        Unique diagnostic k-mers for the focal species.
-    conflicting_unique_kmers : int
-        Unique diagnostic k-mers supporting other species.
+    Args:
+        target_unique_kmers: Unique diagnostic k-mers for the focal species.
+        conflicting_unique_kmers: Unique diagnostic k-mers supporting other species.
 
-    Returns
-    -------
-    float
+    Returns:
         Conflict ratio in the range 0 to 1 where possible.
     """
     denominator = target_unique_kmers + conflicting_unique_kmers
@@ -180,22 +157,14 @@ def calculate_confidence_score(
 ) -> float:
     """Calculate a bounded heuristic confidence score.
 
-    Parameters
-    ----------
-    n_unique_kmers : int
-        Number of unique diagnostic k-mers.
-    n_positive_sequences : int
-        Number of independent positive reads or contigs.
-    n_k_values_positive : int
-        Number of positive k values.
-    best_k : int
-        Longest positive k value.
-    conflict_ratio : float
-        Conflicting-evidence ratio used as a penalty.
+    Args:
+        n_unique_kmers: Number of unique diagnostic k-mers.
+        n_positive_sequences: Number of independent positive reads or contigs.
+        n_k_values_positive: Number of positive k values.
+        best_k: Longest positive k value.
+        conflict_ratio: Conflicting-evidence ratio used as a penalty.
 
-    Returns
-    -------
-    float
+    Returns:
         Score between 0 and 1. This is not yet a calibrated probability.
     """
     kmer_score = min(max(n_unique_kmers, 0) / 10.0, 1.0)
@@ -203,10 +172,7 @@ def calculate_confidence_score(
     multi_k_score = min(max(n_k_values_positive, 0) / 3.0, 1.0)
     long_k_score = min(max(best_k, 0) / 101.0, 1.0)
     raw_score = (
-        0.35 * kmer_score
-        + 0.25 * sequence_score
-        + 0.20 * multi_k_score
-        + 0.20 * long_k_score
+        0.35 * kmer_score + 0.25 * sequence_score + 0.20 * multi_k_score + 0.20 * long_k_score
     )
     penalty = min(max(conflict_ratio, 0.0), 1.0)
     penalised = raw_score * (1.0 - penalty)
@@ -216,16 +182,11 @@ def calculate_confidence_score(
 def _integer_from_row(*, row: dict[str, object], key: str) -> int:
     """Read an integer value from an evidence row.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        Evidence row.
-    key : str
-        Column name.
+    Args:
+        row: Evidence row.
+        key: Column name.
 
-    Returns
-    -------
-    int
+    Returns:
         Parsed integer, or zero when missing/blank.
     """
     value = row.get(key, 0)
@@ -246,26 +207,16 @@ def _passes_species_evidence(
 ) -> bool:
     """Return whether a species evidence row passes detection minima.
 
-    Parameters
-    ----------
-    row : dict[str, object]
-        Species evidence row.
-    min_unique_kmers : int
-        Minimum unique k-mers.
-    min_positive_sequences : int
-        Minimum independent positive sequences.
-    min_k_values_positive : int
-        Minimum number of positive k values.
-    min_best_k : int
-        Minimum longest k value supported.
-    min_exact_hits : int
-        Minimum number of exact k-mer hits.
-    min_total_hits : int, optional
-        Minimum number of total exact-plus-fuzzy k-mer hits.
+    Args:
+        row: Species evidence row.
+        min_unique_kmers: Minimum unique k-mers.
+        min_positive_sequences: Minimum independent positive sequences.
+        min_k_values_positive: Minimum number of positive k values.
+        min_best_k: Minimum longest k value supported.
+        min_exact_hits: Minimum number of exact k-mer hits.
+        min_total_hits: Minimum number of total exact-plus-fuzzy k-mer hits.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if all evidence thresholds are met.
     """
     return (
@@ -287,20 +238,14 @@ def _passes_relative_support(
 ) -> bool:
     """Return whether focal evidence is separated from the next best species.
 
-    Parameters
-    ----------
-    target_unique_kmers : int
-        Unique k-mers supporting the focal species.
-    second_best_unique_kmers : int
-        Unique k-mers supporting the strongest alternative species.
-    min_unique_kmer_margin : int
-        Required absolute margin over the second-best species.
-    min_unique_kmer_ratio : float
-        Required focal-to-second-best ratio. Values <= 0 disable this filter.
+    Args:
+        target_unique_kmers: Unique k-mers supporting the focal species.
+        second_best_unique_kmers: Unique k-mers supporting the strongest alternative species.
+        min_unique_kmer_margin: Required absolute margin over the second-best species.
+        min_unique_kmer_ratio: Required focal-to-second-best ratio. Values <= 0 disable this
+            filter.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if relative support requirements are met.
     """
     if min_unique_kmer_margin > 0:
@@ -331,54 +276,35 @@ def call_species_presence(
 ) -> list[dict[str, object]]:
     """Call species presence from summarised evidence.
 
-    Parameters
-    ----------
-    evidence_records : iterable of dict[str, object]
-        Species-level evidence records.
-    min_unique_kmers : int, optional
-        Minimum unique diagnostic k-mers for a reportable call.
-    min_positive_sequences : int, optional
-        Minimum independent reads or contigs.
-    min_k_values_positive : int, optional
-        Minimum positive k values.
-    max_conflict_ratio : float, optional
-        Maximum tolerated conflict ratio for a single-species high-confidence
-        call.
-    allow_mixed_species : bool, optional
-        If true, multiple species that independently pass evidence thresholds
-        are called as ``present_in_mixed_sample``. If false, multiple passing
-        species are labelled as conflicting.
-    min_best_k : int, optional
-        Minimum longest k-mer length required for a reportable species call.
-    min_exact_hits : int, optional
-        Minimum exact-hit count required for a reportable species call.
-    min_confidence_score : float, optional
-        Minimum heuristic confidence score for a reportable species call.
-    min_unique_kmer_margin : int, optional
-        Minimum absolute margin over the next-best species.
-    min_unique_kmer_ratio : float, optional
-        Minimum focal-to-next-best unique-k-mer ratio. Values <= 0 disable this.
-    low_evidence_call : str, optional
-        Call label for observed evidence below reportable thresholds.
-    min_mixed_species_fraction : float, optional
-        Minimum fraction of the strongest passing species support required for
-        promotion to a reportable mixed-species call. Values <= 0 preserve the
-        legacy behaviour where all passing species are reported in mixed
-        samples.
-    min_total_hits : int, optional
-        Minimum total exact-plus-fuzzy k-mer hits required for a reportable
-        species call. This allows raw-read fuzzy evidence to contribute while
-        retaining a quantitative support floor.
+    Args:
+        evidence_records: Species-level evidence records.
+        min_unique_kmers: Minimum unique diagnostic k-mers for a reportable call.
+        min_positive_sequences: Minimum independent reads or contigs.
+        min_k_values_positive: Minimum positive k values.
+        max_conflict_ratio: Maximum tolerated conflict ratio for a single-species high-confidence
+            call.
+        allow_mixed_species: If true, multiple species that independently pass evidence thresholds
+            are called as ``present_in_mixed_sample``. If false, multiple passing species are
+            labelled as conflicting.
+        min_best_k: Minimum longest k-mer length required for a reportable species call.
+        min_exact_hits: Minimum exact-hit count required for a reportable species call.
+        min_confidence_score: Minimum heuristic confidence score for a reportable species call.
+        min_unique_kmer_margin: Minimum absolute margin over the next-best species.
+        min_unique_kmer_ratio: Minimum focal-to-next-best unique-k-mer ratio. Values <= 0 disable
+            this.
+        low_evidence_call: Call label for observed evidence below reportable thresholds.
+        min_mixed_species_fraction: Minimum fraction of the strongest passing species support
+            required for promotion to a reportable mixed-species call. Values <= 0 preserve the
+            legacy behaviour where all passing species are reported in mixed samples.
+        min_total_hits: Minimum total exact-plus-fuzzy k-mer hits required for a reportable species
+            call. This allows raw-read fuzzy evidence to contribute while retaining a quantitative
+            support floor.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Detection-call records.
 
-    Raises
-    ------
-    ValueError
-        If ``low_evidence_call`` is unsupported.
+    Raises:
+        ValueError: If ``low_evidence_call`` is unsupported.
     """
     if low_evidence_call not in WEAK_SIGNAL_CALLS:
         raise ValueError(
@@ -461,9 +387,7 @@ def call_species_presence(
                 }
             )
 
-        passing_items = [
-            item for item in intermediate_rows if bool(item["passes_evidence"])
-        ]
+        passing_items = [item for item in intermediate_rows if bool(item["passes_evidence"])]
         strongest_unique = max(
             (int(item["target_unique"]) for item in passing_items),
             default=0,
@@ -479,8 +403,7 @@ def call_species_presence(
             reportable_species = {
                 str(item["species_name"])
                 for item in passing_items
-                if int(item["target_unique"])
-                >= strongest_unique * min_mixed_species_fraction
+                if int(item["target_unique"]) >= strongest_unique * min_mixed_species_fraction
             }
             lineage_neighbour_species = passing_species - reportable_species
 
@@ -565,56 +488,40 @@ def apply_species_call_preset(
     min_best_k: int | None = None,
     min_exact_hits: int | None = None,
     min_confidence_score: float | None = None,
-    low_evidence_call: Literal[
-        "present_low_confidence", "observed_below_threshold"
-    ] | None = None,
+    low_evidence_call: Literal["present_low_confidence", "observed_below_threshold"] | None = None,
     min_mixed_species_fraction: float | None = None,
     min_total_hits: int | None = None,
 ) -> dict[str, object]:
     """Resolve species-call thresholds from a preset and optional overrides.
 
-    Parameters
-    ----------
-    preset_name : str
-        Preset name.
-    min_unique_kmers : int or None, optional
-        Optional unique-k-mer override.
-    min_positive_sequences : int or None, optional
-        Optional positive-sequence override.
-    min_k_values_positive : int or None, optional
-        Optional multi-k override.
-    max_conflict_ratio : float or None, optional
-        Optional conflict-ratio override.
-    min_best_k : int or None, optional
-        Optional longest-k override.
-    min_exact_hits : int or None, optional
-        Optional exact-hit override.
-    min_confidence_score : float or None, optional
-        Optional confidence-score override.
-    low_evidence_call : str or None, optional
-        Optional low-evidence call label override.
-    min_mixed_species_fraction : float or None, optional
-        Optional mixed-species co-dominance fraction override.
-    min_total_hits : int or None, optional
-        Optional total-hit override.
+    Args:
+        preset_name: Preset name.
+        min_unique_kmers: Optional unique-k-mer override.
+        min_positive_sequences: Optional positive-sequence override.
+        min_k_values_positive: Optional multi-k override.
+        max_conflict_ratio: Optional conflict-ratio override.
+        min_best_k: Optional longest-k override.
+        min_exact_hits: Optional exact-hit override.
+        min_confidence_score: Optional confidence-score override.
+        low_evidence_call: Optional low-evidence call label override.
+        min_mixed_species_fraction: Optional mixed-species co-dominance fraction override.
+        min_total_hits: Optional total-hit override.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Resolved call-threshold settings.
     """
     preset = get_species_call_preset(preset_name=preset_name)
     return {
-        "min_unique_kmers": preset.min_unique_kmers if min_unique_kmers is None else min_unique_kmers,
+        "min_unique_kmers": preset.min_unique_kmers
+        if min_unique_kmers is None
+        else min_unique_kmers,
         "min_positive_sequences": (
             preset.min_positive_sequences
             if min_positive_sequences is None
             else min_positive_sequences
         ),
         "min_k_values_positive": (
-            preset.min_k_values_positive
-            if min_k_values_positive is None
-            else min_k_values_positive
+            preset.min_k_values_positive if min_k_values_positive is None else min_k_values_positive
         ),
         "max_conflict_ratio": (
             preset.max_conflict_ratio if max_conflict_ratio is None else max_conflict_ratio
@@ -622,9 +529,7 @@ def apply_species_call_preset(
         "min_best_k": preset.min_best_k if min_best_k is None else min_best_k,
         "min_exact_hits": preset.min_exact_hits if min_exact_hits is None else min_exact_hits,
         "min_confidence_score": (
-            preset.min_confidence_score
-            if min_confidence_score is None
-            else min_confidence_score
+            preset.min_confidence_score if min_confidence_score is None else min_confidence_score
         ),
         "low_evidence_call": (
             preset.low_evidence_call if low_evidence_call is None else low_evidence_call
@@ -634,7 +539,5 @@ def apply_species_call_preset(
             if min_mixed_species_fraction is None
             else min_mixed_species_fraction
         ),
-        "min_total_hits": (
-            preset.min_total_hits if min_total_hits is None else min_total_hits
-        ),
+        "min_total_hits": (preset.min_total_hits if min_total_hits is None else min_total_hits),
     }

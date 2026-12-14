@@ -3,6 +3,22 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.52.0 (unreleased)
+
+- Added an offline, searchable HTML report with sortable tables, explicit preview
+  limits, reportable rows and separate context for subthreshold evidence.
+- Added a worked example, diagrams and field definitions. Included compact
+  benchmark tables, accession links and SHA-256 manifests for two public runs.
+- Checked command entry points and error paths with synthetic data. The coverage
+  gate now includes the CLI and requires both line and combined coverage above 95%.
+- Converted Python function documentation to Google style and added checks for
+  missing parameter, return and yield descriptions.
+- Fixed benchmark startup and resume checks, redacted NCBI keys in run metadata
+  and protected complete downloads from interrupted replacements.
+- Rejected incomplete input records and ambiguous paths in transferred reports.
+- Removed checked-in test outputs, generated web pages and duplicate historical
+  files. Kept source documentation, release history, benchmark inputs and tests.
+
 ## 0.51.2 - 2026-07-31
 
 ### Fixed

@@ -19,7 +19,14 @@ from kmersutra.taxonomy import TaxonomyDatabase
 
 
 def write_tiny_taxdump(root: Path) -> None:
-    """Write a small NCBI-like taxonomy dump for panel merge tests."""
+    """Write a small NCBI-like taxonomy dump for panel merge tests.
+
+    Args:
+        root: Base directory for the test data.
+
+    Returns:
+        None.
+    """
     root.mkdir(parents=True, exist_ok=True)
     (root / "nodes.dmp").write_text(
         "1\t|\t1\t|\tno rank\t|\n"
@@ -59,7 +66,20 @@ def panel_record(
     evidence_rank: str = "species",
     evidence_name: str | None = None,
 ) -> dict[str, object]:
-    """Create a complete tiny panel record for tests."""
+    """Create a complete tiny panel record for tests.
+
+    Args:
+        kmer: Marker sequence.
+        species_name: Species label for the record.
+        clade: Clade label.
+        taxid: Taxid of interest.
+        panel_type: Evidence class.
+        evidence_rank: Evidence rank.
+        evidence_name: Taxonomic name represented by the diagnostic k-mer.
+
+    Returns:
+        Example panel row.
+    """
     return {
         "kmer": kmer,
         "k": len(kmer),

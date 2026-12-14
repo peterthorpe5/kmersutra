@@ -21,9 +21,7 @@ class TestLcaReporting(unittest.TestCase):
     def _taxonomy(self) -> TaxonomyDatabase:
         """Return a small taxonomy database for LCA tests.
 
-        Returns
-        -------
-        TaxonomyDatabase
+        Returns:
             Minimal taxonomy database.
         """
         nodes = {

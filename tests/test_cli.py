@@ -44,7 +44,6 @@ class TestCliModules(unittest.TestCase):
         module = importlib.import_module("kmersutra.cli.predict_classifier")
         self.assertTrue(callable(module.main))
 
-
     def test_build_call_training_cli_imports(self):
         """AI call-training CLI module should expose a main function."""
         module = importlib.import_module("kmersutra.cli.build_call_training_table")
@@ -65,12 +64,10 @@ class TestCliModules(unittest.TestCase):
         module = importlib.import_module("kmersutra.cli.summarise_kmersutra_spikeins")
         self.assertTrue(callable(module.main))
 
-
     def test_summarise_lca_cli_imports(self):
         """LCA summary CLI module should expose a main function."""
         module = importlib.import_module("kmersutra.cli.summarise_lca")
         self.assertTrue(callable(module.main))
-
 
     def test_download_taxonomy_cli_imports(self):
         """Taxonomy downloader CLI module should expose a main function."""

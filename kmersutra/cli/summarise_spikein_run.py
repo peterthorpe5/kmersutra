@@ -32,9 +32,7 @@ COMPARABLE_MODE_FLAGS = {
 def parse_args() -> argparse.Namespace:
     """Parse arguments for the legacy summary formatter.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed legacy summary arguments.
     """
     parser = argparse.ArgumentParser(
@@ -55,21 +53,21 @@ def parse_args() -> argparse.Namespace:
 def should_use_comparable_mode(*, argv: list[str]) -> bool:
     """Return whether arguments request comparable benchmark summary mode.
 
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments excluding the executable name.
+    Args:
+        argv: Command-line arguments excluding the executable name.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if comparable mode should be used.
     """
     return any(argument in COMPARABLE_MODE_FLAGS for argument in argv)
 
 
 def run_legacy_summary() -> None:
-    """Run the legacy summary-TSV-to-Excel/HTML workflow."""
+    """Run the legacy summary-TSV-to-Excel/HTML workflow.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_xlsx = Path(args.out_xlsx)
     out_xlsx.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +86,11 @@ def run_legacy_summary() -> None:
 
 
 def main() -> None:
-    """Run the appropriate KmerSutra summary workflow."""
+    """Run the appropriate KmerSutra summary workflow.
+
+    Returns:
+        None.
+    """
     argv = sys.argv[1:]
     if should_use_comparable_mode(argv=argv):
         comparable_main()

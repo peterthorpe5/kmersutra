@@ -12,9 +12,7 @@ from kmersutra.ml import predict_tsv
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -29,7 +27,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run classifier prediction."""
+    """Run classifier prediction.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_path = Path(args.out_tsv)
     out_path.parent.mkdir(parents=True, exist_ok=True)

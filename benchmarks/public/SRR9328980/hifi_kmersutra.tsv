@@ -1,0 +1,5 @@
+method	setting_id	setting_context	screen_preset	call_preset	execution_mode	expected_species_total	raw_expected_species_with_evidence	raw_additional_species_with_evidence	reportable_expected_species	reportable_additional_species	focus_species_raw_evidence	focus_species_reportable	description
+kmersutra	exact_legacy	named_preset_sensitivity	exact	legacy	recall_existing_evidence	20	20	60	19	4	true	true	Legacy permissive call preset applied to the fixed held-out HiFi exact-screen evidence.
+kmersutra	exact_conservative	named_preset_sensitivity	exact	conservative	recall_existing_evidence	20	20	60	19	3	true	true	Conservative call preset applied to the fixed held-out HiFi exact-screen evidence.
+kmersutra	exact_lineage_aware	locked_primary	exact	lineage_aware	recall_existing_evidence	20	20	60	10	0	true	false	Locked primary KmerSutra report from the held-out HiFi benchmark.
+kmersutra	exact_strict	named_preset_sensitivity	exact	strict	recall_existing_evidence	20	20	60	5	0	true	false	Strict call preset applied to the fixed held-out HiFi exact-screen evidence.
