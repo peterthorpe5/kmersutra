@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import logging
 from collections import Counter
 from collections.abc import Iterable
@@ -86,7 +87,7 @@ def parse_bool(value: object, *, default: bool = True) -> bool:
     Raises:
         ValueError: If a non-blank value is not recognised.
     """
-    text = str(value or "").strip().casefold()
+    text = ("" if value is None else str(value)).strip().casefold()
     if not text:
         return default
     if text in {"1", "true", "yes", "y", "expected", "present"}:
@@ -241,7 +242,7 @@ def load_truth_manifest(
             value=row.get("truth_fasta", ""),
         )
         truth_fasta_sha256 = str(row.get("truth_fasta_sha256", "")).strip().lower()
-        if truth_fasta_sha256 and len(truth_fasta_sha256) != 64:
+        if truth_fasta_sha256 and not re.fullmatch(r"[0-9a-f]{64}", truth_fasta_sha256):
             raise ValueError(
                 f"truth_fasta_sha256 must contain 64 hexadecimal characters "
                 f"at row {line_number}"

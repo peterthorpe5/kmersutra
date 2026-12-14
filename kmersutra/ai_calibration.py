@@ -15,12 +15,12 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
-from kmersutra.table_io import read_records_table, write_records_table
 from kmersutra.ml import (
     predict_records,
     save_model,
     train_prototype_classifier,
 )
+from kmersutra.table_io import read_records_table, write_records_table
 
 CALL_FEATURE_COLUMNS = [
     "n_hits",

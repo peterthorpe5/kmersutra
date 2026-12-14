@@ -25,7 +25,6 @@ from kmersutra.screen_reads import (
     screen_file_for_species_kmers,
 )
 
-
 MODULE_MANIFEST_FIELDNAMES = [
     "module_id",
     "module_name",

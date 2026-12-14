@@ -12,7 +12,6 @@ All tabular outputs are tab-separated. Comma-separated outputs are not written.
 from __future__ import annotations
 
 import argparse
-import html
 import logging
 import math
 from dataclasses import dataclass
@@ -20,6 +19,8 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 import pandas as pd
+
+from kmersutra.reporting import report_page, table_fragment
 
 try:
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -866,9 +867,11 @@ def html_table(dataframe: pd.DataFrame, *, max_rows: int = 200) -> str:
     str
         HTML table or placeholder.
     """
-    if dataframe.empty:
-        return "<p>No rows available.</p>"
-    return dataframe.head(max_rows).to_html(index=False, escape=True)
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    view = dataframe.head(max_rows).astype(object)
+    records = view.where(view.notna(), None).to_dict(orient="records")
+    return table_fragment(records=records, total=len(dataframe))
 
 
 def write_html(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
@@ -881,36 +884,13 @@ def write_html(*, tables: Mapping[str, pd.DataFrame], path: Path) -> None:
     path : pathlib.Path
         HTML output path.
     """
-    sections = []
-    for name, dataframe in tables.items():
-        sections.append(
-            f"<h2>{html.escape(name.replace('_', ' ').title())}</h2>"
-            f"<div class='table-wrap'>{html_table(dataframe, max_rows=200)}</div>"
-        )
-    path.write_text(
-        """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>KmerSutra threshold sweep</title>
-<style>
-body { font-family: Arial, Helvetica, sans-serif; margin: 28px; }
-h1, h2 { color: #1f4e79; }
-.table-wrap { overflow-x: auto; border: 1px solid #d9e2ef; margin: 18px 0; }
-table { border-collapse: collapse; font-size: 13px; width: 100%; }
-th { background: #1f4e79; color: white; padding: 7px; text-align: left; }
-td { border-bottom: 1px solid #e6edf5; padding: 6px; }
-</style>
-</head>
-<body>
-<h1>KmerSutra threshold sweep</h1>
-<p>This report reinterprets existing long-call evidence under alternative
-rule-based promotion thresholds. It does not rerun screening.</p>
-"""
-        + "".join(sections)
-        + "</body>\n</html>\n",
-        encoding="utf-8",
-    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    page = report_page(title="KmerSutra threshold sweep",
+        guide="Each setting reuses the same marker evidence. Compare recovery and extra calls together. Settings selected here need independent evaluation.",
+        metrics={"Tables": len(tables)}, sections=[
+            (name.replace("_", " ").title(), html_table(dataframe=df, max_rows=200))
+            for name, df in tables.items()])
+    path.write_text(page, encoding="utf-8")
     LOGGER.info("Wrote %s", path)
 
 

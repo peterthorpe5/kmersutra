@@ -17,7 +17,6 @@ from kmersutra.comparable_benchmark_summary import main as comparable_main
 from kmersutra.logging_utils import configure_logging
 from kmersutra.run_summary import build_run_summary_reports
 
-
 COMPARABLE_MODE_FLAGS = {
     "--out_root",
     "--manifest",

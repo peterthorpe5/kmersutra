@@ -362,6 +362,8 @@ def row_is_reportable(*, record: dict[str, object]) -> bool:
     )
     if call in {"not_detected", "absent", "none", ""}:
         return False
+    if call.startswith(("not_", "non_", "unreportable")):
+        return False
     if call in BELOW_THRESHOLD_CALL_TERMS:
         return False
     if call in REPORTABLE_CALL_TERMS:

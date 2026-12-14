@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-import time
 from pathlib import Path
 
 from kmersutra.build_panel import DiagnosticKmer
-from kmersutra.panel_cache import load_panel_with_cache
 from kmersutra.fasta import SequenceRecord, read_fasta_records, read_fastq_records
 from kmersutra.kmers import VALID_BASES, hamming_distance, iter_kmers, reverse_complement
+from kmersutra.panel_cache import load_panel_with_cache
 
 _GLOBAL_PANEL_INDEX: dict[int, dict[str, list[DiagnosticKmer]]] | None = None
 _GLOBAL_SAMPLE_ID = ""

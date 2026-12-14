@@ -26,6 +26,8 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from kmersutra.reporting import report_page, table_fragment
+
 LOGGER = logging.getLogger("summarise_kmersutra_spikein_runs")
 
 SUMMARY_FILE_NAME = "spikein_multi_kmersutra_summary.tsv"
@@ -254,12 +256,14 @@ def find_summary_files(
             summary_paths.add(direct_summary)
             continue
 
+        found = False
         for run_dir in input_path.glob(run_glob):
             candidate = run_dir / summary_name
             if candidate.exists():
+                found = True
                 summary_paths.add(candidate.resolve())
 
-        if not summary_paths:
+        if not found:
             for candidate in input_path.rglob(summary_name):
                 summary_paths.add(candidate.resolve())
 
@@ -425,19 +429,20 @@ def resolve_output_path(*, raw_path: object, run_dir: Path) -> Path | None:
         return None
 
     candidate = Path(raw_text)
+    local = run_dir / candidate
+    if local.exists():
+        return local
     if candidate.exists():
         return candidate
 
-    if not candidate.is_absolute():
-        relative_candidate = run_dir / candidate
-        if relative_candidate.exists():
-            return relative_candidate
-
-    # Fallback: search by basename below the run directory. This helps when
-    # paths were copied back from a job-local directory but not rewritten.
-    matches = list(run_dir.rglob(candidate.name))
-    if matches:
+    # Transferred runs may refer to old absolute paths. A common filename alone
+    # cannot identify one sample if several files have that name.
+    matches = [path for path in run_dir.rglob("*") if path.name == candidate.name]
+    if len(matches) == 1:
         return matches[0]
+    if len(matches) > 1:
+        LOGGER.warning("Ambiguous path %s in %s. Skipping this record.", raw_text, run_dir)
+        return None
     LOGGER.debug("Could not resolve path: %s", raw_text)
     return None
 
@@ -764,14 +769,11 @@ def dataframe_to_html_table(*, dataframe: pd.DataFrame, max_rows: int) -> str:
     str
         HTML table or placeholder paragraph.
     """
-    if dataframe.empty:
-        return "<p>No records available.</p>"
-    display_df = dataframe.head(max_rows).copy()
-    table_html = display_df.to_html(index=False, escape=True, border=0)
-    note = ""
-    if dataframe.shape[0] > max_rows:
-        note = f"<p><em>Showing first {max_rows} of {dataframe.shape[0]} rows.</em></p>"
-    return f"{note}<div class='table-wrap'>{table_html}</div>"
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    view = dataframe.head(max_rows).astype(object)
+    records = view.where(view.notna(), None).to_dict(orient="records")
+    return table_fragment(records=records, total=len(dataframe))
 
 
 def build_html_report(
@@ -804,57 +806,18 @@ def build_html_report(
         Maximum rows to show for long tables.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    n_runs = summary_df["run_name"].nunique() if "run_name" in summary_df.columns else 0
-    n_samples = summary_df.shape[0]
-    n_species_records = species_df.shape[0]
-
-    html_text = f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset=\"utf-8\">
-<title>KmerSutra spike-in summary</title>
-<style>
-body {{ font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f7f9fc; color: #1a1a1a; }}
-.container {{ max-width: 1500px; margin: 0 auto; padding: 32px; background: #ffffff; }}
-h1, h2, h3 {{ color: #1f4e79; }}
-.note {{ background: #eef5fb; border-left: 5px solid #1f4e79; padding: 12px 16px; margin: 18px 0; }}
-.metric-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }}
-.metric-card {{ background: #f7f9fc; border: 1px solid #dbe5f0; border-radius: 8px; padding: 14px; }}
-.metric-value {{ font-size: 24px; font-weight: bold; color: #1f4e79; }}
-.table-wrap {{ overflow-x: auto; border: 1px solid #dbe5f0; border-radius: 8px; margin-bottom: 28px; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
-th {{ background: #1f4e79; color: white; padding: 8px; text-align: left; position: sticky; top: 0; }}
-td {{ border-top: 1px solid #e4edf5; padding: 7px; vertical-align: top; }}
-tr:nth-child(even) {{ background: #f9fbfd; }}
-</style>
-</head>
-<body>
-<div class=\"container\">
-<h1>KmerSutra spike-in summary</h1>
-<div class=\"note\">
-This report summarises KmerSutra spike-in runs. Confidence scores are heuristic unless calibrated against held-out spike-in truth data.
-</div>
-<div class=\"metric-grid\">
-  <div class=\"metric-card\"><div>Runs</div><div class=\"metric-value\">{n_runs}</div></div>
-  <div class=\"metric-card\"><div>Samples</div><div class=\"metric-value\">{n_samples}</div></div>
-  <div class=\"metric-card\"><div>Species-level records</div><div class=\"metric-value\">{n_species_records}</div></div>
-</div>
-<h2>Run QC</h2>
-{dataframe_to_html_table(dataframe=run_qc_df, max_rows=max_html_rows)}
-<h2>By-spike species summary</h2>
-{dataframe_to_html_table(dataframe=by_spike_df, max_rows=max_html_rows)}
-<h2>Call counts</h2>
-{dataframe_to_html_table(dataframe=call_counts_df, max_rows=max_html_rows)}
-<h2>Per-species records</h2>
-{dataframe_to_html_table(dataframe=species_df, max_rows=max_html_rows)}
-<h2>Combined run summary</h2>
-{dataframe_to_html_table(dataframe=summary_df, max_rows=max_html_rows)}
-</div>
-</body>
-</html>
-"""
-    out_path.write_text(html_text, encoding="utf-8")
-    LOGGER.info("Wrote HTML report: %s", out_path)
+    frames = [("Run QC", run_qc_df), ("By-spike species summary", by_spike_df),
+              ("Call counts", call_counts_df), ("Per-species records", species_df),
+              ("Combined run summary", summary_df)]
+    page = report_page(
+        title="KmerSutra spike-in summary",
+        guide="Check completion in Run QC before comparing doses. Each species can contribute a row per sample. A count of rows is not a count of independent samples.",
+        metrics={"Runs": summary_df["run_name"].nunique() if "run_name" in summary_df else "Unknown",
+                 "Sample rows": len(summary_df), "Species rows": len(species_df)},
+        sections=[(name, dataframe_to_html_table(dataframe=df, max_rows=max_html_rows))
+                  for name, df in frames])
+    out_path.write_text(page, encoding="utf-8")
+    LOGGER.info("Wrote HTML report to %s", out_path)
 
 
 def write_formatted_excel(

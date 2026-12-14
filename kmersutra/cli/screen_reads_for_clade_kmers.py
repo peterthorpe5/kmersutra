@@ -14,22 +14,21 @@ from kmersutra.call_consolidation import (
     merge_background_taxa,
 )
 from kmersutra.features import FEATURE_FIELDNAMES, summarise_sequence_features
-from kmersutra.io import write_tsv
-from kmersutra.parquet_modules import OptionalParquetDependencyError
-from kmersutra.table_parquet import write_records_parquet
 from kmersutra.hierarchical import (
     MODULE_ACTIVATION_FIELDNAMES,
     load_module_manifest,
     screen_file_hierarchical,
 )
+from kmersutra.io import write_tsv
 from kmersutra.lineage_interpretation import (
     LINEAGE_INTERPRETATION_FIELDNAMES,
     interpret_lineage_evidence,
 )
-from kmersutra.profiling import WorkflowProfiler
 from kmersutra.logging_utils import configure_logging
-from kmersutra.reporting import write_html_report
 from kmersutra.panel_cache import load_panel_with_cache
+from kmersutra.parquet_modules import OptionalParquetDependencyError
+from kmersutra.profiling import WorkflowProfiler
+from kmersutra.reporting import write_html_report
 from kmersutra.screen_reads import (
     deduplicate_hits,
     filter_panel_index_by_species,
@@ -46,6 +45,7 @@ from kmersutra.summarise_hits import (
     summarise_species_hits,
     summarise_taxonomic_hits,
 )
+from kmersutra.table_parquet import write_records_parquet
 from kmersutra.thresholds import apply_species_call_preset, call_species_presence
 
 

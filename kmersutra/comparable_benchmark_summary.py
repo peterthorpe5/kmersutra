@@ -18,7 +18,6 @@ All delimited text outputs are tab-separated.
 from __future__ import annotations
 
 import argparse
-import html
 import logging
 import math
 import re
@@ -32,6 +31,7 @@ from kmersutra.benchmark_reporting import (
     is_expected_genus_neighbour,
     reporting_layer_for_call,
 )
+from kmersutra.reporting import report_page, table_fragment
 
 try:
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -853,14 +853,10 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
         if len(call_matches) == 1:
             return call_matches[0]
         if len(call_matches) > 1:
-            LOGGER.warning(
-                "Multiple sample-directory matches for sample_id=%s suffix=%s; "
-                "using first: %s",
-                sample_id,
-                suffix,
-                call_matches[0],
+            raise ValueError(
+                f"Ambiguous sample directory for {sample_id}. "
+                "Provide a unique sample ID or source directory in the manifest."
             )
-            return call_matches[0]
         if len(matches) == 1:
             return matches[0]
 
@@ -877,13 +873,10 @@ def sample_output_dir(*, out_root: Path, row: Mapping[str, object]) -> Path:
         if len(call_matches) == 1:
             return call_matches[0]
         if len(call_matches) > 1:
-            LOGGER.warning(
-                "Multiple versionless sample-directory matches for sample_id=%s; "
-                "using first: %s",
-                sample_id,
-                call_matches[0],
+            raise ValueError(
+                f"Ambiguous sample directory for {sample_id}. "
+                "Provide a unique sample ID or source directory in the manifest."
             )
-            return call_matches[0]
 
     return exact_candidates[0]
 
@@ -2096,10 +2089,11 @@ def html_table(*, dataframe: pd.DataFrame, max_rows: int = 200) -> str:
     str
         HTML table or placeholder paragraph.
     """
-    if dataframe.empty:
-        return "<p class='small'>No rows available.</p>"
-    view = dataframe.head(max_rows).copy()
-    return view.to_html(index=False, escape=True, classes="data-table")
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    view = dataframe.head(max_rows).astype(object)
+    records = view.where(view.notna(), None).to_dict(orient="records")
+    return table_fragment(records=records, total=len(dataframe))
 
 
 def write_html_report(
@@ -2122,109 +2116,23 @@ def write_html_report(
     title : str
         Report title.
     """
-    css = """
-    body {
-        font-family: Arial, Helvetica, sans-serif;
-        margin: 28px;
-        color: #1a1a1a;
-    }
-    h1, h2 { color: #1f4e79; }
-    .note { max-width: 1100px; line-height: 1.45; }
-    .small { color: #555; font-size: 13px; }
-    .table-wrap {
-        overflow-x: auto;
-        border: 1px solid #d9e2ef;
-        margin: 18px 0;
-    }
-    table.data-table {
-        border-collapse: collapse;
-        font-size: 13px;
-        width: 100%;
-    }
-    table.data-table th {
-        background: #1f4e79;
-        color: white;
-        padding: 7px;
-        text-align: left;
-        white-space: nowrap;
-    }
-    table.data-table td {
-        border-bottom: 1px solid #e6edf5;
-        padding: 6px;
-        vertical-align: top;
-    }
-    table.data-table tr:nth-child(even) { background: #fbfdff; }
-    .kpi {
-        display: inline-block;
-        padding: 12px 16px;
-        margin: 8px 8px 8px 0;
-        background: #eef5fb;
-        border-left: 5px solid #1f4e79;
-    }
-    """
-    sample_summary = tables.get("sample_summary", pd.DataFrame())
-    completed = 0
-    total = 0
-    if not sample_summary.empty and "screen_status" in sample_summary.columns:
-        total = len(sample_summary)
-        completed = int((sample_summary["screen_status"] == "ok").sum())
-
-    sections = []
-    priority_order = [
-        "progress_by_family",
-        "qc_by_family_spike",
-        "real_world_summary",
-        "tracked_target_performance",
-        "off_target_summary",
-        "background_candidate_summary",
-        "neighbour_lineage_summary",
-        "runtime_summary",
-        "sample_status",
+    priority = ("progress_by_family", "qc_by_family_spike", "real_world_summary",
+                "tracked_target_performance", "off_target_summary", "background_candidate_summary",
+                "neighbour_lineage_summary", "runtime_summary", "sample_status")
+    sample = tables.get("sample_status", tables.get("sample_summary", pd.DataFrame()))
+    completed = int((sample["screen_status"] == "ok").sum()) if "screen_status" in sample else None
+    status = f"{completed} / {len(sample)}" if completed is not None else "Unknown"
+    sections = [
+        (name.replace("_", " ").title(),
+         html_table(dataframe=tables[name], max_rows=200 if name in priority else 100))
+        for name in dict.fromkeys([*priority, *tables]) if name in tables
     ]
-    for name in priority_order:
-        if name not in tables:
-            continue
-        sections.append(
-            f"<h2>{html.escape(name.replace('_', ' ').title())}</h2>"
-            "<div class='table-wrap'>"
-            f"{html_table(dataframe=tables[name], max_rows=200)}"
-            "</div>"
-        )
-
-    for name, dataframe in tables.items():
-        if name in priority_order:
-            continue
-        sections.append(
-            f"<h2>{html.escape(name.replace('_', ' ').title())}</h2>"
-            "<div class='table-wrap'>"
-            f"{html_table(dataframe=dataframe, max_rows=100)}"
-            "</div>"
-        )
-
-    path.write_text(
-        f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>{html.escape(title)}</title>
-<style>{css}</style>
-</head>
-<body>
-<h1>{html.escape(title)}</h1>
-<p class="note">
-This report summarises KmerSutra comparable spike-in screening outputs. It is
-safe to run while an array is still completing: unfinished samples are retained
-as missing or incomplete rather than silently dropped.
-</p>
-<div class="kpi"><strong>Completed samples</strong><br>{completed} / {total}</div>
-<div class="kpi"><strong>Output root</strong><br>{html.escape(str(out_root))}</div>
-{''.join(sections)}
-</body>
-</html>
-""",
-        encoding="utf-8",
-    )
-    LOGGER.info("Wrote HTML report: %s", path)
+    page = report_page(title=title, metrics={"Completed samples":status, "Output root":out_root},
+        guide="Check the completion count before interpreting recovery. Missing or failed samples have no usable result. Compare the expected targets with the full list of species reported per sample.",
+        sections=sections)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page, encoding="utf-8")
+    LOGGER.info("Wrote HTML report to %s", path)
 
 
 def validate_completion(*, status_df: pd.DataFrame, strict: bool, allow_partial: bool) -> None:

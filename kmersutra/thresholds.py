@@ -6,7 +6,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-
 WEAK_SIGNAL_CALLS = {"present_low_confidence", "observed_below_threshold"}
 NON_REPORTABLE_LINEAGE_CALLS = {"neighbour_lineage_evidence"}
 

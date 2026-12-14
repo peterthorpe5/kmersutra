@@ -8,6 +8,7 @@ reproducible baseline for clade/species classification and unresolved calls.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from collections import Counter, defaultdict
@@ -17,7 +18,6 @@ from pathlib import Path
 
 from kmersutra.features import infer_numeric_feature_columns
 from kmersutra.io import read_tsv, write_json, write_tsv
-import json
 
 
 @dataclass(frozen=True)

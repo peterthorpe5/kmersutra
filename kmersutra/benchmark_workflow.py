@@ -553,6 +553,7 @@ class BenchmarkWorkflow:
             raise FileExistsError(
                 f"Run directory already exists; use --resume: {self.run_root}"
             )
+        self.run_root.mkdir(parents=True, exist_ok=self.options.resume)
         self.stage_root.mkdir(parents=True, exist_ok=True)
         self.manifest_root.mkdir(parents=True, exist_ok=True)
         self.cache_root.mkdir(parents=True, exist_ok=True)
@@ -575,7 +576,7 @@ class BenchmarkWorkflow:
                 manifest = json.load(handle)
         except (OSError, json.JSONDecodeError):
             return False
-        if manifest.get("status") != "success":
+        if not isinstance(manifest, dict) or manifest.get("status") != "success":
             return False
         if manifest.get("configuration_digest") != self.config_digest:
             return False
@@ -616,8 +617,15 @@ class BenchmarkWorkflow:
             },
         )
 
-    def run(self) -> None:
-        """Run the selected stage range."""
+    def run(self, *, configure_file_log: bool = False) -> None:
+        """Run the selected stage range.
+
+        Args:
+            configure_file_log: Attach the controller log after reserving the run directory.
+
+        Returns:
+            None. The stage manifests describe the outputs.
+        """
         validate_locked_atcc_config(config=self.config)
         selected = selected_stages(
             start_at=self.options.start_at,
@@ -628,7 +636,16 @@ class BenchmarkWorkflow:
             raise ValueError(
                 "Unknown forced stage(s): " + ", ".join(sorted(unknown_forced))
             )
-        self.prepare_run_root()
+        if not self.options.dry_run:
+            self.prepare_run_root()
+            if configure_file_log:
+                (self.run_root / "logs").mkdir(exist_ok=True)
+                handler = logging.FileHandler(
+                    self.run_root / "logs" / "benchmark_controller.log", mode="a", encoding="utf-8"
+                )
+                handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+                self.logger.addHandler(handler)
+                self.logger.info("KmerSutra %s, configuration %s", __version__, self.config_digest)
         for stage in selected:
             if (
                 stage not in self.options.force_stages
@@ -1007,7 +1024,10 @@ class BenchmarkWorkflow:
         """Run one screen through an atomic task directory."""
         calls = task_root / "species_detection_calls.tsv"
         force_task = self.current_stage in self.options.force_stages
-        if calls.is_file() and calls.stat().st_size > 0 and not force_task:
+        digest_path = task_root / "configuration.sha256"
+        if (self.options.resume and not force_task and calls.is_file()
+                and calls.stat().st_size > 0 and digest_path.is_file()
+                and digest_path.read_text(encoding="utf-8").strip() == self.config_digest):
             self.logger.info("Skipping completed screen task %s", sample_id)
             return calls
         temporary = task_root.parent / f".{task_root.name}.{uuid.uuid4().hex}.tmp"
@@ -1037,6 +1057,7 @@ class BenchmarkWorkflow:
                 raise ValueError(
                     f"Screen task did not create species calls: {sample_id}"
                 )
+            (temporary / digest_path.name).write_text(self.config_digest + "\n", encoding="utf-8")
             if task_root.exists():
                 shutil.rmtree(task_root)
             temporary.replace(task_root)
@@ -1519,6 +1540,8 @@ def run_benchmark(argv: list[str] | None = None) -> int:
     )
     if not run_name:
         raise ValueError("--run-name or config run_name is required")
+    if run_name in {".", ".."} or Path(run_name).name != run_name:
+        raise ValueError("Run name must be a single directory name")
     options = WorkflowOptions(
         output_root=output_root,
         run_name=run_name,
@@ -1529,11 +1552,9 @@ def run_benchmark(argv: list[str] | None = None) -> int:
         force_stages=frozenset(args.force_stage),
         dry_run=args.dry_run,
     )
-    run_root = output_root / run_name
     from kmersutra.logging_utils import configure_logging
 
     logger = configure_logging(
-        log_file=run_root / "logs" / "benchmark_controller.log",
         verbose=args.verbose,
     )
     logger.info("KmerSutra benchmark controller version %s", __version__)
@@ -1544,5 +1565,5 @@ def run_benchmark(argv: list[str] | None = None) -> int:
         options=options,
         logger=logger,
     )
-    workflow.run()
+    workflow.run(configure_file_log=True)
     return 0

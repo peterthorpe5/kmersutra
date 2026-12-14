@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import shutil
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
+from kmersutra.atomic import copy_complete_file
 from kmersutra.io import write_tsv
 from kmersutra.logging_utils import configure_logging
 from kmersutra.ncbi import AssemblyRecord, build_ncbi_output_paths
@@ -75,7 +75,8 @@ def _assembly_url(*, ftp_path: str) -> str:
     str
         URL to genomic FASTA gzip.
     """
-    stem = ftp_path.rstrip("/").split("/")[-1]
+    ftp_path = ftp_path.rstrip("/")
+    stem = ftp_path.split("/")[-1]
     return f"{ftp_path}/{stem}_genomic.fna.gz".replace("ftp://", "https://")
 
 
@@ -98,7 +99,10 @@ def search_assembly_ids(*, entrez: object, taxid: str, retmax: int) -> list[str]
     """
     query = f"txid{taxid}[Organism:exp]"
     handle = entrez.esearch(db="assembly", term=query, retmax=retmax)
-    record = entrez.read(handle)
+    try:
+        record = entrez.read(handle)
+    finally:
+        handle.close()
     return list(record.get("IdList", []))
 
 
@@ -118,7 +122,10 @@ def fetch_assembly_summary(*, entrez: object, assembly_uid: str) -> dict[str, ob
         Assembly summary record.
     """
     handle = entrez.esummary(db="assembly", id=assembly_uid, report="full")
-    summary = entrez.read(handle)
+    try:
+        summary = entrez.read(handle)
+    finally:
+        handle.close()
     return dict(summary["DocumentSummarySet"]["DocumentSummary"][0])
 
 
@@ -143,13 +150,13 @@ def download_and_extract_fasta(
         If true, overwrite existing output.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    if output_path.exists() and not force:
+    if output_path.is_file() and output_path.stat().st_size and not force:
         return
     gz_path = output_path.with_suffix(output_path.suffix + ".gz")
-    with urlopen(url, timeout=timeout) as response, gz_path.open("wb") as handle:
-        shutil.copyfileobj(response, handle)
-    with gzip.open(gz_path, "rb") as source, output_path.open("wb") as target:
-        shutil.copyfileobj(source, target)
+    with urlopen(url, timeout=timeout) as response:
+        copy_complete_file(source=response, destination=gz_path)
+    with gzip.open(gz_path, "rb") as source:
+        copy_complete_file(source=source, destination=output_path)
 
 
 def main() -> None:
@@ -209,7 +216,7 @@ def main() -> None:
                 manifest.append(record.to_manifest_record())
                 genome_config.append(record.to_genome_config_record())
                 logger.info("Downloaded %s", accession)
-            except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
+            except (HTTPError, URLError, TimeoutError, ValueError, OSError, EOFError) as exc:
                 logger.warning("Failed assembly UID %s: %s", assembly_uid, exc)
                 failures.append(
                     {

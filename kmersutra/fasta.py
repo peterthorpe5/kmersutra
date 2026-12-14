@@ -103,8 +103,12 @@ def read_fasta_records(
             ),
                     )
                 header = line[1:].strip()
+                if not header:
+                    raise ValueError(f"Empty FASTA identifier in {fasta_path}")
                 sequence_parts = []
             else:
+                if header is None:
+                    raise ValueError(f"Sequence precedes the first FASTA header in {fasta_path}")
                 sequence_parts.append(line)
 
     if header is not None:
@@ -142,13 +146,15 @@ def read_fastq_records(
     """
     with open_text_reader(fastq_path, decompressor=decompressor) as handle:
         while True:
-            header = handle.readline().rstrip("\n")
-            if not header:
+            raw_header = handle.readline()
+            if not raw_header:
                 break
+            header = raw_header.rstrip("\r\n")
             sequence = handle.readline().rstrip("\n")
             plus = handle.readline().rstrip("\n")
             quality = handle.readline().rstrip("\n")
-            if not header.startswith("@") or not plus.startswith("+"):
+            if (not header.startswith("@") or not header[1:].strip()
+                    or not plus.startswith("+") or not sequence):
                 raise ValueError(f"Malformed FASTQ record in {fastq_path}")
             if len(quality) != len(sequence):
                 raise ValueError(

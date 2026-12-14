@@ -20,6 +20,7 @@ from kmersutra.ai_calibration import (
     write_call_training_table_from_table,
 )
 from kmersutra.lca_reporting import summarise_lca_table
+from kmersutra.reporting import report_page, table_fragment
 from kmersutra.table_io import read_records_table
 
 DEFAULT_CALL_TABLE_NAMES = [
@@ -303,19 +304,9 @@ def html_table(
     str
         HTML table or placeholder paragraph.
     """
-    rows = [dict(record) for record in records]
-    if not rows:
-        return "<p class='small'>No rows available.</p>"
-    fieldnames = list(rows[0].keys())
-    header = "".join(f"<th>{html.escape(field)}</th>" for field in fieldnames)
-    body_rows = []
-    for record in rows[:max_rows]:
-        cells = "".join(f"<td>{_escape_cell(value=record.get(field, ''))}</td>" for field in fieldnames)
-        body_rows.append(f"<tr>{cells}</tr>")
-    note = ""
-    if len(rows) > max_rows:
-        note = f"<p class='small'>Showing {max_rows} of {len(rows)} rows.</p>"
-    return f"{note}<table class='data-table'><thead><tr>{header}</tr></thead><tbody>{''.join(body_rows)}</tbody></table>"
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    return table_fragment(records=records[:max_rows], total=len(records))
 
 
 def write_html_report(
@@ -346,58 +337,14 @@ def write_html_report(
     """
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    css = """
-    body { font-family: Arial, Helvetica, sans-serif; margin: 28px; color: #1a1a1a; }
-    h1, h2 { color: #1f4e79; }
-    .note { max-width: 1100px; line-height: 1.45; }
-    .small { color: #555; font-size: 13px; }
-    .kpi { display: inline-block; padding: 12px 16px; margin: 8px 8px 8px 0;
-           background: #eef5fb; border-left: 5px solid #1f4e79; max-width: 520px; }
-    .table-wrap { overflow-x: auto; border: 1px solid #d9e2ef; margin: 18px 0; }
-    table.data-table { border-collapse: collapse; font-size: 13px; width: 100%; }
-    table.data-table th { background: #1f4e79; color: white; padding: 7px;
-                          text-align: left; white-space: nowrap; }
-    table.data-table td { border-bottom: 1px solid #e6edf5; padding: 6px; vertical-align: top; }
-    table.data-table tr:nth-child(even) { background: #fbfdff; }
-    """
-    cards = "".join(
-        "<div class='kpi'><strong>"
-        f"{html.escape(str(key).replace('_', ' ').title())}</strong><br>"
-        f"{html.escape(str(value))}</div>"
-        for key, value in metadata.items()
-    )
-    sections = []
-    for name, records in tables.items():
-        sections.append(
-            f"<h2>{html.escape(name.replace('_', ' ').title())}</h2>"
-            "<div class='table-wrap'>"
-            f"{html_table(records=list(records), max_rows=max_rows)}"
-            "</div>"
-        )
-    path.write_text(
-        f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>{html.escape(title)}</title>
-<style>{css}</style>
-</head>
-<body>
-<h1>{html.escape(title)}</h1>
-<p class="note">
-This report combines post-build benchmark interpretation outputs. It can include
-LCA summaries, AI-ready training data, and optional call-calibrator evaluation.
-The database build itself is intentionally separate from these post-screening steps.
-</p>
-{cards}
-{''.join(sections)}
-</body>
-</html>
-""",
-        encoding="utf-8",
-    )
+    page = report_page(title=title,
+        guide="The lowest common ancestor summarises shared taxonomic support. Read it alongside the species calls. Model evaluation describes the labelled subset.",
+        metrics={key.replace("_", " ").title(): value for key,value in metadata.items()},
+        sections=[(name.replace("_", " ").title(), html_table(records=rows, max_rows=max_rows))
+                  for name, rows in tables.items()])
+    path.write_text(page, encoding="utf-8")
     if logger:
-        logger.info("Wrote HTML report: %s", path)
+        logger.info("Wrote HTML report to %s", path)
 
 
 def write_excel_workbook(

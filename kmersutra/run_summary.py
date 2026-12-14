@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import html
 import logging
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from kmersutra.io import read_tsv
+from kmersutra.reporting import report_page, table_fragment
 
 
 def _safe_int(value: object) -> int:
@@ -204,50 +204,15 @@ def write_run_summary_html(
     output_path : str or pathlib.Path
         Output HTML path.
     """
-    def table(title: str, records: list[dict[str, object]], max_rows: int = 500) -> str:
-        if not records:
-            return f"<h2>{html.escape(title)}</h2><p>No records available.</p>"
-        columns = list(records[0].keys())
-        head = "".join(f"<th>{html.escape(column)}</th>" for column in columns)
-        rows = []
-        for record in records[:max_rows]:
-            cells = "".join(html.escape(str(record.get(column, ""))) for column in columns)
-            cells = "".join(f"<td>{html.escape(str(record.get(column, '')))}</td>" for column in columns)
-            rows.append(f"<tr>{cells}</tr>")
-        return (
-            f"<h2>{html.escape(title)}</h2>"
-            "<div class='table-wrap'><table>"
-            f"<thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
-        )
-
-    style = """
-    <style>
-      body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f7f9fc; color: #1a1a1a; }
-      .container { max-width: 1500px; margin: 0 auto; padding: 32px; background: white; }
-      h1, h2 { color: #1f4e79; }
-      .note { background: #eef5fb; border-left: 5px solid #1f4e79; padding: 12px 16px; margin: 18px 0; }
-      .table-wrap { overflow-x: auto; border: 1px solid #dbe5f0; border-radius: 8px; margin-bottom: 28px; }
-      table { border-collapse: collapse; width: 100%; font-size: 13px; }
-      th { background: #1f4e79; color: white; padding: 8px; text-align: left; }
-      td { border-top: 1px solid #e4edf5; padding: 7px; vertical-align: top; }
-      tr:nth-child(even) { background: #f9fbfd; }
-    </style>
-    """
-    page = (
-        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-        f"<title>KmerSutra run summary</title>{style}</head><body><div class='container'>"
-        "<h1>KmerSutra run summary</h1>"
-        "<div class='note'>Calls labelled <strong>present_in_mixed_sample</strong> indicate "
-        "that more than one species independently passed the evidence thresholds. This is "
-        "expected in deliberately mixed spike-in samples and should not be interpreted as an "
-        "off-target conflict by itself.</div>"
-        + table("Call counts", call_count_rows)
-        + table("By spike level", by_spike_rows)
-        + table("Species-long summary", species_long_rows)
-        + table("Raw wide summary", [dict(row) for row in summary_records])
-        + "</div></body></html>"
-    )
-    Path(output_path).write_text(page, encoding="utf-8")
+    tables = [("Call counts", call_count_rows), ("By spike level", by_spike_rows),
+              ("Species-long summary", species_long_rows), ("Raw wide summary", summary_records)]
+    page = report_page(title="KmerSutra run summary",
+        guide="The label present_in_mixed_sample means that several species passed the reporting rules. Check each against the expected mixture before counting additional calls.",
+        metrics={"Sample rows":len(summary_records),"Species rows":len(species_long_rows)},
+        sections=[(name, table_fragment(records=rows[:500],total=len(rows))) for name,rows in tables])
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page, encoding="utf-8")
 
 
 def write_run_summary_excel(

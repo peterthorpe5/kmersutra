@@ -9,7 +9,6 @@ from pathlib import Path
 from kmersutra.io import read_tsv
 from kmersutra.screen_reads import KmerHit
 
-
 SPECIES_EVIDENCE_FIELDNAMES = [
     "sample_id",
     "species_name",

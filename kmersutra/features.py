@@ -16,7 +16,6 @@ from pathlib import Path
 from kmersutra.io import read_tsv, write_tsv
 from kmersutra.screen_reads import KmerHit
 
-
 METADATA_COLUMNS = {
     "sample_id",
     "sequence_id",

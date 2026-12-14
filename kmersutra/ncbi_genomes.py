@@ -19,15 +19,16 @@ import http.client
 import json
 import logging
 import re
-import shutil
 import sys
 import time
-from xml.parsers.expat import ExpatError
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from xml.parsers.expat import ExpatError
+
+from kmersutra.atomic import copy_complete_file
 
 Entrez: object | None = None
 
@@ -1243,10 +1244,9 @@ def download_file(
             LOGGER.info("Downloading %s", url)
             request = Request(url, headers=headers)
             with urlopen(request, timeout=60) as response:
-                with out_path.open("wb") as output_handle:
-                    shutil.copyfileobj(response, output_handle, length=1024 * 1024)
+                copy_complete_file(source=response, destination=out_path)
             return "downloaded"
-        except (HTTPError, URLError, TimeoutError, OSError) as exc:
+        except (HTTPError, URLError, TimeoutError, OSError, http.client.IncompleteRead) as exc:
             last_error = exc
             LOGGER.warning(
                 "Download failed on attempt %s/%s for %s: %s",
@@ -1268,8 +1268,7 @@ def decompress_gzip(gzip_path: Path, out_path: Path, force: bool = False) -> str
         return "exists"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(gzip_path, "rb") as input_handle:
-        with out_path.open("wb") as output_handle:
-            shutil.copyfileobj(input_handle, output_handle, length=1024 * 1024)
+        copy_complete_file(source=input_handle, destination=out_path)
     return "decompressed"
 
 
@@ -1400,9 +1399,20 @@ def metadata_to_kmersutra_config_rows(
 def write_run_config(path: Path, args: argparse.Namespace, plans: list[TaxonPlan]) -> None:
     """Write a JSON run configuration for reproducibility."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    options = vars(args).copy()
+    if options.get("api_key"):
+        options["api_key"] = "[redacted]"
+    command = list(sys.argv)
+    for index, token in enumerate(sys.argv):
+        option, separator, _ = token.partition("=")
+        if option.startswith("--a") and "--api_key".startswith(option):
+            if separator:
+                command[index] = f"{option}=[redacted]"
+            elif index + 1 < len(command):
+                command[index + 1] = "[redacted]"
     payload = {
-        "command": sys.argv,
-        "arguments": vars(args),
+        "command": command,
+        "arguments": options,
         "taxon_plans": [plan.__dict__ for plan in plans],
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }

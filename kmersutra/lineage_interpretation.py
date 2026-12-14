@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable
 
-
 REPORTABLE_SPECIES_CALLS = {
     "present_high_confidence",
     "present_in_mixed_sample",

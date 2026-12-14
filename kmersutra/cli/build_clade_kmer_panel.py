@@ -5,31 +5,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from kmersutra.build_panel import DiagnosticKmer, build_panel
-from kmersutra.config import load_genome_config
-from kmersutra.io import write_json, write_tsv
-from kmersutra.marker_selection import MarkerSelectionConfig, select_genome_spread_markers
-from kmersutra.module_export import (
-    DEFAULT_GATE_RANKS,
-    ModuleExportConfig,
-    export_hierarchical_modules_from_panel,
-)
-from kmersutra.logging_utils import configure_logging
-from kmersutra.parquet_modules import export_global_candidate_module
-from kmersutra.panel_parquet import (
-    OptionalParquetDependencyError,
-    derive_panel_parquet_path,
-    pyarrow_available,
-    write_panel_parquet,
-)
-from kmersutra.module_export import read_panel_records
-from kmersutra.profiling import WorkflowProfiler
-from kmersutra.reporting import write_html_report
-from kmersutra.resource_monitor import ResourceMonitor
 from kmersutra.all_candidate_evidence import (
     build_all_candidate_evidence_sqlite,
     iter_retained_all_candidate_diagnostics,
 )
+from kmersutra.build_panel import DiagnosticKmer, build_panel
+from kmersutra.config import load_genome_config
 from kmersutra.global_candidate_evidence import (
     build_global_candidate_evidence_sqlite,
     format_max_per_genome_bin_by_k,
@@ -37,6 +18,25 @@ from kmersutra.global_candidate_evidence import (
     parse_max_per_genome_bin_by_k_spec,
     summarise_candidate_universe_audit_sqlite,
 )
+from kmersutra.io import write_json, write_tsv
+from kmersutra.logging_utils import configure_logging
+from kmersutra.marker_selection import MarkerSelectionConfig, select_genome_spread_markers
+from kmersutra.module_export import (
+    DEFAULT_GATE_RANKS,
+    ModuleExportConfig,
+    export_hierarchical_modules_from_panel,
+    read_panel_records,
+)
+from kmersutra.panel_parquet import (
+    OptionalParquetDependencyError,
+    derive_panel_parquet_path,
+    pyarrow_available,
+    write_panel_parquet,
+)
+from kmersutra.parquet_modules import export_global_candidate_module
+from kmersutra.profiling import WorkflowProfiler
+from kmersutra.reporting import write_html_report
+from kmersutra.resource_monitor import ResourceMonitor
 from kmersutra.target_evidence import (
     build_target_evidence_sqlite,
     iter_target_evidence_diagnostics,

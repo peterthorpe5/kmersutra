@@ -89,9 +89,6 @@ exclude = ["tests*", "kmersutra_ai_validation*"]
 [tool.coverage.run]
 branch = true
 source = ["kmersutra"]
-omit = [
-    "kmersutra/cli/*",
-]
 
 [tool.coverage.report]
 exclude_also = [

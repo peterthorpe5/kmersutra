@@ -14,13 +14,12 @@ from kmersutra.global_candidate_evidence import (
 from kmersutra.io import write_json, write_tsv
 from kmersutra.logging_utils import configure_logging
 from kmersutra.parquet_modules import (
-    import_global_kmer_parquets_to_sqlite,
     export_global_candidate_module,
+    import_global_kmer_parquets_to_sqlite,
     resolve_global_kmer_parquet_paths,
 )
 from kmersutra.reporting import write_html_report
 from kmersutra.taxonomy import CORE_RANK_ORDER, TaxonomyDatabase
-
 
 PANEL_FIELDNAMES = [
     "kmer",
