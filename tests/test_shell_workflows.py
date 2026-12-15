@@ -34,12 +34,7 @@ class TestShellWorkflows(unittest.TestCase):
 
     def test_zymo_submit_help_documents_named_paths(self) -> None:
         """The restored Zymo submitter should expose named path options."""
-        path = (
-            REPOSITORY_ROOT
-            / "benchmarks"
-            / "zymo_d6300_ont"
-            / "submit_zymo_d6300_screen.sh"
-        )
+        path = REPOSITORY_ROOT / "benchmarks" / "zymo_d6300_ont" / "submit_zymo_d6300_screen.sh"
         completed = subprocess.run(
             ["bash", str(path), "--help"],
             check=False,
@@ -72,10 +67,7 @@ class TestShellWorkflows(unittest.TestCase):
     def test_atcc_reference_submit_help_documents_required_inputs(self) -> None:
         """The ATCC reference builder should require explicit provenance inputs."""
         path = (
-            REPOSITORY_ROOT
-            / "benchmarks"
-            / "atcc_msa1003_hifi"
-            / "submit_atcc_reference_panel.sh"
+            REPOSITORY_ROOT / "benchmarks" / "atcc_msa1003_hifi" / "submit_atcc_reference_panel.sh"
         )
         completed = subprocess.run(
             ["bash", str(path), "--help"],

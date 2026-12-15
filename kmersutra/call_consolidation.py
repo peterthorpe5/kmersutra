@@ -59,14 +59,10 @@ CONSOLIDATED_CALL_FIELDNAMES = [
 def normalise_taxon_name(*, value: object) -> str:
     """Normalise a taxon label for robust matching.
 
-    Parameters
-    ----------
-    value : object
-        Raw taxon label.
+    Args:
+        value: Raw taxon label.
 
-    Returns
-    -------
-    str
+    Returns:
         Lower-case, whitespace-normalised taxon label.
     """
     if value is None:
@@ -79,14 +75,10 @@ def normalise_taxon_name(*, value: object) -> str:
 def extract_genus(*, species_name: object) -> str:
     """Extract the first binomial token as a genus proxy.
 
-    Parameters
-    ----------
-    species_name : object
-        Raw species name.
+    Args:
+        species_name: Raw species name.
 
-    Returns
-    -------
-    str
+    Returns:
         Normalised genus token, or an empty string when unavailable.
     """
     label = normalise_taxon_name(value=species_name)
@@ -98,18 +90,12 @@ def extract_genus(*, species_name: object) -> str:
 def numeric_value(*, row: Mapping[str, object], key: str, default: float = 0.0) -> float:
     """Return a numeric field from a row with defensive coercion.
 
-    Parameters
-    ----------
-    row : Mapping[str, object]
-        Input record.
-    key : str
-        Field to parse.
-    default : float, optional
-        Value returned for missing, blank or unparsable fields.
+    Args:
+        row: Input record.
+        key: Field to parse.
+        default: Value returned for missing, blank or unparsable fields.
 
-    Returns
-    -------
-    float
+    Returns:
         Parsed value.
     """
     value = row.get(key, default)
@@ -127,20 +113,14 @@ def numeric_value(*, row: Mapping[str, object], key: str, default: float = 0.0) 
 def read_taxon_list(*, path: str | Path | None) -> list[str]:
     """Read one taxon label per line from a text file.
 
-    Parameters
-    ----------
-    path : str, pathlib.Path or None
-        Optional file path.
+    Args:
+        path: Optional file path.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Normalised taxon labels, preserving first-seen order.
 
-    Raises
-    ------
-    FileNotFoundError
-        If a non-empty path is supplied but does not exist.
+    Raises:
+        FileNotFoundError: If a non-empty path is supplied but does not exist.
     """
     if path is None or str(path).strip() == "":
         return []
@@ -167,16 +147,11 @@ def merge_background_taxa(
 ) -> set[str]:
     """Merge background-candidate labels from CLI values and a file.
 
-    Parameters
-    ----------
-    background_candidate_taxa : sequence of str or None, optional
-        Taxon labels supplied directly.
-    background_candidate_file : str, pathlib.Path or None, optional
-        Optional text file with one taxon label per line.
+    Args:
+        background_candidate_taxa: Taxon labels supplied directly.
+        background_candidate_file: Optional text file with one taxon label per line.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Normalised taxon labels.
     """
     labels = {
@@ -191,14 +166,10 @@ def merge_background_taxa(
 def is_reportable_species_call(*, call: object) -> bool:
     """Return whether a call label represents reportable species presence.
 
-    Parameters
-    ----------
-    call : object
-        Call label.
+    Args:
+        call: Call label.
 
-    Returns
-    -------
-    bool
+    Returns:
         True for reportable species calls.
     """
     return str(call) in REPORTABLE_SPECIES_CALLS
@@ -207,14 +178,10 @@ def is_reportable_species_call(*, call: object) -> bool:
 def _rank_species_rows(*, rows: Sequence[dict[str, object]]) -> list[dict[str, object]]:
     """Sort species rows by descending support.
 
-    Parameters
-    ----------
-    rows : sequence of dict
-        Species-call rows.
+    Args:
+        rows: Species-call rows.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Ranked rows.
     """
     return sorted(
@@ -237,20 +204,13 @@ def _dominates_candidate(
 ) -> tuple[bool, float, float]:
     """Return whether a primary species dominates a candidate species.
 
-    Parameters
-    ----------
-    primary : Mapping[str, object]
-        Highest-supported same-genus species row.
-    candidate : Mapping[str, object]
-        Candidate row being evaluated.
-    min_margin : int
-        Minimum unique-k-mer margin for demotion.
-    min_ratio : float
-        Minimum primary/candidate unique-k-mer ratio for demotion.
+    Args:
+        primary: Highest-supported same-genus species row.
+        candidate: Candidate row being evaluated.
+        min_margin: Minimum unique-k-mer margin for demotion.
+        min_ratio: Minimum primary/candidate unique-k-mer ratio for demotion.
 
-    Returns
-    -------
-    tuple[bool, float, float]
+    Returns:
         Whether the candidate is dominated, the margin and the ratio.
     """
     primary_unique = numeric_value(row=primary, key="n_unique_kmers")
@@ -275,41 +235,28 @@ def consolidate_species_calls(
 ) -> list[dict[str, object]]:
     """Consolidate raw species calls into reportable interpretation layers.
 
-    Parameters
-    ----------
-    species_calls : iterable of mappings
-        Raw species-call rows from thresholding.
-    background_candidate_taxa : sequence of str, set of str or None, optional
-        Taxa treated as plausible empirical-background candidates rather than
-        ordinary off-target species calls.
-    demote_same_genus_neighbours : bool, optional
-        Whether to demote dominated same-genus reportable species calls to
-        neighbouring-lineage evidence.
-    dominant_species_min_margin : int, optional
-        Minimum unique-k-mer margin required for same-genus demotion.
-    dominant_species_min_ratio : float, optional
-        Minimum primary/candidate unique-k-mer ratio required for demotion.
-    same_genus_reportable_min_fraction : float, optional
-        Optional co-dominance gate for same-genus reportable species. When set
-        above zero, a non-primary same-genus species must have at least this
-        fraction of the primary species unique-k-mer support to remain a
-        reportable species call. Species below the fraction are retained as
-        ``neighbour_lineage_evidence`` rather than discarded. The default of
-        zero preserves existing behaviour.
-    logger : logging.Logger or None, optional
-        Optional logger for summary messages.
+    Args:
+        species_calls: Raw species-call rows from thresholding.
+        background_candidate_taxa: Taxa treated as plausible empirical-background candidates rather
+            than ordinary off-target species calls.
+        demote_same_genus_neighbours: Whether to demote dominated same-genus reportable species
+            calls to neighbouring-lineage evidence.
+        dominant_species_min_margin: Minimum unique-k-mer margin required for same-genus demotion.
+        dominant_species_min_ratio: Minimum primary/candidate unique-k-mer ratio required for
+            demotion.
+        same_genus_reportable_min_fraction: Optional co-dominance gate for same-genus reportable
+            species. When set above zero, a non-primary same-genus species must have at least this
+            fraction of the primary species unique-k-mer support to remain a reportable species
+            call. Species below the fraction are retained as ``neighbour_lineage_evidence`` rather
+            than discarded. The default of zero preserves existing behaviour.
+        logger: Optional logger for summary messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
-        Consolidated call rows. The original call is retained in
-        ``pre_consolidation_call`` and the reportable call is written to
-        ``call``.
+    Returns:
+        Consolidated call rows. The original call is retained in ``pre_consolidation_call`` and the
+            reportable call is written to ``call``.
     """
     if not 0.0 <= same_genus_reportable_min_fraction <= 1.0:
-        raise ValueError(
-            "same_genus_reportable_min_fraction must be between 0 and 1"
-        )
+        raise ValueError("same_genus_reportable_min_fraction must be between 0 and 1")
     background_taxa = {
         normalise_taxon_name(value=taxon) for taxon in (background_candidate_taxa or [])
     }
@@ -391,7 +338,11 @@ def consolidate_species_calls(
             else:
                 report_layer = "reportable_species"
                 reason = "primary_species_for_sample_genus"
-        elif call in {"neighbour_lineage_evidence", "observed_below_threshold", "present_low_confidence"}:
+        elif call in {
+            "neighbour_lineage_evidence",
+            "observed_below_threshold",
+            "present_low_confidence",
+        }:
             report_layer = "lineage_context"
             reason = "non_reportable_species_context"
         elif call == "not_detected":

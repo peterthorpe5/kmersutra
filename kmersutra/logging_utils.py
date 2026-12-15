@@ -13,17 +13,12 @@ def configure_logging(
 ) -> logging.Logger:
     """Configure package logging.
 
-    Parameters
-    ----------
-    log_file : str | pathlib.Path | None, optional
-        Optional path to a log file. Parent directories are created if needed.
-    verbose : bool, optional
-        If true, emit informational messages to stderr. Otherwise only warnings
-        and errors are shown on stderr.
+    Args:
+        log_file: Optional path to a log file. Parent directories are created if needed.
+        verbose: If true, emit informational messages to stderr. Otherwise only warnings and errors
+            are shown on stderr.
 
-    Returns
-    -------
-    logging.Logger
+    Returns:
         Configured KmerSutra logger.
     """
     logger = logging.getLogger("kmersutra")

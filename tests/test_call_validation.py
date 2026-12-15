@@ -11,7 +11,17 @@ from kmersutra.table_io import read_records_table, write_records_table
 
 
 def feature_row(index: int, label: str, species: str, panel: str) -> dict[str, object]:
-    """Build a compact transformed feature row."""
+    """Build a compact transformed feature row.
+
+    Args:
+        index: Zero-based position in the test input.
+        label: Label used in this fixture.
+        species: Species name for the test case.
+        panel: Flat panel file used for this task.
+
+    Returns:
+        Synthetic feature record.
+    """
     value = float(index + 1)
     return {
         "sample_id": f"sample_{index}",
@@ -73,9 +83,7 @@ class TestCallValidation(unittest.TestCase):
                 distance_quantile=1.0,
             )
             metrics = read_records_table(input_path=out_dir / "holdout_metrics.tsv")
-            model_exists = (
-                out_dir / "final_internal_calibrator_all_training.json"
-            ).exists()
+            model_exists = (out_dir / "final_internal_calibrator_all_training.json").exists()
         self.assertEqual(manifest["n_records"], 30)
         self.assertTrue(model_exists)
         self.assertTrue(metrics)

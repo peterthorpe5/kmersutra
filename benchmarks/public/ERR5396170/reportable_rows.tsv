@@ -1,0 +1,97 @@
+run	run_key	report_label	label_type	original_species	strain_name	n_unique_kmers	n_positive_sequences	n_k_values_positive	best_k	mixed_species_support_fraction	confidence_score	call
+Initial/full threshold	initial_full	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans								present_in_mixed_sample
+Initial/full threshold	initial_full	Escherichia coli	generic_species_row	Escherichia coli								present_in_mixed_sample
+Initial/full threshold	initial_full	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa								present_in_mixed_sample
+Initial/full threshold	initial_full	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae								present_in_mixed_sample
+Initial/full threshold	initial_full	Salmonella enterica	generic_species_row	Salmonella enterica								present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Bacillus subtilis	generic_species_row	Bacillus subtilis		2269	136068	4	151	0.0204	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Bacillus_subtilis__NRRL_B-354	official_reference_label_row	Bacillus subtilis	NRRL B-354	5874	131214	4	151	0.0527	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Cryptococcus_neoformans__VYD147	same_species_compatible_competitor_row	Cryptococcus neoformans	VYD147	219	31	4	151	0.002	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Cryptococcus_neoformans__VYD148	same_species_compatible_competitor_row	Cryptococcus neoformans	VYD148	174	20	4	151	0.0016	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Enterococcus_faecalis__NRRL_B-537	official_reference_label_row	Enterococcus faecalis	NRRL B-537	384	10055	4	151	0.0034	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Escherichia_coli__NRRL_B-1109	official_reference_label_row	Escherichia coli	NRRL B-1109	672	37521	4	151	0.006	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Limosilactobacillus_fermentum__KZN_LF1	same_species_compatible_competitor_row	Limosilactobacillus fermentum	KZN_LF1	369	889	4	151	0.0033	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Limosilactobacillus_fermentum__NRRL_B-1840	official_reference_label_row	Limosilactobacillus fermentum	NRRL B-1840	311	35518	4	151	0.0028	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Listeria_monocytogenes__FSL_F2-208	same_species_compatible_competitor_row	Listeria monocytogenes	FSL F2-208	146	40	4	151	0.0013	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Listeria_monocytogenes__NRRL_B-33116	official_reference_label_row	Listeria monocytogenes	NRRL B-33116	279	8019	4	151	0.0025	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Pseudomonas_aeruginosa__NRRL_B-3509	official_reference_label_row	Pseudomonas aeruginosa	NRRL B-3509	1096	9712	4	151	0.0098	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Saccharomyces_cerevisiae__NRRL_Y-567	official_reference_label_row	Saccharomyces cerevisiae	NRRL Y-567	3643	7856	4	151	0.0327	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Saccharomyces_cerevisiae__YJM1443	same_species_compatible_competitor_row	Saccharomyces cerevisiae	YJM1443	143	105	4	151	0.0013	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Salmonella_enterica__JCS-24	same_species_compatible_competitor_row	Salmonella enterica	JCS-24	147	575	4	151	0.0013	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Salmonella_enterica__NCTC6385	same_species_compatible_competitor_row	Salmonella enterica	NCTC6385	128	33	4	151	0.0011	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Salmonella_enterica__NRRL_B-4212	official_reference_label_row	Salmonella enterica	NRRL B-4212	185	2054	4	151	0.0017	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Staphylococcus_aureus__NRRL_B-41012	official_reference_label_row	Staphylococcus aureus	NRRL B-41012	922	27193	4	151	0.0083	1.0	present_in_mixed_sample
+minmixed 0.001	minmixed_0p001	Staphylococcus_aureus__Sau9	same_species_compatible_competitor_row	Staphylococcus aureus	Sau9	233	198	4	151	0.0021	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Bacillus subtilis	generic_species_row	Bacillus subtilis		2269	136068	4	151	0.0204	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Bacillus_subtilis__NRRL_B-354	official_reference_label_row	Bacillus subtilis	NRRL B-354	5874	131214	4	151	0.0527	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Escherichia_coli__NRRL_B-1109	official_reference_label_row	Escherichia coli	NRRL B-1109	672	37521	4	151	0.006	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Pseudomonas_aeruginosa__NRRL_B-3509	official_reference_label_row	Pseudomonas aeruginosa	NRRL B-3509	1096	9712	4	151	0.0098	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Saccharomyces_cerevisiae__NRRL_Y-567	official_reference_label_row	Saccharomyces cerevisiae	NRRL Y-567	3643	7856	4	151	0.0327	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.005	minmixed_0p005	Staphylococcus_aureus__NRRL_B-41012	official_reference_label_row	Staphylococcus aureus	NRRL B-41012	922	27193	4	151	0.0083	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Bacillus subtilis	generic_species_row	Bacillus subtilis		2269	136068	4	151	0.0204	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Bacillus_subtilis__NRRL_B-354	official_reference_label_row	Bacillus subtilis	NRRL B-354	5874	131214	4	151	0.0527	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Saccharomyces_cerevisiae__NRRL_Y-567	official_reference_label_row	Saccharomyces cerevisiae	NRRL Y-567	3643	7856	4	151	0.0327	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.01	minmixed_0p01	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Bacillus subtilis	generic_species_row	Bacillus subtilis		2269	136068	4	151	0.0204	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Bacillus_subtilis__NRRL_B-354	official_reference_label_row	Bacillus subtilis	NRRL B-354	5874	131214	4	151	0.0527	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Saccharomyces_cerevisiae__NRRL_Y-567	official_reference_label_row	Saccharomyces cerevisiae	NRRL Y-567	3643	7856	4	151	0.0327	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.02	minmixed_0p02	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Bacillus_subtilis__NRRL_B-354	official_reference_label_row	Bacillus subtilis	NRRL B-354	5874	131214	4	151	0.0527	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.05	minmixed_0p05	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Limosilactobacillus fermentum	generic_species_row	Limosilactobacillus fermentum		20241	820895	4	151	0.1817	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Listeria monocytogenes	generic_species_row	Listeria monocytogenes		12205	363775	4	151	0.1095	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample
+minmixed 0.10	minmixed_0p10	Staphylococcus aureus	generic_species_row	Staphylococcus aureus		13311	401078	4	151	0.1195	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Cryptococcus neoformans	generic_species_row	Cryptococcus neoformans		111412	77028	4	151	1.0	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Enterococcus faecalis	generic_species_row	Enterococcus faecalis		25199	420022	4	151	0.2262	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Escherichia coli	generic_species_row	Escherichia coli		41683	481062	4	151	0.3741	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Pseudomonas aeruginosa	generic_species_row	Pseudomonas aeruginosa		47327	333752	4	151	0.4248	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Saccharomyces cerevisiae	generic_species_row	Saccharomyces cerevisiae		103383	92427	4	151	0.9279	1.0	present_in_mixed_sample
+minmixed 0.20	minmixed_0p20	Salmonella enterica	generic_species_row	Salmonella enterica		29062	424755	4	151	0.2609	1.0	present_in_mixed_sample

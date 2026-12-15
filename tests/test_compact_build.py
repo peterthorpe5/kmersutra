@@ -103,12 +103,8 @@ class TestCompactBuild(unittest.TestCase):
                 k_values=[5],
                 compact_build=True,
             )
-        legacy_keys = {
-            (item.panel_type, item.k, item.kmer, item.species_name) for item in legacy
-        }
-        compact_keys = {
-            (item.panel_type, item.k, item.kmer, item.species_name) for item in compact
-        }
+        legacy_keys = {(item.panel_type, item.k, item.kmer, item.species_name) for item in legacy}
+        compact_keys = {(item.panel_type, item.k, item.kmer, item.species_name) for item in compact}
         self.assertEqual(compact_keys, legacy_keys)
 
     def test_compact_group_identifies_clade_core(self) -> None:
@@ -160,7 +156,14 @@ class TestCompactBuild(unittest.TestCase):
         self.assertTrue(all(item.species_name == "Alpha" for item in diagnostics))
 
     def _write_taxdump(self, root: Path) -> None:
-        """Write a tiny taxonomy dump for compact taxonomy tests."""
+        """Write a tiny taxonomy dump for compact taxonomy tests.
+
+        Args:
+            root: Base directory for the test data.
+
+        Returns:
+            None.
+        """
         root.mkdir(parents=True, exist_ok=True)
         (root / "nodes.dmp").write_text(
             "1\t|\t1\t|\tno rank\t|\n"

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kmersutra"
-version = "0.51.2"
-description = "Outgroup-aware k-mer framework for clade and species-resolved metagenomic detection"
+version = "0.52.0"
+description = "Assess species calls in metagenomes using markers of several lengths and outgroup references"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
@@ -89,9 +89,6 @@ exclude = ["tests*", "kmersutra_ai_validation*"]
 [tool.coverage.run]
 branch = true
 source = ["kmersutra"]
-omit = [
-    "kmersutra/cli/*",
-]
 
 [tool.coverage.report]
 exclude_also = [
@@ -99,9 +96,9 @@ exclude_also = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
 ]
-# Version 0.51.1 reaches 80% whole-package branch coverage. Keep CI at that
-# ratcheted floor while new work advances towards the 90% target.
-fail_under = 80
+# Also compare raw counts in scripts/coverage_summary.py to avoid rounding at 95%.
+precision = 2
+fail_under = 95.01
 show_missing = true
 skip_covered = false
 

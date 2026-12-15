@@ -14,22 +14,21 @@ from kmersutra.call_consolidation import (
     merge_background_taxa,
 )
 from kmersutra.features import FEATURE_FIELDNAMES, summarise_sequence_features
-from kmersutra.io import write_tsv
-from kmersutra.parquet_modules import OptionalParquetDependencyError
-from kmersutra.table_parquet import write_records_parquet
 from kmersutra.hierarchical import (
     MODULE_ACTIVATION_FIELDNAMES,
     load_module_manifest,
     screen_file_hierarchical,
 )
+from kmersutra.io import write_tsv
 from kmersutra.lineage_interpretation import (
     LINEAGE_INTERPRETATION_FIELDNAMES,
     interpret_lineage_evidence,
 )
-from kmersutra.profiling import WorkflowProfiler
 from kmersutra.logging_utils import configure_logging
-from kmersutra.reporting import write_html_report
 from kmersutra.panel_cache import load_panel_with_cache
+from kmersutra.parquet_modules import OptionalParquetDependencyError
+from kmersutra.profiling import WorkflowProfiler
+from kmersutra.reporting import write_html_report
 from kmersutra.screen_reads import (
     deduplicate_hits,
     filter_panel_index_by_species,
@@ -46,15 +45,14 @@ from kmersutra.summarise_hits import (
     summarise_species_hits,
     summarise_taxonomic_hits,
 )
+from kmersutra.table_parquet import write_records_parquet
 from kmersutra.thresholds import apply_species_call_preset, call_species_presence
 
 
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -376,14 +374,10 @@ def _deduplicate_species_metadata(
 ) -> list[dict[str, str]]:
     """Deduplicate panel species metadata records.
 
-    Parameters
-    ----------
-    records : list[dict[str, str]]
-        Species metadata records.
+    Args:
+        records: Species metadata records.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Deduplicated records in first-seen order.
     """
     seen: set[tuple[str, str]] = set()
@@ -404,16 +398,11 @@ def load_expected_species_for_screening(
 ) -> list[dict[str, str]]:
     """Load expected species metadata from a panel or module manifest.
 
-    Parameters
-    ----------
-    panel_path : str or None
-        Single flat panel path.
-    module_manifest_path : str or None
-        Hierarchical module manifest path.
+    Args:
+        panel_path: Single flat panel path.
+        module_manifest_path: Hierarchical module manifest path.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Deduplicated species metadata records.
     """
     records: list[dict[str, str]] = []
@@ -430,7 +419,6 @@ def load_expected_species_for_screening(
     return _deduplicate_species_metadata(records=records)
 
 
-
 def maybe_write_parquet_table(
     *,
     records: list[dict[str, object]],
@@ -441,18 +429,15 @@ def maybe_write_parquet_table(
 ) -> None:
     """Write an optional Parquet companion table.
 
-    Parameters
-    ----------
-    records : list of dict
-        Records to write.
-    output_path : pathlib.Path
-        Parquet output path.
-    fieldnames : list of str
-        Stable output column order.
-    enabled : bool
-        Whether Parquet output was requested.
-    logger : logging.Logger
-        Logger used for diagnostics.
+    Args:
+        records: Records to write.
+        output_path: Parquet output path.
+        fieldnames: Stable output column order.
+        enabled: Whether Parquet output was requested.
+        logger: Logger used for diagnostics.
+
+    Returns:
+        None.
     """
     if not enabled:
         return
@@ -482,22 +467,14 @@ def select_fuzzy_rescue_species(
 ) -> list[str]:
     """Select exact-evidence candidate species for fuzzy long-k rescue.
 
-    Parameters
-    ----------
-    evidence_records : list of dict
-        Exact-pass species evidence rows.
-    max_species : int
-        Maximum number of candidate species to rescue.
-    min_unique_kmers : int
-        Minimum exact-pass unique k-mers required.
-    min_positive_sequences : int
-        Minimum exact-pass positive sequences required.
-    logger : logging.Logger
-        Logger used for diagnostics.
+    Args:
+        evidence_records: Exact-pass species evidence rows.
+        max_species: Maximum number of candidate species to rescue.
+        min_unique_kmers: Minimum exact-pass unique k-mers required.
+        min_positive_sequences: Minimum exact-pass positive sequences required.
+        logger: Logger used for diagnostics.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Candidate species names, ordered by decreasing exact support.
     """
     if max_species <= 0:
@@ -556,18 +533,12 @@ def screen_single_panel_with_optional_two_stage_rescue(
 ) -> list:
     """Screen a single panel, using exact-first fuzzy rescue when requested.
 
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Parsed command-line arguments.
-    logger : logging.Logger
-        Logger for progress and diagnostics.
-    profile_records : list of dict or None
-        Optional profile sink.
+    Args:
+        args: Parsed command-line arguments.
+        logger: Logger for progress and diagnostics.
+        profile_records: Optional profile sink.
 
-    Returns
-    -------
-    list
+    Returns:
         Diagnostic k-mer hit records.
     """
     two_stage_rescue = (
@@ -608,11 +579,13 @@ def screen_single_panel_with_optional_two_stage_rescue(
     )
     panel_seconds = time.perf_counter() - panel_start
     if profile_records is not None:
-        profile_records.append({
-            "stage": "load_panel",
-            "seconds": f"{panel_seconds:.6f}",
-            "detail": f"{panel_source};two_stage_rescue",
-        })
+        profile_records.append(
+            {
+                "stage": "load_panel",
+                "seconds": f"{panel_seconds:.6f}",
+                "detail": f"{panel_source};two_stage_rescue",
+            }
+        )
     logger.info(
         "Loaded panel from %s with %d k values and %d unique panel k-mer keys in %.3fs",
         panel_source,
@@ -686,15 +659,17 @@ def screen_single_panel_with_optional_two_stage_rescue(
     fuzzy_profile_seconds = time.perf_counter() - fuzzy_profile_start
     fuzzy_hits = [hit for hit in rescue_hits_all if hit.mismatches > 0]
     if profile_records is not None:
-        profile_records.append({
-            "stage": "two_stage_fuzzy_rescue",
-            "seconds": f"{fuzzy_profile_seconds:.6f}",
-            "detail": (
-                f"candidate_species={len(rescue_species)};"
-                f"rescue_panel_keys={n_rescue_keys};"
-                f"fuzzy_hits={len(fuzzy_hits)}"
-            ),
-        })
+        profile_records.append(
+            {
+                "stage": "two_stage_fuzzy_rescue",
+                "seconds": f"{fuzzy_profile_seconds:.6f}",
+                "detail": (
+                    f"candidate_species={len(rescue_species)};"
+                    f"rescue_panel_keys={n_rescue_keys};"
+                    f"fuzzy_hits={len(fuzzy_hits)}"
+                ),
+            }
+        )
     logger.info(
         "Fuzzy rescue found %d fuzzy hits from %d total rescue-pass hits",
         len(fuzzy_hits),
@@ -711,13 +686,13 @@ def screen_single_panel_with_optional_two_stage_rescue(
 def resolve_screening_preset(*, args: argparse.Namespace, logger: logging.Logger) -> None:
     """Resolve screening-preset defaults in-place.
 
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Parsed command-line arguments. ``max_mismatches`` and ``fuzzy_min_k``
-        are updated when omitted.
-    logger : logging.Logger
-        Logger used to record the resolved behaviour.
+    Args:
+        args: Parsed command-line arguments. ``max_mismatches`` and ``fuzzy_min_k`` are updated
+            when omitted.
+        logger: Logger used to record the resolved behaviour.
+
+    Returns:
+        None.
     """
     if args.screen_preset == "raw_ont_sensitive":
         if args.max_mismatches is None:
@@ -736,7 +711,11 @@ def resolve_screening_preset(*, args: argparse.Namespace, logger: logging.Logger
 
 
 def main() -> None:
-    """Run the sequence screening workflow."""
+    """Run the sequence screening workflow.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -762,9 +741,7 @@ def main() -> None:
     if args.screen_mode == "flat" and not args.panel:
         raise ValueError("--panel is required when --screen_mode flat is used")
     if args.screen_mode == "hierarchical" and not args.module_manifest and not args.panel:
-        raise ValueError(
-            "--module_manifest or --panel is required for hierarchical screening"
-        )
+        raise ValueError("--module_manifest or --panel is required for hierarchical screening")
     call_settings = apply_species_call_preset(
         preset_name=args.call_preset,
         min_unique_kmers=args.min_unique_kmers,
@@ -822,7 +799,11 @@ def main() -> None:
     profiler = WorkflowProfiler() if args.profile else None
     screen_profile_records: list[dict[str, object]] = []
 
-    with (profiler.time_stage(stage="load_expected_species", detail="panel_metadata") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="load_expected_species", detail="panel_metadata")
+        if profiler
+        else nullcontext()
+    ):
         expected_species = load_expected_species_for_screening(
             panel_path=args.panel,
             module_manifest_path=args.module_manifest,
@@ -854,9 +835,7 @@ def main() -> None:
         module_activation_records = hierarchical_result.activation_records
     else:
         if args.screen_mode == "hierarchical":
-            logger.info(
-                "No module manifest supplied; using single-panel compatibility fallback"
-            )
+            logger.info("No module manifest supplied; using single-panel compatibility fallback")
         hits = screen_single_panel_with_optional_two_stage_rescue(
             args=args,
             logger=logger,
@@ -864,9 +843,17 @@ def main() -> None:
         )
     logger.info("Detected %d diagnostic k-mer hits", len(hits))
 
-    with (profiler.time_stage(stage="summarise_sequence_features", detail="ml_features") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="summarise_sequence_features", detail="ml_features")
+        if profiler
+        else nullcontext()
+    ):
         sequence_features = summarise_sequence_features(hits=hits, logger=logger)
-    with (profiler.time_stage(stage="summarise_hits", detail="sample_species") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="summarise_hits", detail="sample_species")
+        if profiler
+        else nullcontext()
+    ):
         hit_summary = summarise_species_hits(hits=hits)
         observed_evidence = summarise_sample_species_evidence(species_summary=hit_summary)
         evidence = complete_sample_species_evidence(
@@ -880,7 +867,11 @@ def main() -> None:
         )
     logger.info("Built %d completed species evidence rows", len(evidence))
     logger.info("Built %d taxonomic evidence rows", len(taxonomic_evidence))
-    with (profiler.time_stage(stage="call_species_presence", detail="thresholds") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="call_species_presence", detail="thresholds")
+        if profiler
+        else nullcontext()
+    ):
         detection_calls = call_species_presence(
             evidence_records=evidence,
             min_unique_kmers=int(call_settings["min_unique_kmers"]),
@@ -895,9 +886,7 @@ def main() -> None:
             min_unique_kmer_margin=args.min_unique_kmer_margin,
             min_unique_kmer_ratio=args.min_unique_kmer_ratio,
             low_evidence_call=str(call_settings["low_evidence_call"]),
-            min_mixed_species_fraction=float(
-                call_settings["min_mixed_species_fraction"]
-            ),
+            min_mixed_species_fraction=float(call_settings["min_mixed_species_fraction"]),
         )
     logger.info("Built %d raw species detection-call rows", len(detection_calls))
 
@@ -922,7 +911,11 @@ def main() -> None:
         )
     logger.info("Built %d report-layer species detection-call rows", len(detection_calls))
 
-    with (profiler.time_stage(stage="interpret_lineage_evidence", detail="unresolved_novelty") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="interpret_lineage_evidence", detail="unresolved_novelty")
+        if profiler
+        else nullcontext()
+    ):
         lineage_interpretation = interpret_lineage_evidence(
             species_calls=detection_calls,
             taxonomic_evidence=taxonomic_evidence,
@@ -957,15 +950,21 @@ def main() -> None:
     if args.no_read_level_hits:
         logger.info("Skipping read-level hit output by user request")
         write_tsv(
-            records=[{
-                "sample_id": args.sample_id,
-                "note": "read-level hit output disabled; use without --no_read_level_hits to write this file",
-            }],
+            records=[
+                {
+                    "sample_id": args.sample_id,
+                    "note": "read-level hit output disabled; use without --no_read_level_hits to write this file",
+                }
+            ],
             output_path=out_dir / "read_level_species_kmer_hits.disabled.tsv",
             fieldnames=["sample_id", "note"],
         )
     else:
-        with (profiler.time_stage(stage="write_read_level_hits", detail=f"hits={len(hits)}") if profiler else nullcontext()):
+        with (
+            profiler.time_stage(stage="write_read_level_hits", detail=f"hits={len(hits)}")
+            if profiler
+            else nullcontext()
+        ):
             write_tsv(
                 records=[hit.to_record() for hit in hits],
                 output_path=out_dir / "read_level_species_kmer_hits.tsv.gz",
@@ -1076,7 +1075,11 @@ def main() -> None:
         output_path=out_dir / "module_activation.tsv",
         fieldnames=MODULE_ACTIVATION_FIELDNAMES,
     )
-    with (profiler.time_stage(stage="write_html_report", detail="species_detection_report") if profiler else nullcontext()):
+    with (
+        profiler.time_stage(stage="write_html_report", detail="species_detection_report")
+        if profiler
+        else nullcontext()
+    ):
         write_html_report(
             output_path=out_dir / "species_detection_report.html",
             title="KmerSutra species detection report",

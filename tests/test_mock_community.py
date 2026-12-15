@@ -21,7 +21,14 @@ class TestMockCommunityTruth(unittest.TestCase):
     """Test truth-manifest validation and call labelling."""
 
     def write_truth(self, directory: Path) -> Path:
-        """Write a minimal truth manifest."""
+        """Write a minimal truth manifest.
+
+        Args:
+            directory: Directory in which to write the fixture.
+
+        Returns:
+            Path of the test truth manifest.
+        """
         path = directory / "truth.tsv"
         path.write_text(
             "benchmark_id\torganism_id\tspecies_name\t"
@@ -37,9 +44,7 @@ class TestMockCommunityTruth(unittest.TestCase):
     def test_load_truth_manifest_validates_and_normalises(self) -> None:
         """Truth records should retain aliases and normalised accessions."""
         with tempfile.TemporaryDirectory() as temporary:
-            truth = load_truth_manifest(
-                manifest_path=self.write_truth(Path(temporary))
-            )
+            truth = load_truth_manifest(manifest_path=self.write_truth(Path(temporary)))
         self.assertEqual(len(truth), 2)
         self.assertIn("old alpha", truth[0].accepted_species_names)
         self.assertEqual(truth[0].truth_sequence_accessions, {"NC_000001"})
@@ -56,9 +61,7 @@ class TestMockCommunityTruth(unittest.TestCase):
     def test_classify_expected_reportable_species(self) -> None:
         """A reportable expected species should become expected_target."""
         with tempfile.TemporaryDirectory() as temporary:
-            truth = load_truth_manifest(
-                manifest_path=self.write_truth(Path(temporary))
-            )
+            truth = load_truth_manifest(manifest_path=self.write_truth(Path(temporary)))
         mapping = truth_by_species(truth_records=truth)
         labelled = classify_mock_truth_category(
             record={
@@ -74,9 +77,7 @@ class TestMockCommunityTruth(unittest.TestCase):
     def test_classify_unexpected_reportable_species(self) -> None:
         """A reportable unexpected species should be an off-target."""
         with tempfile.TemporaryDirectory() as temporary:
-            truth = load_truth_manifest(
-                manifest_path=self.write_truth(Path(temporary))
-            )
+            truth = load_truth_manifest(manifest_path=self.write_truth(Path(temporary)))
         labelled = classify_mock_truth_category(
             record={
                 "species_name": "Species gamma",
@@ -93,9 +94,7 @@ class TestMockCommunityTruth(unittest.TestCase):
     def test_build_feature_records_preserves_ai_features(self) -> None:
         """Generic labelling should retain numeric AI feature construction."""
         with tempfile.TemporaryDirectory() as temporary:
-            truth = load_truth_manifest(
-                manifest_path=self.write_truth(Path(temporary))
-            )
+            truth = load_truth_manifest(manifest_path=self.write_truth(Path(temporary)))
         records = build_mock_ai_feature_records(
             records=[
                 {

@@ -12,14 +12,10 @@ from dataclasses import dataclass
 class TimingRecord:
     """A single named timing measurement.
 
-    Attributes
-    ----------
-    stage : str
-        Name of the workflow stage.
-    seconds : float
-        Elapsed wall-clock time in seconds.
-    detail : str
-        Optional human-readable details about the stage.
+    Attributes:
+        stage (str): Name of the workflow stage.
+        seconds (float): Elapsed wall-clock time in seconds.
+        detail (str): Optional human-readable details about the stage.
     """
 
     stage: str
@@ -29,9 +25,7 @@ class TimingRecord:
     def to_record(self) -> dict[str, object]:
         """Convert the timing record to a serialisable dictionary.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Dictionary representation of the timing record.
         """
         return {
@@ -49,23 +43,22 @@ class WorkflowProfiler:
     """
 
     def __init__(self) -> None:
-        """Initialise an empty profiler."""
+        """Initialise an empty profiler.
+
+        Returns:
+            None.
+        """
         self.records: list[TimingRecord] = []
 
     @contextmanager
     def time_stage(self, *, stage: str, detail: str = "") -> Iterator[None]:
         """Measure a block of code as a named workflow stage.
 
-        Parameters
-        ----------
-        stage : str
-            Name of the workflow stage.
-        detail : str, optional
-            Optional details to write alongside the timing.
+        Args:
+            stage: Name of the workflow stage.
+            detail: Optional details to write alongside the timing.
 
-        Yields
-        ------
-        None
+        Yields:
             Context manager body.
         """
         start = time.perf_counter()
@@ -73,16 +66,12 @@ class WorkflowProfiler:
             yield
         finally:
             end = time.perf_counter()
-            self.records.append(
-                TimingRecord(stage=stage, seconds=end - start, detail=detail)
-            )
+            self.records.append(TimingRecord(stage=stage, seconds=end - start, detail=detail))
 
     def to_records(self) -> list[dict[str, object]]:
         """Return profiler records as serialisable dictionaries.
 
-        Returns
-        -------
-        list[dict[str, object]]
+        Returns:
             Timing records suitable for TSV output.
         """
         return [record.to_record() for record in self.records]

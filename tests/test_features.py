@@ -45,9 +45,45 @@ class TestFeatures(unittest.TestCase):
     def test_summarise_sequence_features_best_species(self):
         """Summarise one read and identify the strongest species support."""
         hits = [
-            KmerHit("s1", "read1", "read", 71, 0, "AAA", "AAA", 0, "species_unique", "Species A", "Clade X"),
-            KmerHit("s1", "read1", "read", 101, 10, "CCC", "CCC", 0, "species_unique", "Species A", "Clade X"),
-            KmerHit("s1", "read1", "read", 71, 20, "GGG", "GGA", 1, "species_unique", "Species B", "Clade X"),
+            KmerHit(
+                "s1",
+                "read1",
+                "read",
+                71,
+                0,
+                "AAA",
+                "AAA",
+                0,
+                "species_unique",
+                "Species A",
+                "Clade X",
+            ),
+            KmerHit(
+                "s1",
+                "read1",
+                "read",
+                101,
+                10,
+                "CCC",
+                "CCC",
+                0,
+                "species_unique",
+                "Species A",
+                "Clade X",
+            ),
+            KmerHit(
+                "s1",
+                "read1",
+                "read",
+                71,
+                20,
+                "GGG",
+                "GGA",
+                1,
+                "species_unique",
+                "Species B",
+                "Clade X",
+            ),
         ]
         features = summarise_sequence_features(hits=hits)
         self.assertEqual(len(features), 1)

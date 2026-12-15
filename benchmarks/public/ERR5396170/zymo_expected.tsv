@@ -1,0 +1,11 @@
+expected_label	species_name	clade	n_unique_kmers	n_positive_sequences	n_k_values_positive	best_k	call	mixed_species_support_fraction	confidence_score	signal_confidence_score
+Bacillus subtilis	Bacillus_subtilis__NRRL_B-354	Bacillus subtilis	5874	131214	4	151	present_in_mixed_sample	0.0527	1.0	1.0
+Cryptococcus neoformans	Cryptococcus neoformans	Cryptococcus neoformans	111412	77028	4	151	present_in_mixed_sample	1.0	1.0	1.0
+Enterococcus faecalis	Enterococcus faecalis	Enterococcus faecalis	25199	420022	4	151	present_in_mixed_sample	0.2262	1.0	1.0
+Escherichia coli	Escherichia coli	Escherichia coli	41683	481062	4	151	present_in_mixed_sample	0.3741	1.0	1.0
+Limosilactobacillus fermentum	Limosilactobacillus fermentum	Limosilactobacillus fermentum	20241	820895	4	151	present_in_mixed_sample	0.1817	1.0	1.0
+Listeria monocytogenes	Listeria monocytogenes	Listeria monocytogenes	12205	363775	4	151	present_in_mixed_sample	0.1095	1.0	1.0
+Pseudomonas aeruginosa	Pseudomonas aeruginosa	Pseudomonas aeruginosa	47327	333752	4	151	present_in_mixed_sample	0.4248	1.0	1.0
+Saccharomyces cerevisiae	Saccharomyces cerevisiae	Saccharomyces cerevisiae	103383	92427	4	151	present_in_mixed_sample	0.9279	1.0	1.0
+Salmonella enterica	Salmonella enterica	Salmonella enterica	29062	424755	4	151	present_in_mixed_sample	0.2609	1.0	1.0
+Staphylococcus aureus	Staphylococcus aureus	Staphylococcus aureus	13311	401078	4	151	present_in_mixed_sample	0.1195	1.0	1.0

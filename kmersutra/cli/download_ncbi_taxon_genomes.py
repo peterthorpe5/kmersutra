@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import shutil
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
+from kmersutra.atomic import copy_complete_file
 from kmersutra.io import write_tsv
 from kmersutra.logging_utils import configure_logging
 from kmersutra.ncbi import AssemblyRecord, build_ncbi_output_paths
@@ -23,9 +23,7 @@ from kmersutra.ncbi import AssemblyRecord, build_ncbi_output_paths
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -47,9 +45,7 @@ def parse_args() -> argparse.Namespace:
 def _require_biopython() -> object:
     """Import Bio.Entrez lazily.
 
-    Returns
-    -------
-    object
+    Returns:
         Bio.Entrez module.
     """
     try:
@@ -65,60 +61,52 @@ def _require_biopython() -> object:
 def _assembly_url(*, ftp_path: str) -> str:
     """Build the genomic FASTA URL from an NCBI FTP path.
 
-    Parameters
-    ----------
-    ftp_path : str
-        Assembly FTP path from NCBI esummary.
+    Args:
+        ftp_path: Assembly FTP path from NCBI esummary.
 
-    Returns
-    -------
-    str
+    Returns:
         URL to genomic FASTA gzip.
     """
-    stem = ftp_path.rstrip("/").split("/")[-1]
+    ftp_path = ftp_path.rstrip("/")
+    stem = ftp_path.split("/")[-1]
     return f"{ftp_path}/{stem}_genomic.fna.gz".replace("ftp://", "https://")
 
 
 def search_assembly_ids(*, entrez: object, taxid: str, retmax: int) -> list[str]:
     """Search NCBI Assembly for assemblies under a taxon.
 
-    Parameters
-    ----------
-    entrez : object
-        Bio.Entrez module.
-    taxid : str
-        NCBI taxonomy identifier.
-    retmax : int
-        Maximum records to return.
+    Args:
+        entrez: Bio.Entrez module.
+        taxid: NCBI taxonomy identifier.
+        retmax: Maximum records to return.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Assembly UIDs.
     """
     query = f"txid{taxid}[Organism:exp]"
     handle = entrez.esearch(db="assembly", term=query, retmax=retmax)
-    record = entrez.read(handle)
+    try:
+        record = entrez.read(handle)
+    finally:
+        handle.close()
     return list(record.get("IdList", []))
 
 
 def fetch_assembly_summary(*, entrez: object, assembly_uid: str) -> dict[str, object]:
     """Fetch one NCBI Assembly summary.
 
-    Parameters
-    ----------
-    entrez : object
-        Bio.Entrez module.
-    assembly_uid : str
-        Assembly UID.
+    Args:
+        entrez: Bio.Entrez module.
+        assembly_uid: Assembly UID.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Assembly summary record.
     """
     handle = entrez.esummary(db="assembly", id=assembly_uid, report="full")
-    summary = entrez.read(handle)
+    try:
+        summary = entrez.read(handle)
+    finally:
+        handle.close()
     return dict(summary["DocumentSummarySet"]["DocumentSummary"][0])
 
 
@@ -131,29 +119,31 @@ def download_and_extract_fasta(
 ) -> None:
     """Download and extract a gzipped FASTA file.
 
-    Parameters
-    ----------
-    url : str
-        URL to ``genomic.fna.gz``.
-    output_path : pathlib.Path
-        Output uncompressed FASTA path.
-    timeout : int
-        URL timeout in seconds.
-    force : bool
-        If true, overwrite existing output.
+    Args:
+        url: URL to ``genomic.fna.gz``.
+        output_path: Output uncompressed FASTA path.
+        timeout: URL timeout in seconds.
+        force: If true, overwrite existing output.
+
+    Returns:
+        None.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    if output_path.exists() and not force:
+    if output_path.is_file() and output_path.stat().st_size and not force:
         return
     gz_path = output_path.with_suffix(output_path.suffix + ".gz")
-    with urlopen(url, timeout=timeout) as response, gz_path.open("wb") as handle:
-        shutil.copyfileobj(response, handle)
-    with gzip.open(gz_path, "rb") as source, output_path.open("wb") as target:
-        shutil.copyfileobj(source, target)
+    with urlopen(url, timeout=timeout) as response:
+        copy_complete_file(source=response, destination=gz_path)
+    with gzip.open(gz_path, "rb") as source:
+        copy_complete_file(source=source, destination=output_path)
 
 
 def main() -> None:
-    """Run the NCBI taxon downloader."""
+    """Run the NCBI taxon downloader.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -177,7 +167,9 @@ def main() -> None:
                 accession = str(summary.get("AssemblyAccession", ""))
                 species_name = str(summary.get("SpeciesName", summary.get("Organism", "")))
                 species_taxid = str(summary.get("SpeciesTaxid", ""))
-                ftp_path = str(summary.get("FtpPath_RefSeq") or summary.get("FtpPath_GenBank") or "")
+                ftp_path = str(
+                    summary.get("FtpPath_RefSeq") or summary.get("FtpPath_GenBank") or ""
+                )
                 if not ftp_path:
                     raise ValueError("No RefSeq or GenBank FTP path available")
                 strain = ""
@@ -209,7 +201,7 @@ def main() -> None:
                 manifest.append(record.to_manifest_record())
                 genome_config.append(record.to_genome_config_record())
                 logger.info("Downloaded %s", accession)
-            except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
+            except (HTTPError, URLError, TimeoutError, ValueError, OSError, EOFError) as exc:
                 logger.warning("Failed assembly UID %s: %s", assembly_uid, exc)
                 failures.append(
                     {
@@ -220,17 +212,45 @@ def main() -> None:
                 )
             time.sleep(args.sleep_seconds)
 
-    write_tsv(records=manifest, output_path=paths["download_manifest"], fieldnames=[
-        "query_taxid", "assembly_uid", "assembly_accession", "species_name",
-        "strain_name", "taxid", "fasta_path", "role", "clade", "status",
-    ])
-    write_tsv(records=genome_config, output_path=paths["genome_config"], fieldnames=[
-        "genome_fasta", "species_name", "strain_name", "taxid",
-        "assembly_accession", "role", "clade", "source",
-    ])
-    write_tsv(records=failures, output_path=paths["download_failures"], fieldnames=[
-        "query_taxid", "assembly_uid", "reason",
-    ])
+    write_tsv(
+        records=manifest,
+        output_path=paths["download_manifest"],
+        fieldnames=[
+            "query_taxid",
+            "assembly_uid",
+            "assembly_accession",
+            "species_name",
+            "strain_name",
+            "taxid",
+            "fasta_path",
+            "role",
+            "clade",
+            "status",
+        ],
+    )
+    write_tsv(
+        records=genome_config,
+        output_path=paths["genome_config"],
+        fieldnames=[
+            "genome_fasta",
+            "species_name",
+            "strain_name",
+            "taxid",
+            "assembly_accession",
+            "role",
+            "clade",
+            "source",
+        ],
+    )
+    write_tsv(
+        records=failures,
+        output_path=paths["download_failures"],
+        fieldnames=[
+            "query_taxid",
+            "assembly_uid",
+            "reason",
+        ],
+    )
     logger.info("Done")
 
 

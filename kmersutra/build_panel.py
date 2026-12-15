@@ -19,26 +19,16 @@ from kmersutra.taxonomy import CORE_RANK_ORDER, TaxonomyDatabase
 class KmerObservation:
     """A k-mer occurrence in a reference genome.
 
-    Attributes
-    ----------
-    kmer : str
-        Canonical k-mer sequence.
-    k : int
-        K-mer length.
-    species_name : str
-        Source species label.
-    genome_id : str
-        Source genome identifier.
-    contig_id : str
-        Source contig identifier.
-    position : int
-        Zero-based start position on the source contig.
-    role : str
-        Source genome role.
-    clade : str
-        Source clade label.
-    taxid : str
-        Source NCBI taxid, when available.
+    Attributes:
+        kmer (str): Canonical k-mer sequence.
+        k (int): K-mer length.
+        species_name (str): Source species label.
+        genome_id (str): Source genome identifier.
+        contig_id (str): Source contig identifier.
+        position (int): Zero-based start position on the source contig.
+        role (str): Source genome role.
+        clade (str): Source clade label.
+        taxid (str): Source NCBI taxid, when available.
     """
 
     kmer: str
@@ -56,34 +46,20 @@ class KmerObservation:
 class DiagnosticKmer:
     """A diagnostic k-mer retained in a panel.
 
-    Attributes
-    ----------
-    kmer : str
-        Canonical k-mer sequence.
-    k : int
-        K-mer length.
-    panel_type : str
-        Evidence class, such as species_unique, genus_core or clade_core.
-    species_name : str
-        Species label for species-level k-mers. Empty for broader evidence.
-    clade : str
-        Clade/group label.
-    source_genomes : str
-        Semicolon-separated source genome identifiers.
-    source_contigs : str
-        Semicolon-separated source contig identifiers.
-    example_position : int
-        Example zero-based source position.
-    evidence_taxid : str
-        Taxid represented by this evidence level, when available.
-    evidence_name : str
-        Taxonomic name represented by this evidence level, when available.
-    evidence_rank : str
-        Taxonomic rank represented by this evidence level, when available.
-    lineage_taxids : str
-        Semicolon-separated lineage taxids for the evidence taxid.
-    source_taxids : str
-        Semicolon-separated source taxids in which this k-mer was observed.
+    Attributes:
+        kmer (str): Canonical k-mer sequence.
+        k (int): K-mer length.
+        panel_type (str): Evidence class, such as species_unique, genus_core or clade_core.
+        species_name (str): Species label for species-level k-mers. Empty for broader evidence.
+        clade (str): Clade/group label.
+        source_genomes (str): Semicolon-separated source genome identifiers.
+        source_contigs (str): Semicolon-separated source contig identifiers.
+        example_position (int): Example zero-based source position.
+        evidence_taxid (str): Taxid represented by this evidence level, when available.
+        evidence_name (str): Taxonomic name represented by this evidence level, when available.
+        evidence_rank (str): Taxonomic rank represented by this evidence level, when available.
+        lineage_taxids (str): Semicolon-separated lineage taxids for the evidence taxid.
+        source_taxids (str): Semicolon-separated source taxids in which this k-mer was observed.
     """
 
     kmer: str
@@ -103,9 +79,7 @@ class DiagnosticKmer:
     def to_record(self) -> dict[str, object]:
         """Convert the diagnostic k-mer to a serialisable record.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Dictionary representation.
         """
         return {
@@ -134,26 +108,16 @@ class CompactKmerGroup:
     This compact representation keeps only the information needed to decide the
     taxonomic evidence level of a k-mer.
 
-    Attributes
-    ----------
-    kmer : str
-        Canonical k-mer sequence.
-    k : int
-        K-mer length.
-    species_names : set[str]
-        Species labels in which the k-mer was observed.
-    genome_ids : set[str]
-        Source genome identifiers.
-    contig_ids : set[str]
-        Source contig identifiers.
-    roles : set[str]
-        Source roles from the genome config.
-    clades : set[str]
-        Source clade labels.
-    taxids : set[str]
-        Source NCBI taxids where available.
-    example_position : int
-        Example zero-based source position.
+    Attributes:
+        kmer (str): Canonical k-mer sequence.
+        k (int): K-mer length.
+        species_names (set[str]): Species labels in which the k-mer was observed.
+        genome_ids (set[str]): Source genome identifiers.
+        contig_ids (set[str]): Source contig identifiers.
+        roles (set[str]): Source roles from the genome config.
+        clades (set[str]): Source clade labels.
+        taxids (set[str]): Source NCBI taxids where available.
+        example_position (int): Example zero-based source position.
     """
 
     kmer: str
@@ -170,14 +134,10 @@ class CompactKmerGroup:
     def from_observation(cls, observation: KmerObservation) -> "CompactKmerGroup":
         """Create a compact group from one observation.
 
-        Parameters
-        ----------
-        observation : KmerObservation
-            Reference k-mer observation.
+        Args:
+            observation: Reference k-mer observation.
 
-        Returns
-        -------
-        CompactKmerGroup
+        Returns:
             Compact group containing the observation metadata.
         """
         return cls(
@@ -195,10 +155,11 @@ class CompactKmerGroup:
     def update_from_observation(self, observation: KmerObservation) -> None:
         """Add one observation to the compact group.
 
-        Parameters
-        ----------
-        observation : KmerObservation
-            Reference k-mer observation.
+        Args:
+            observation: Reference k-mer observation.
+
+        Returns:
+            None.
         """
         self.species_names.add(observation.species_name)
         self.genome_ids.add(observation.genome_id)
@@ -211,9 +172,7 @@ class CompactKmerGroup:
     def to_observation_proxy(self) -> KmerObservation:
         """Return a representative observation for legacy helper functions.
 
-        Returns
-        -------
-        KmerObservation
+        Returns:
             Representative observation using sorted metadata values.
         """
         return KmerObservation(
@@ -236,19 +195,13 @@ def _collect_for_genome(
 ) -> tuple[list[KmerObservation], dict[str, object]]:
     """Collect k-mer observations for one genome.
 
-    Parameters
-    ----------
-    genome_config : GenomeConfig
-        Genome metadata record.
-    k_values : tuple[int, ...]
-        K-mer lengths to collect.
-    skip_lowercase_regions : bool, optional
-        If true, lowercase repeat-masked FASTA bases are converted to N and
-        k-mers overlapping those regions are skipped.
+    Args:
+        genome_config: Genome metadata record.
+        k_values: K-mer lengths to collect.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
 
-    Returns
-    -------
-    tuple[list[KmerObservation], dict[str, object]]
+    Returns:
         Observations and a compact per-genome collection summary.
     """
     observations: list[KmerObservation] = []
@@ -306,22 +259,15 @@ def collect_kmer_observations(
 ) -> tuple[list[KmerObservation], list[dict[str, object]]]:
     """Collect reference k-mer observations from configured genomes.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome metadata records.
-    k_values : iterable of int
-        K-mer lengths to process.
-    threads : int, optional
-        Number of worker processes for per-genome collection.
-    skip_lowercase_regions : bool, optional
-        If true, skip k-mers that overlap lowercase repeat-masked FASTA bases.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome metadata records.
+        k_values: K-mer lengths to process.
+        threads: Number of worker processes for per-genome collection.
+        skip_lowercase_regions: If true, skip k-mers that overlap lowercase repeat-masked FASTA
+            bases.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    tuple[list[KmerObservation], list[dict[str, object]]]
+    Returns:
         Observed reference k-mers and per-genome collection summaries.
     """
     configs = list(genome_configs)
@@ -352,10 +298,10 @@ def collect_kmer_observations(
                     genome_config.taxid or "NA",
                 )
             genome_observations, summary = _collect_for_genome(
-                    genome_config,
-                    k_tuple,
-                    skip_lowercase_regions=skip_lowercase_regions,
-                )
+                genome_config,
+                k_tuple,
+                skip_lowercase_regions=skip_lowercase_regions,
+            )
             observations.extend(genome_observations)
             summaries.append(summary)
             if logger:
@@ -395,8 +341,6 @@ def collect_kmer_observations(
     return observations, summaries
 
 
-
-
 def _add_to_compact_groups(
     *,
     groups: dict[tuple[int, str], CompactKmerGroup],
@@ -404,12 +348,12 @@ def _add_to_compact_groups(
 ) -> None:
     """Add a k-mer observation to compact grouped metadata.
 
-    Parameters
-    ----------
-    groups : dict[tuple[int, str], CompactKmerGroup]
-        Mutable compact group mapping.
-    observation : KmerObservation
-        Observation to add.
+    Args:
+        groups: Mutable compact group mapping.
+        observation: Observation to add.
+
+    Returns:
+        None.
     """
     key = (observation.k, observation.kmer)
     if key not in groups:
@@ -425,16 +369,13 @@ def _collect_compact_for_genome(
 ) -> tuple[dict[tuple[int, str], CompactKmerGroup], dict[str, object]]:
     """Collect compact k-mer groups for one genome.
 
-    Parameters
-    ----------
-    genome_config : GenomeConfig
-        Genome metadata record.
-    k_values : tuple[int, ...]
-        K-mer lengths to collect.
+    Args:
+        genome_config: Genome metadata record.
+        k_values: K-mer lengths to collect.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
 
-    Returns
-    -------
-    tuple[dict[tuple[int, str], CompactKmerGroup], dict[str, object]]
+    Returns:
         Compact k-mer groups and a per-genome collection summary.
     """
     groups: dict[tuple[int, str], CompactKmerGroup] = {}
@@ -489,16 +430,11 @@ def merge_compact_kmer_groups(
 ) -> dict[tuple[int, str], CompactKmerGroup]:
     """Merge compact k-mer group dictionaries.
 
-    Parameters
-    ----------
-    left : dict[tuple[int, str], CompactKmerGroup]
-        First mapping. This mapping is modified in place.
-    right : dict[tuple[int, str], CompactKmerGroup]
-        Second mapping to merge into ``left``.
+    Args:
+        left: First mapping. This mapping is modified in place.
+        right: Second mapping to merge into ``left``.
 
-    Returns
-    -------
-    dict[tuple[int, str], CompactKmerGroup]
+    Returns:
         The merged ``left`` mapping.
     """
     for key, incoming in right.items():
@@ -528,20 +464,15 @@ def collect_compact_kmer_groups(
     This is the preferred scalable builder path. It stores one record per
     distinct k-mer key rather than one record per k-mer occurrence.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome metadata records.
-    k_values : iterable of int
-        K-mer lengths to process.
-    threads : int, optional
-        Number of worker threads for per-genome collection.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome metadata records.
+        k_values: K-mer lengths to process.
+        threads: Number of worker threads for per-genome collection.
+        skip_lowercase_regions: If true, lowercase repeat-masked FASTA bases are converted to N and
+            k-mers overlapping those regions are skipped.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    tuple[dict[tuple[int, str], CompactKmerGroup], list[dict[str, object]]]
+    Returns:
         Compact k-mer groups and per-genome collection summaries.
     """
     configs = list(genome_configs)
@@ -572,10 +503,10 @@ def collect_compact_kmer_groups(
                     genome_config.taxid or "NA",
                 )
             genome_groups, summary = _collect_compact_for_genome(
-                    genome_config,
-                    k_tuple,
-                    skip_lowercase_regions=skip_lowercase_regions,
-                )
+                genome_config,
+                k_tuple,
+                skip_lowercase_regions=skip_lowercase_regions,
+            )
             merge_compact_kmer_groups(left=compact_groups, right=genome_groups)
             summaries.append(summary)
             if logger:
@@ -614,10 +545,18 @@ def collect_compact_kmer_groups(
     summaries.sort(key=lambda record: str(record["genome_id"]))
     return compact_groups, summaries
 
+
 def _group_observations_by_kmer(
     observations: Iterable[KmerObservation],
 ) -> dict[tuple[int, str], list[KmerObservation]]:
-    """Group observations by k value and k-mer sequence."""
+    """Group observations by k value and k-mer sequence.
+
+    Args:
+        observations: Reference k-mer observations.
+
+    Returns:
+        Observations indexed by marker length and sequence.
+    """
     by_key: dict[tuple[int, str], list[KmerObservation]] = defaultdict(list)
     for observation in observations:
         by_key[(observation.k, observation.kmer)].append(observation)
@@ -637,7 +576,23 @@ def _diagnostic_from_group(
     evidence_rank: str = "",
     lineage_taxids: str = "",
 ) -> DiagnosticKmer:
-    """Create a diagnostic k-mer record from grouped observations."""
+    """Create a diagnostic k-mer record from grouped observations.
+
+    Args:
+        k: Length of the marker in bases.
+        kmer: Marker sequence.
+        group: Observations for one marker sequence and length.
+        panel_type: Evidence class.
+        species_name: Species label for the record.
+        clade: Clade label.
+        evidence_taxid: Taxid represented by the diagnostic k-mer.
+        evidence_name: Taxonomic name represented by the diagnostic k-mer.
+        evidence_rank: Evidence rank.
+        lineage_taxids: Semicolon-separated lineage taxids for evidence_taxid.
+
+    Returns:
+        Marker with its reference labels and evidence rank.
+    """
     first = group[0]
     return DiagnosticKmer(
         kmer=kmer,
@@ -664,18 +619,12 @@ def identify_species_unique_kmers(
 ) -> list[DiagnosticKmer]:
     """Identify k-mers unique to each target species.
 
-    Parameters
-    ----------
-    observations : iterable of KmerObservation
-        Reference k-mer observations.
-    target_species : set[str]
-        Species labels treated as target species.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        observations: Reference k-mer observations.
+        target_species: Species labels treated as target species.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Species-unique diagnostic k-mers.
     """
     by_key = _group_observations_by_kmer(observations)
@@ -715,18 +664,12 @@ def identify_clade_core_kmers(
 ) -> list[DiagnosticKmer]:
     """Identify k-mers present only within a named clade.
 
-    Parameters
-    ----------
-    observations : iterable of KmerObservation
-        Reference k-mer observations.
-    target_clade : str
-        Clade label defining the clade-level panel.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        observations: Reference k-mer observations.
+        target_clade: Clade label defining the clade-level panel.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Clade-level diagnostic k-mers.
     """
     if not target_clade:
@@ -770,22 +713,14 @@ def identify_taxonomic_evidence_kmers(
 ) -> list[DiagnosticKmer]:
     """Identify diagnostic k-mers at their best supported taxonomic level.
 
-    Parameters
-    ----------
-    observations : iterable of KmerObservation
-        Reference k-mer observations.
-    taxonomy_db : TaxonomyDatabase
-        Parsed NCBI taxonomy database.
-    target_taxid : str, optional
-        Optional taxid whose subtree should be retained.
-    preferred_ranks : list[str] | None, optional
-        Taxonomic ranks to retain as evidence levels.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        observations: Reference k-mer observations.
+        taxonomy_db: Parsed NCBI taxonomy database.
+        target_taxid: Optional taxid whose subtree should be retained.
+        preferred_ranks: Taxonomic ranks to retain as evidence levels.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Taxonomically assigned diagnostic k-mers.
     """
     ranks = preferred_ranks or CORE_RANK_ORDER
@@ -810,9 +745,7 @@ def identify_taxonomic_evidence_kmers(
     skipped_unranked = 0
 
     for (k, kmer), group in by_key.items():
-        source_taxids = {
-            taxonomy_db.normalise_taxid(item.taxid) for item in group if item.taxid
-        }
+        source_taxids = {taxonomy_db.normalise_taxid(item.taxid) for item in group if item.taxid}
         source_taxids = {taxid for taxid in source_taxids if taxid}
         if not source_taxids:
             skipped_no_taxid += 1
@@ -837,9 +770,13 @@ def identify_taxonomic_evidence_kmers(
 
         species = {item.species_name for item in group}
         clades = {item.clade for item in group if item.clade}
-        species_name = next(iter(species)) if evidence_node.rank == "species" and len(species) == 1 else ""
+        species_name = (
+            next(iter(species)) if evidence_node.rank == "species" and len(species) == 1 else ""
+        )
         clade = next(iter(clades)) if len(clades) == 1 else evidence_node.name
-        panel_type = "species_unique" if evidence_node.rank == "species" else f"{evidence_node.rank}_core"
+        panel_type = (
+            "species_unique" if evidence_node.rank == "species" else f"{evidence_node.rank}_core"
+        )
 
         diagnostics.append(
             _diagnostic_from_group(
@@ -864,8 +801,6 @@ def identify_taxonomic_evidence_kmers(
     return diagnostics
 
 
-
-
 def _diagnostic_from_compact_group(
     *,
     group: CompactKmerGroup,
@@ -879,28 +814,17 @@ def _diagnostic_from_compact_group(
 ) -> DiagnosticKmer:
     """Create a diagnostic k-mer from compact grouped metadata.
 
-    Parameters
-    ----------
-    group : CompactKmerGroup
-        Compact k-mer metadata.
-    panel_type : str
-        Evidence class.
-    species_name : str
-        Species label for species-level evidence.
-    clade : str
-        Clade label.
-    evidence_taxid : str, optional
-        Taxonomic identifier represented by the evidence.
-    evidence_name : str, optional
-        Taxonomic name represented by the evidence.
-    evidence_rank : str, optional
-        Taxonomic rank represented by the evidence.
-    lineage_taxids : str, optional
-        Semicolon-separated lineage taxids.
+    Args:
+        group: Compact k-mer metadata.
+        panel_type: Evidence class.
+        species_name: Species label for species-level evidence.
+        clade: Clade label.
+        evidence_taxid: Taxonomic identifier represented by the evidence.
+        evidence_name: Taxonomic name represented by the evidence.
+        evidence_rank: Taxonomic rank represented by the evidence.
+        lineage_taxids: Semicolon-separated lineage taxids.
 
-    Returns
-    -------
-    DiagnosticKmer
+    Returns:
         Diagnostic k-mer record.
     """
     return DiagnosticKmer(
@@ -928,18 +852,12 @@ def identify_species_unique_kmers_from_groups(
 ) -> list[DiagnosticKmer]:
     """Identify species-unique k-mers from compact groups.
 
-    Parameters
-    ----------
-    compact_groups : dict[tuple[int, str], CompactKmerGroup]
-        Compact k-mer groups.
-    target_species : set[str]
-        Species labels treated as target species.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        compact_groups: Compact k-mer groups.
+        target_species: Species labels treated as target species.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Species-unique diagnostic k-mers.
     """
     if logger:
@@ -982,18 +900,12 @@ def identify_clade_core_kmers_from_groups(
 ) -> list[DiagnosticKmer]:
     """Identify clade-core k-mers from compact groups.
 
-    Parameters
-    ----------
-    compact_groups : dict[tuple[int, str], CompactKmerGroup]
-        Compact k-mer groups.
-    target_clade : str
-        Clade label defining clade-level evidence.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        compact_groups: Compact k-mer groups.
+        target_clade: Clade label defining clade-level evidence.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Clade-level diagnostic k-mers.
     """
     if not target_clade:
@@ -1007,9 +919,7 @@ def identify_clade_core_kmers_from_groups(
     diagnostics: list[DiagnosticKmer] = []
     for group in compact_groups.values():
         if group.clades == {target_clade}:
-            species_name = (
-                next(iter(group.species_names)) if len(group.species_names) == 1 else ""
-            )
+            species_name = next(iter(group.species_names)) if len(group.species_names) == 1 else ""
             diagnostics.append(
                 _diagnostic_from_compact_group(
                     group=group,
@@ -1038,22 +948,14 @@ def identify_taxonomic_evidence_kmers_from_groups(
 ) -> list[DiagnosticKmer]:
     """Identify taxonomic evidence k-mers from compact groups.
 
-    Parameters
-    ----------
-    compact_groups : dict[tuple[int, str], CompactKmerGroup]
-        Compact k-mer groups.
-    taxonomy_db : TaxonomyDatabase
-        Parsed NCBI taxonomy database.
-    target_taxid : str, optional
-        Optional taxid whose subtree should be retained.
-    preferred_ranks : list[str] | None, optional
-        Taxonomic ranks to retain as evidence levels.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        compact_groups: Compact k-mer groups.
+        taxonomy_db: Parsed NCBI taxonomy database.
+        target_taxid: Optional taxid whose subtree should be retained.
+        preferred_ranks: Taxonomic ranks to retain as evidence levels.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Taxonomically assigned diagnostic k-mers.
     """
     ranks = preferred_ranks or CORE_RANK_ORDER
@@ -1077,9 +979,7 @@ def identify_taxonomic_evidence_kmers_from_groups(
     skipped_unranked = 0
 
     for group in compact_groups.values():
-        source_taxids = {
-            taxonomy_db.normalise_taxid(taxid) for taxid in group.taxids if taxid
-        }
+        source_taxids = {taxonomy_db.normalise_taxid(taxid) for taxid in group.taxids if taxid}
         source_taxids = {taxid for taxid in source_taxids if taxid}
         if not source_taxids:
             skipped_no_taxid += 1
@@ -1131,6 +1031,7 @@ def identify_taxonomic_evidence_kmers_from_groups(
         logger.info("Skipped %d compact k-mers without a retained evidence rank", skipped_unranked)
     return diagnostics
 
+
 def thin_diagnostic_kmers(
     *,
     diagnostic_kmers: Iterable[DiagnosticKmer],
@@ -1139,18 +1040,12 @@ def thin_diagnostic_kmers(
 ) -> list[DiagnosticKmer]:
     """Thin diagnostic k-mers to a maximum count per evidence level and k.
 
-    Parameters
-    ----------
-    diagnostic_kmers : iterable of DiagnosticKmer
-        Diagnostic k-mers.
-    max_per_species_per_k : int | None, optional
-        Maximum number retained per panel type, taxon/species/clade and k.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        diagnostic_kmers: Diagnostic k-mers.
+        max_per_species_per_k: Maximum number retained per panel type, taxon/species/clade and k.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[DiagnosticKmer]
+    Returns:
         Thinned diagnostic k-mers.
     """
     diagnostics = list(diagnostic_kmers)
@@ -1196,35 +1091,21 @@ def build_panel(
 ) -> tuple[list[DiagnosticKmer], list[dict[str, object]], list[dict[str, object]]]:
     """Build diagnostic k-mer panels.
 
-    Parameters
-    ----------
-    genome_configs : list[GenomeConfig]
-        Genome metadata records.
-    k_values : list[int]
-        K-mer lengths.
-    target_clade : str, optional
-        Optional clade label for clade-core k-mers when no taxonomy is used.
-    max_per_species_per_k : int | None, optional
-        Optional thinning limit.
-    threads : int, optional
-        Number of worker processes used during reference k-mer collection.
-    taxonomy_db : TaxonomyDatabase | None, optional
-        Optional NCBI taxonomy database for taxonomic evidence assignment.
-    target_taxid : str, optional
-        Optional root taxid for retained evidence when taxonomy is used.
-    preferred_ranks : list[str] | None, optional
-        Retained evidence ranks when taxonomy is used.
-    compact_build : bool, optional
-        If true, use the scalable compact grouping builder. This avoids storing
-        every k-mer occurrence in memory and is recommended for larger panels.
-    skip_lowercase_regions : bool, optional
-        If true, skip k-mers overlapping lowercase repeat-masked bases.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        genome_configs: Genome metadata records.
+        k_values: K-mer lengths.
+        target_clade: Optional clade label for clade-core k-mers when no taxonomy is used.
+        max_per_species_per_k: Optional thinning limit.
+        threads: Number of worker processes used during reference k-mer collection.
+        taxonomy_db: Optional NCBI taxonomy database for taxonomic evidence assignment.
+        target_taxid: Optional root taxid for retained evidence when taxonomy is used.
+        preferred_ranks: Retained evidence ranks when taxonomy is used.
+        compact_build: If true, use the scalable compact grouping builder. This avoids storing
+            every k-mer occurrence in memory and is recommended for larger panels.
+        skip_lowercase_regions: If true, skip k-mers overlapping lowercase repeat-masked bases.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    tuple[list[DiagnosticKmer], list[dict[str, object]], list[dict[str, object]]]
+    Returns:
         Diagnostic k-mers, panel summary records and collection summaries.
     """
     if compact_build:
@@ -1311,14 +1192,10 @@ def summarise_panel(
 ) -> list[dict[str, object]]:
     """Summarise diagnostic k-mer counts.
 
-    Parameters
-    ----------
-    diagnostic_kmers : iterable of DiagnosticKmer
-        Diagnostic k-mers.
+    Args:
+        diagnostic_kmers: Diagnostic k-mers.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Summary records by panel type, taxonomic evidence and k.
     """
     counts: dict[tuple[str, str, str, str, str, int], int] = defaultdict(int)
@@ -1342,22 +1219,19 @@ def summarise_panel(
             "k": k,
             "diagnostic_kmers": count,
         }
-        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count
-        in sorted(counts.items())
+        for (panel_type, species_name, clade, evidence_taxid, evidence_rank, k), count in sorted(
+            counts.items()
+        )
     ]
 
 
 def load_panel(*, panel_path: str | Path) -> dict[int, dict[str, list[DiagnosticKmer]]]:
     """Load a diagnostic panel into a k-mer lookup index.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        Panel TSV or TSV.GZ path.
+    Args:
+        panel_path: Panel TSV or TSV.GZ path.
 
-    Returns
-    -------
-    dict[int, dict[str, list[DiagnosticKmer]]]
+    Returns:
         Mapping of k to k-mer to diagnostic records.
     """
     from kmersutra.io import read_tsv

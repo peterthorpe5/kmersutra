@@ -94,7 +94,14 @@ def safe_int(value: object) -> int:
 
 
 def _task_metadata(task: dict[str, str]) -> dict[str, str]:
-    """Return stable metadata fields from a task manifest row."""
+    """Return stable metadata fields from a task manifest row.
+
+    Args:
+        task: One record from the benchmark task manifest.
+
+    Returns:
+        Stable metadata fields from a task manifest row.
+    """
     return {
         "sample_id": str(task.get("sample_id", "")),
         "analysis_type": str(task.get("analysis_type", "")),
@@ -107,7 +114,14 @@ def _task_metadata(task: dict[str, str]) -> dict[str, str]:
 def _call_rows_by_species(
     call_rows: list[dict[str, str]],
 ) -> dict[str, list[dict[str, str]]]:
-    """Group species-call rows by normalised species name."""
+    """Group species-call rows by normalised species name.
+
+    Args:
+        call_rows: KmerSutra species-call rows.
+
+    Returns:
+        Call rows keyed by normalised species name.
+    """
     grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
     for row in call_rows:
         key = normalise_species_key(infer_species_name(record=row))
@@ -121,7 +135,15 @@ def _matching_rows(
     truth: MockCommunityTruth,
     grouped_calls: dict[str, list[dict[str, str]]],
 ) -> list[dict[str, str]]:
-    """Collect call rows matching any accepted truth species name."""
+    """Collect call rows matching any accepted truth species name.
+
+    Args:
+        truth: Expected organism and accepted labels for the current comparison.
+        grouped_calls: Call records indexed by normalised species name.
+
+    Returns:
+        Rows matching the canonical name or one of its aliases.
+    """
     rows: list[dict[str, str]] = []
     for name in truth.accepted_species_names:
         rows.extend(grouped_calls.get(name, []))
@@ -150,9 +172,7 @@ def summarise_one_sample(
     """
     metadata = _task_metadata(task)
     grouped_calls = _call_rows_by_species(call_rows)
-    truth_names = {
-        name for truth in truth_records for name in truth.accepted_species_names
-    }
+    truth_names = {name for truth in truth_records for name in truth.accepted_species_names}
     expected_results: list[dict[str, object]] = []
     for truth in truth_records:
         if not truth.expected:
@@ -166,9 +186,7 @@ def summarise_one_sample(
                 "benchmark_id": truth.benchmark_id,
                 "truth_organism_id": truth.organism_id,
                 "species_name": truth.species_name,
-                "expected_abundance_fraction": (
-                    f"{truth.expected_abundance_fraction:.8f}"
-                ),
+                "expected_abundance_fraction": (f"{truth.expected_abundance_fraction:.8f}"),
                 "abundance_tier": truth.abundance_tier,
                 "raw_evidence_detected": str(raw_detected),
                 "species_reportable": str(reportable),
@@ -178,10 +196,7 @@ def summarise_one_sample(
                     default=0,
                 ),
                 "max_positive_sequences": max(
-                    (
-                        safe_int(row.get("n_positive_sequences"))
-                        for row in matches
-                    ),
+                    (safe_int(row.get("n_positive_sequences")) for row in matches),
                     default=0,
                 ),
                 "best_k": max(
@@ -211,15 +226,9 @@ def summarise_one_sample(
                 **metadata,
                 "species_name": infer_species_name(record=representative),
                 "raw_evidence_detected": "True",
-                "species_reportable": str(
-                    any(row_is_reportable(record=row) for row in rows)
-                ),
-                "n_unique_kmers": safe_int(
-                    representative.get("n_unique_kmers")
-                ),
-                "n_positive_sequences": safe_int(
-                    representative.get("n_positive_sequences")
-                ),
+                "species_reportable": str(any(row_is_reportable(record=row) for row in rows)),
+                "n_unique_kmers": safe_int(representative.get("n_unique_kmers")),
+                "n_positive_sequences": safe_int(representative.get("n_positive_sequences")),
                 "best_k": safe_int(representative.get("best_k")),
                 "call": str(
                     representative.get(
@@ -231,34 +240,24 @@ def summarise_one_sample(
         )
 
     n_expected = len(expected_results)
-    n_expected_raw = sum(
-        row["raw_evidence_detected"] == "True" for row in expected_results
-    )
-    n_expected_reportable = sum(
-        row["species_reportable"] == "True" for row in expected_results
-    )
+    n_expected_raw = sum(row["raw_evidence_detected"] == "True" for row in expected_results)
+    n_expected_reportable = sum(row["species_reportable"] == "True" for row in expected_results)
     n_off_target_raw = len(off_targets)
-    n_off_target_reportable = sum(
-        row["species_reportable"] == "True" for row in off_targets
-    )
+    n_off_target_reportable = sum(row["species_reportable"] == "True" for row in off_targets)
     reportable_total = n_expected_reportable + n_off_target_reportable
     sample_summary = {
         **metadata,
         "n_expected_species": n_expected,
         "n_expected_raw_detected": n_expected_raw,
         "n_expected_reportable": n_expected_reportable,
-        "expected_raw_recall": (
-            f"{n_expected_raw / n_expected:.8f}" if n_expected else ""
-        ),
+        "expected_raw_recall": (f"{n_expected_raw / n_expected:.8f}" if n_expected else ""),
         "expected_reportable_recall": (
             f"{n_expected_reportable / n_expected:.8f}" if n_expected else ""
         ),
         "n_unexpected_raw_evidence_species": n_off_target_raw,
         "n_reportable_off_target_species": n_off_target_reportable,
         "reportable_precision": (
-            f"{n_expected_reportable / reportable_total:.8f}"
-            if reportable_total
-            else ""
+            f"{n_expected_reportable / reportable_total:.8f}" if reportable_total else ""
         ),
         "strictly_clean": str(n_off_target_reportable == 0),
     }
@@ -276,9 +275,7 @@ def summarise_tiers(
     Returns:
         Tier-level recall records.
     """
-    groups: dict[tuple[str, str, str, str], list[dict[str, object]]] = defaultdict(
-        list
-    )
+    groups: dict[tuple[str, str, str, str], list[dict[str, object]]] = defaultdict(list)
     for row in expected_results:
         key = (
             str(row.get("analysis_type", "")),
@@ -291,9 +288,7 @@ def summarise_tiers(
     for key, rows in sorted(groups.items()):
         n_rows = len(rows)
         n_raw = sum(row["raw_evidence_detected"] == "True" for row in rows)
-        n_reportable = sum(
-            row["species_reportable"] == "True" for row in rows
-        )
+        n_reportable = sum(row["species_reportable"] == "True" for row in rows)
         output.append(
             {
                 "analysis_type": key[0],
@@ -350,8 +345,7 @@ def summarise_mock_benchmark(
         calls_path = Path(str(task.get("calls_table", ""))).expanduser()
         if not calls_path.is_file() or calls_path.stat().st_size <= 0:
             raise FileNotFoundError(
-                f"Calls table is missing or empty for {task.get('sample_id')}: "
-                f"{calls_path}"
+                f"Calls table is missing or empty for {task.get('sample_id')}: {calls_path}"
             )
         call_rows = read_records_table(input_path=calls_path, logger=logger)
         expected, unexpected, sample = summarise_one_sample(
@@ -366,8 +360,7 @@ def summarise_mock_benchmark(
     destination = Path(output_dir).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     paths = {
-        "expected_species_results": destination
-        / "expected_species_results.tsv.gz",
+        "expected_species_results": destination / "expected_species_results.tsv.gz",
         "off_target_results": destination / "off_target_results.tsv.gz",
         "sample_summary": destination / "sample_summary.tsv",
         "tier_summary": destination / "abundance_tier_summary.tsv",

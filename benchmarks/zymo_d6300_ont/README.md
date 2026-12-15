@@ -1,20 +1,8 @@
 # ONT ZymoBIOMICS D6300 benchmark
 
-This directory restores a visible, current Slurm entry point for the public
-ONT Q20 ZymoBIOMICS D6300 benchmark (`ERR5396170`).
-
-The historical cluster workflow used:
-
-```text
-qsub_screen_zymo_same_species_reference_labels_v046_exact_minmixed_tmpdir.sh
-```
-
-That file lived beneath the dataset-specific `${BENCH}/scripts/` directory and
-was never committed to the KmerSutra Git repository. It was therefore absent
-from the v0.51.0 repository overlay even though the KmerSutra commands and
-Zymo truth/reporting code remained present.
-
-The replacement is Slurm-native and takes named paths:
+Use the [public evidence tables](../public/README.md) to check the original
+comparison for ERR5396170. For a new run, select the matching panel, change the
+example paths and replace the account and partition with those used at your site.
 
 ```bash
 bash benchmarks/zymo_d6300_ont/submit_zymo_d6300_screen.sh \
@@ -28,9 +16,9 @@ bash benchmarks/zymo_d6300_ont/submit_zymo_d6300_screen.sh \
     --conda-env kmersutra
 ```
 
-The `0.05` setting reproduces the manuscript-facing report-layer operating
-point that recovered all ten expected organisms with no reportable
-non-expected species in the same-species reference-label challenge.
+The 0.05 setting was selected after examining the same reads. The panel with
+alternative labels reported one row per expected species at this setting. The
+separate expanded panel reported two species. Counts depend on panel membership.
 
 The wrapper records the complete command, input paths, Slurm allocation,
 observed `/usr/bin/time` metrics and `sacct` metrics when available. It writes

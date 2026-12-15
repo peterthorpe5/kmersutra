@@ -8,8 +8,15 @@ The locked external benchmark uses ``SRR9328980`` and a 20-organism ATCC
 MSA-1003 community with five organisms at each of four abundance tiers:
 18%, 1.8%, 0.18% and 0.02%.
 
-Frozen primary settings
------------------------
+The primary manuscript comparison used a flat panel, exact matches and
+lineage-aware reporting. Ten expected species and no additional species
+passed. The named preset comparisons reused those matches. The optional
+model and hierarchical runs in the specification are separate from the
+reported primary comparison. See the
+`public benchmark tables <https://github.com/peterthorpe5/kmersutra/tree/main/benchmarks/public>`_.
+
+Settings in the analysis specification
+--------------------------------------
 
 * exact matching;
 * k = 51, 77, 101 and 151;

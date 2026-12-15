@@ -37,5 +37,6 @@ python -m sphinx \
     -b html \
     "${REPO_ROOT}/docs/source" \
     "${OUTPUT_DIR}"
+python "${REPO_ROOT}/scripts/public_benchmark_report.py" --output "${OUTPUT_DIR}/public-benchmarks.html"
 touch "${OUTPUT_DIR}/.nojekyll"
 echo "Documentation: ${OUTPUT_DIR}/index.html"

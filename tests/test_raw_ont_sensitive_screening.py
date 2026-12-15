@@ -252,6 +252,7 @@ class TestRawOntSensitiveSeedAcceleration(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0].mismatches, 1)
 
+
 class TestRawOntSensitiveTwoStageRescue(unittest.TestCase):
     """Tests for exact-first fuzzy rescue candidate selection."""
 

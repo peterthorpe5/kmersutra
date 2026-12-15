@@ -13,9 +13,16 @@ Run the complete quality workflow:
        --results-dir /absolute/project/path/kmersutra_test_results \
        --run-label local_validation
 
-The command writes test logs, text/XML/HTML coverage, build logs, wheel audit
-and package inventory under one results directory. Version 0.51.1 enforces 80%
-whole-package branch coverage; 90% is the next development target.
+The command saves coverage reports, test and build logs, a wheel audit and a
+package inventory outside the source tree. Install the dev, docs and all extras
+first. The tests measure the installed kmersutra package, including all command
+modules. Both line coverage and combined line and branch coverage must exceed
+95%. The summary also shows branch coverage separately.
+
+The CI workflow publishes the measured counts to the GitHub Actions summary and
+attaches the detailed HTML report. To refresh the README snapshot at release
+time, run the quality checks and copy the resulting coverage.svg to
+docs/coverage.svg. Keep all other test output outside Git.
 
 Build the documentation:
 

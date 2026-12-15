@@ -89,16 +89,11 @@ METADATA_COLUMNS = [
 def _as_int(*, value: object, default: int = 0) -> int:
     """Return an integer parsed from a table value.
 
-    Parameters
-    ----------
-    value : object
-        Input value from a KmerSutra table row.
-    default : int, optional
-        Value returned when parsing fails or the input is blank.
+    Args:
+        value: Input value from a KmerSutra table row.
+        default: Value returned when parsing fails or the input is blank.
 
-    Returns
-    -------
-    int
+    Returns:
         Parsed integer.
     """
     if value in (None, ""):
@@ -112,14 +107,10 @@ def _as_int(*, value: object, default: int = 0) -> int:
 def _as_bool(*, value: object) -> bool:
     """Return a boolean parsed from common table values.
 
-    Parameters
-    ----------
-    value : object
-        Input table value.
+    Args:
+        value: Input table value.
 
-    Returns
-    -------
-    bool
+    Returns:
         Parsed boolean.
     """
     return str(value).strip().lower() in {"1", "true", "t", "yes", "y"}
@@ -128,14 +119,10 @@ def _as_bool(*, value: object) -> bool:
 def _normalise_name(*, value: object) -> str:
     """Return a normalised taxon-name key.
 
-    Parameters
-    ----------
-    value : object
-        Raw taxon name.
+    Args:
+        value: Raw taxon name.
 
-    Returns
-    -------
-    str
+    Returns:
         Lower-case, single-spaced name.
     """
     text = str(value or "").strip().lower()
@@ -149,16 +136,11 @@ def _first_existing_column(
 ) -> str | None:
     """Return the first candidate column present in records.
 
-    Parameters
-    ----------
-    records : sequence of mappings
-        Records to inspect.
-    candidates : sequence of str
-        Candidate column names.
+    Args:
+        records: Records to inspect.
+        candidates: Candidate column names.
 
-    Returns
-    -------
-    str or None
+    Returns:
         First matching column, or ``None``.
     """
     if not records:
@@ -178,25 +160,17 @@ def build_taxon_name_map(
 ) -> dict[str, str]:
     """Build a normalised taxon-name to taxid mapping.
 
-    Parameters
-    ----------
-    taxon_map_records : iterable of mappings
-        Records containing taxon names and taxids.
-    name_column : str or None, optional
-        Name column. If omitted, a common name column is inferred.
-    taxid_column : str or None, optional
-        Taxid column. If omitted, a common taxid column is inferred.
+    Args:
+        taxon_map_records: Records containing taxon names and taxids.
+        name_column: Name column. If omitted, a common name column is inferred.
+        taxid_column: Taxid column. If omitted, a common taxid column is inferred.
 
-    Returns
-    -------
-    dict[str, str]
+    Returns:
         Mapping from normalised names to taxids.
 
-    Raises
-    ------
-    ValueError
-        If required columns cannot be inferred or if a name maps to multiple
-        different taxids.
+    Raises:
+        ValueError: If required columns cannot be inferred or if a name maps to multiple different
+            taxids.
     """
     records = [dict(record) for record in taxon_map_records]
     if not records:
@@ -245,24 +219,19 @@ def _resolve_row_taxid(
 ) -> str:
     """Resolve a taxid for an evidence row.
 
-    Parameters
-    ----------
-    row : mapping
-        KmerSutra evidence/call row.
-    name_to_taxid : mapping
-        Optional normalised name-to-taxid lookup.
-    taxid_column : str or None, optional
-        Explicit taxid column to inspect first.
-    taxon_name_column : str or None, optional
-        Explicit name column used for name lookup.
+    Args:
+        row: KmerSutra evidence/call row.
+        name_to_taxid: Optional normalised name-to-taxid lookup.
+        taxid_column: Explicit taxid column to inspect first.
+        taxon_name_column: Explicit name column used for name lookup.
 
-    Returns
-    -------
-    str
+    Returns:
         Resolved taxid or an empty string.
     """
     taxid_columns = [taxid_column] if taxid_column else []
-    taxid_columns.extend(column for column in TAXID_COLUMN_CANDIDATES if column not in taxid_columns)
+    taxid_columns.extend(
+        column for column in TAXID_COLUMN_CANDIDATES if column not in taxid_columns
+    )
     for column in taxid_columns:
         if column and str(row.get(column, "")).strip():
             return str(row.get(column, "")).strip()
@@ -279,14 +248,10 @@ def _resolve_row_taxid(
 def _evidence_score(*, row: Mapping[str, object]) -> float:
     """Return a simple ranking score for one evidence row.
 
-    Parameters
-    ----------
-    row : mapping
-        KmerSutra evidence/call row.
+    Args:
+        row: KmerSutra evidence/call row.
 
-    Returns
-    -------
-    float
+    Returns:
         Score used only for ordering and dominant-lineage selection.
     """
     unique = _as_int(value=row.get("n_unique_kmers", 0))
@@ -305,20 +270,13 @@ def _row_passes_minima(
 ) -> bool:
     """Return whether a row has enough support for LCA reporting.
 
-    Parameters
-    ----------
-    row : mapping
-        KmerSutra evidence/call row.
-    min_unique_kmers : int
-        Minimum unique k-mers.
-    min_positive_sequences : int
-        Minimum positive sequences.
-    min_best_k : int
-        Minimum longest supported k-mer.
+    Args:
+        row: KmerSutra evidence/call row.
+        min_unique_kmers: Minimum unique k-mers.
+        min_positive_sequences: Minimum positive sequences.
+        min_best_k: Minimum longest supported k-mer.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if row passes all minima.
     """
     return (
@@ -335,16 +293,11 @@ def _scope_rows(
 ) -> list[dict[str, object]]:
     """Return rows belonging to an LCA scope.
 
-    Parameters
-    ----------
-    rows : sequence of dict
-        Supported rows for one sample.
-    scope : str
-        Scope name.
+    Args:
+        rows: Supported rows for one sample.
+        scope: Scope name.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Rows selected for the scope.
     """
     if scope in {"all_supported_evidence", "dominant_lineage"}:
@@ -356,7 +309,10 @@ def _scope_rows(
             selected.append(row)
         elif scope == "neighbour_lineage" and str(row.get("benchmark_report_layer", "")) == scope:
             selected.append(row)
-        elif scope == "background_candidate" and str(row.get("benchmark_report_layer", "")) == "background_candidate_signal":
+        elif (
+            scope == "background_candidate"
+            and str(row.get("benchmark_report_layer", "")) == "background_candidate_signal"
+        ):
             selected.append(row)
     return selected
 
@@ -369,18 +325,12 @@ def _common_named_ancestor_rank(
 ) -> str:
     """Return the rank of the best named LCA ancestor.
 
-    Parameters
-    ----------
-    taxonomy : TaxonomyDatabase
-        Taxonomy lookup.
-    taxids : sequence of str
-        Taxids to place.
-    preferred_ranks : sequence of str
-        Preferred named ranks.
+    Args:
+        taxonomy: Taxonomy lookup.
+        taxids: Taxids to place.
+        preferred_ranks: Preferred named ranks.
 
-    Returns
-    -------
-    str
+    Returns:
         Rank name or an empty string.
     """
     node = taxonomy.best_named_ancestor(taxids=list(taxids), preferred_ranks=list(preferred_ranks))
@@ -396,20 +346,13 @@ def _select_dominant_lineage_rows(
 ) -> list[dict[str, object]]:
     """Select a dominant lineage without allowing weak distant taxa to collapse LCA.
 
-    Parameters
-    ----------
-    rows : sequence of dict
-        Supported rows for one sample.
-    taxonomy : TaxonomyDatabase
-        Taxonomy lookup.
-    min_score_fraction : float
-        Minimum fraction of the top score required for non-top rows.
-    compatible_ranks : sequence of str
-        Named ranks considered compatible with the top taxon.
+    Args:
+        rows: Supported rows for one sample.
+        taxonomy: Taxonomy lookup.
+        min_score_fraction: Minimum fraction of the top score required for non-top rows.
+        compatible_ranks: Named ranks considered compatible with the top taxon.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Dominant-lineage rows.
     """
     if not rows:
@@ -439,16 +382,11 @@ def _lineage_summary(
 ) -> str:
     """Return a compact named lineage string for a taxid.
 
-    Parameters
-    ----------
-    taxonomy : TaxonomyDatabase
-        Taxonomy lookup.
-    taxid : str
-        Taxid of interest.
+    Args:
+        taxonomy: Taxonomy lookup.
+        taxid: Taxid of interest.
 
-    Returns
-    -------
-    str
+    Returns:
         Semicolon-delimited ranked lineage.
     """
     parts: list[str] = []
@@ -461,14 +399,10 @@ def _lineage_summary(
 def _interpret_lca_node(*, node: TaxonomyNode | None) -> str:
     """Return a high-level interpretation for an LCA node.
 
-    Parameters
-    ----------
-    node : TaxonomyNode or None
-        LCA node.
+    Args:
+        node: LCA node.
 
-    Returns
-    -------
-    str
+    Returns:
         Interpretation label.
     """
     if node is None:
@@ -495,22 +429,14 @@ def _make_lca_record(
 ) -> dict[str, object]:
     """Create one LCA report record for one sample/scope.
 
-    Parameters
-    ----------
-    sample_id : str
-        Sample identifier.
-    sample_rows : sequence of dict
-        All rows for the sample.
-    scoped_rows : sequence of dict
-        Rows selected for the requested scope.
-    scope : str
-        LCA scope name.
-    taxonomy : TaxonomyDatabase
-        Taxonomy lookup.
+    Args:
+        sample_id: Sample identifier.
+        sample_rows: All rows for the sample.
+        scoped_rows: Rows selected for the requested scope.
+        scope: LCA scope name.
+        taxonomy: Taxonomy lookup.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         LCA report row.
     """
     metadata_source = sample_rows[0] if sample_rows else {}
@@ -610,40 +536,25 @@ def summarise_lca_by_sample(
 ) -> list[dict[str, object]]:
     """Summarise KmerSutra evidence using sample-level LCA placement.
 
-    Parameters
-    ----------
-    evidence_records : iterable of mappings
-        KmerSutra detection or evidence rows.
-    taxonomy : TaxonomyDatabase
-        NCBI taxonomy lookup used for LCA placement.
-    name_to_taxid : mapping or None, optional
-        Optional taxon-name to taxid lookup used when evidence rows do not
-        already contain taxid columns.
-    sample_column : str, optional
-        Sample identifier column.
-    taxid_column : str or None, optional
-        Explicit taxid column in the evidence table.
-    taxon_name_column : str or None, optional
-        Explicit taxon-name column in the evidence table.
-    min_unique_kmers : int, optional
-        Minimum unique k-mers required for a row to contribute to LCA.
-    min_positive_sequences : int, optional
-        Minimum positive sequences required for a row to contribute to LCA.
-    min_best_k : int, optional
-        Minimum longest supported k required for a row to contribute to LCA.
-    dominant_min_score_fraction : float, optional
-        Fraction of the top row score required for other rows to enter the
-        dominant-lineage LCA.
-    dominant_compatible_ranks : sequence of str, optional
-        Named ranks considered compatible with the top taxon for dominant LCA.
-    scopes : sequence of str, optional
-        LCA scopes to report.
-    logger : logging.Logger or None, optional
-        Logger for progress messages.
+    Args:
+        evidence_records: KmerSutra detection or evidence rows.
+        taxonomy: NCBI taxonomy lookup used for LCA placement.
+        name_to_taxid: Optional taxon-name to taxid lookup used when evidence rows do not already
+            contain taxid columns.
+        sample_column: Sample identifier column.
+        taxid_column: Explicit taxid column in the evidence table.
+        taxon_name_column: Explicit taxon-name column in the evidence table.
+        min_unique_kmers: Minimum unique k-mers required for a row to contribute to LCA.
+        min_positive_sequences: Minimum positive sequences required for a row to contribute to LCA.
+        min_best_k: Minimum longest supported k required for a row to contribute to LCA.
+        dominant_min_score_fraction: Fraction of the top row score required for other rows to enter
+            the dominant-lineage LCA.
+        dominant_compatible_ranks: Named ranks considered compatible with the top taxon for
+            dominant LCA.
+        scopes: LCA scopes to report.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         LCA summary records.
     """
     lookup = name_to_taxid or {}
@@ -748,44 +659,25 @@ def summarise_lca_table(
 ) -> list[dict[str, object]]:
     """Read KmerSutra evidence and write an LCA report table.
 
-    Parameters
-    ----------
-    evidence_table : str or pathlib.Path
-        Input KmerSutra detection/evidence table.
-    output_table : str or pathlib.Path
-        Output LCA report table.
-    taxonomy_dir : str or pathlib.Path
-        Directory containing NCBI taxdump files.
-    taxon_map_table : str or pathlib.Path or None, optional
-        Optional table mapping taxon names to taxids.
-    download_taxonomy_if_missing : bool, optional
-        Download NCBI taxdump if missing.
-    sample_column : str, optional
-        Sample identifier column.
-    taxid_column : str or None, optional
-        Taxid column in the evidence table.
-    taxon_name_column : str or None, optional
-        Taxon-name column in the evidence table.
-    taxon_map_name_column : str or None, optional
-        Name column in the taxon map.
-    taxon_map_taxid_column : str or None, optional
-        Taxid column in the taxon map.
-    min_unique_kmers : int, optional
-        Minimum unique k-mers for row inclusion.
-    min_positive_sequences : int, optional
-        Minimum positive sequences for row inclusion.
-    min_best_k : int, optional
-        Minimum best k value for row inclusion.
-    dominant_min_score_fraction : float, optional
-        Minimum score fraction for dominant-lineage non-top rows.
-    scopes : sequence of str, optional
-        LCA scopes to report.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        evidence_table: Input KmerSutra detection/evidence table.
+        output_table: Output LCA report table.
+        taxonomy_dir: Directory containing NCBI taxdump files.
+        taxon_map_table: Optional table mapping taxon names to taxids.
+        download_taxonomy_if_missing: Download NCBI taxdump if missing.
+        sample_column: Sample identifier column.
+        taxid_column: Taxid column in the evidence table.
+        taxon_name_column: Taxon-name column in the evidence table.
+        taxon_map_name_column: Name column in the taxon map.
+        taxon_map_taxid_column: Taxid column in the taxon map.
+        min_unique_kmers: Minimum unique k-mers for row inclusion.
+        min_positive_sequences: Minimum positive sequences for row inclusion.
+        min_best_k: Minimum best k value for row inclusion.
+        dominant_min_score_fraction: Minimum score fraction for dominant-lineage non-top rows.
+        scopes: LCA scopes to report.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Written LCA records.
     """
     taxonomy = TaxonomyDatabase.from_taxdump(

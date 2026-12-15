@@ -28,8 +28,15 @@ class TestEndToEnd(unittest.TestCase):
             reads.write_text("@r1\nAAAAACCCCC\n+\n!!!!!!!!!!\n", encoding="utf-8")
             diagnostics, panel_summary, _ = build_panel(
                 genome_configs=[
-                    GenomeConfig(genome_fasta=alpha, species_name="Alpha", role="target_species", clade="Demo"),
-                    GenomeConfig(genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"),
+                    GenomeConfig(
+                        genome_fasta=alpha,
+                        species_name="Alpha",
+                        role="target_species",
+                        clade="Demo",
+                    ),
+                    GenomeConfig(
+                        genome_fasta=beta, species_name="Beta", role="target_species", clade="Demo"
+                    ),
                 ],
                 k_values=[5],
             )
@@ -38,8 +45,14 @@ class TestEndToEnd(unittest.TestCase):
                 records=[item.to_record() for item in diagnostics],
                 output_path=panel_path,
                 fieldnames=[
-                    "kmer", "k", "panel_type", "species_name", "clade",
-                    "source_genomes", "source_contigs", "example_position",
+                    "kmer",
+                    "k",
+                    "panel_type",
+                    "species_name",
+                    "clade",
+                    "source_genomes",
+                    "source_contigs",
+                    "example_position",
                 ],
             )
             hits = screen_file_for_species_kmers(

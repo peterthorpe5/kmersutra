@@ -21,14 +21,10 @@ from kmersutra.table_io import read_records_table, write_records_table
 def stable_text_hash(*, value: str) -> int:
     """Return a deterministic integer hash for text.
 
-    Parameters
-    ----------
-    value : str
-        Text value.
+    Args:
+        value: Text value.
 
-    Returns
-    -------
-    int
+    Returns:
         Stable hash value.
     """
     digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -38,16 +34,11 @@ def stable_text_hash(*, value: str) -> int:
 def safe_value(*, record: dict[str, object], column: str) -> str:
     """Return a non-empty value for a split column.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input record.
-    column : str
-        Column name.
+    Args:
+        record: Input record.
+        column: Column name.
 
-    Returns
-    -------
-    str
+    Returns:
         Column value or ``missing``.
     """
     value = str(record.get(column, "")).strip()
@@ -61,16 +52,11 @@ def label_count_summary(
 ) -> str:
     """Return a compact label-count string.
 
-    Parameters
-    ----------
-    records : list of dict
-        Input records.
-    label_column : str, optional
-        Label column.
+    Args:
+        records: Input records.
+        label_column: Label column.
 
-    Returns
-    -------
-    str
+    Returns:
         Semicolon-delimited label counts.
     """
     counts = Counter(str(row.get(label_column, "")) for row in records)
@@ -84,23 +70,15 @@ def label_count_records(
 ) -> list[dict[str, object]]:
     """Return label counts as table records.
 
-    Parameters
-    ----------
-    records : list of dict
-        Input records.
-    label_column : str, optional
-        Label column.
+    Args:
+        records: Input records.
+        label_column: Label column.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count records.
     """
     counts = Counter(str(row.get(label_column, "")) for row in records)
-    return [
-        {label_column: label, "n_records": counts[label]}
-        for label in sorted(counts)
-    ]
+    return [{label_column: label, "n_records": counts[label]} for label in sorted(counts)]
 
 
 def sample_hash_split(
@@ -111,18 +89,12 @@ def sample_hash_split(
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """Create a deterministic sample-hash validation split.
 
-    Parameters
-    ----------
-    records : list of dict
-        Input records.
-    sample_column : str, optional
-        Sample identifier column.
-    test_fraction : float, optional
-        Fraction of samples assigned to test.
+    Args:
+        records: Input records.
+        sample_column: Sample identifier column.
+        test_fraction: Fraction of samples assigned to test.
 
-    Returns
-    -------
-    tuple[list[dict], list[dict]]
+    Returns:
         Train and test records.
     """
     if not 0.0 <= test_fraction < 1.0:
@@ -150,22 +122,14 @@ def leave_one_value_splits(
 ) -> list[tuple[str, str, str, list[dict[str, object]], list[dict[str, object]]]]:
     """Create leave-one-value-out validation splits.
 
-    Parameters
-    ----------
-    records : list of dict
-        Input records.
-    column : str
-        Holdout column.
-    prefix : str
-        Validation-name prefix.
-    label_column : str, optional
-        Label column.
-    only_expected_target_species : bool, optional
-        Restrict to species with expected-target records.
+    Args:
+        records: Input records.
+        column: Holdout column.
+        prefix: Validation-name prefix.
+        label_column: Label column.
+        only_expected_target_species: Restrict to species with expected-target records.
 
-    Returns
-    -------
-    list of tuple
+    Returns:
         Validation split tuples.
     """
     values = sorted({safe_value(record=row, column=column) for row in records})
@@ -197,18 +161,12 @@ def split_skip_reason(
 ) -> str:
     """Return a skip reason for an invalid split.
 
-    Parameters
-    ----------
-    train_records : list of dict
-        Training records.
-    test_records : list of dict
-        Test records.
-    label_column : str, optional
-        Label column.
+    Args:
+        train_records: Training records.
+        test_records: Test records.
+        label_column: Label column.
 
-    Returns
-    -------
-    str
+    Returns:
         Empty string if the split is valid, otherwise a reason.
     """
     if not train_records:
@@ -216,14 +174,10 @@ def split_skip_reason(
     if not test_records:
         return "no_test_records"
     train_labels = {
-        str(row.get(label_column, ""))
-        for row in train_records
-        if str(row.get(label_column, ""))
+        str(row.get(label_column, "")) for row in train_records if str(row.get(label_column, ""))
     }
     test_labels = {
-        str(row.get(label_column, ""))
-        for row in test_records
-        if str(row.get(label_column, ""))
+        str(row.get(label_column, "")) for row in test_records if str(row.get(label_column, ""))
     }
     if len(train_labels) < 2:
         return "fewer_than_two_training_labels"
@@ -240,18 +194,12 @@ def build_validation_splits(
 ) -> list[tuple[str, str, str, list[dict[str, object]], list[dict[str, object]]]]:
     """Build the standard KmerSutra call-calibrator validation splits.
 
-    Parameters
-    ----------
-    records : list of dict
-        Training records.
-    sample_test_fraction : float, optional
-        Sample-hash test fraction.
-    label_column : str, optional
-        Label column.
+    Args:
+        records: Training records.
+        sample_test_fraction: Sample-hash test fraction.
+        label_column: Label column.
 
-    Returns
-    -------
-    list of tuple
+    Returns:
         Validation split definitions.
     """
     train, test = sample_hash_split(
@@ -298,14 +246,10 @@ def summarise_metrics_by_split(
 ) -> list[dict[str, object]]:
     """Extract one overall metric row per validation split.
 
-    Parameters
-    ----------
-    metrics : list of dict
-        Holdout metrics.
+    Args:
+        metrics: Holdout metrics.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Overall split summaries.
     """
     summary = []
@@ -328,12 +272,12 @@ def summarise_metrics_by_split(
 def write_json(*, data: object, output_path: str | Path) -> None:
     """Write JSON with stable formatting.
 
-    Parameters
-    ----------
-    data : object
-        JSON-serialisable data.
-    output_path : str or pathlib.Path
-        Output path.
+    Args:
+        data: JSON-serialisable data.
+        output_path: Output path.
+
+    Returns:
+        None.
     """
     Path(output_path).write_text(
         json.dumps(data, indent=2, sort_keys=True),
@@ -355,30 +299,18 @@ def validate_call_calibrator_holdouts(
 ) -> dict[str, object]:
     """Run full internal holdout validation and train a final model.
 
-    Parameters
-    ----------
-    training_table : str or pathlib.Path
-        AI call-training table.
-    out_dir : str or pathlib.Path
-        Output directory.
-    feature_profile : str, optional
-        Feature profile used when feature columns are not explicitly supplied.
-    feature_columns : list[str] or None, optional
-        Explicit feature columns.
-    label_column : str, optional
-        Label column.
-    distance_quantile : float, optional
-        Open-set threshold quantile.
-    sample_test_fraction : float, optional
-        Sample-hash validation test fraction.
-    unknown_label : str, optional
-        Unknown/open-set label.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        training_table: AI call-training table.
+        out_dir: Output directory.
+        feature_profile: Feature profile used when feature columns are not explicitly supplied.
+        feature_columns: Explicit feature columns.
+        label_column: Label column.
+        distance_quantile: Open-set threshold quantile.
+        sample_test_fraction: Sample-hash validation test fraction.
+        unknown_label: Unknown/open-set label.
+        logger: Logger.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Validation manifest.
     """
     output_dir = Path(out_dir)

@@ -34,16 +34,11 @@ CORE_RANK_ORDER = [
 class TaxonomyNode:
     """A single node in the NCBI taxonomy tree.
 
-    Attributes
-    ----------
-    taxid : str
-        NCBI taxon identifier.
-    parent_taxid : str
-        Parent NCBI taxon identifier.
-    rank : str
-        NCBI taxonomic rank.
-    name : str
-        Scientific name, when available.
+    Attributes:
+        taxid (str): NCBI taxon identifier.
+        parent_taxid (str): Parent NCBI taxon identifier.
+        rank (str): NCBI taxonomic rank.
+        name (str): Scientific name, when available.
     """
 
     taxid: str
@@ -55,14 +50,10 @@ class TaxonomyNode:
 def _split_dmp_line(line: str) -> list[str]:
     """Split one NCBI ``.dmp`` line into stripped fields.
 
-    Parameters
-    ----------
-    line : str
-        Raw line from an NCBI taxonomy dump file.
+    Args:
+        line: Raw line from an NCBI taxonomy dump file.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Parsed fields with terminators removed.
     """
     return [field.strip() for field in line.rstrip("\n").split("|")[:-1]]
@@ -77,20 +68,13 @@ def download_taxdump(
 ) -> Path:
     """Download and extract the NCBI taxonomy dump.
 
-    Parameters
-    ----------
-    taxonomy_dir : str or pathlib.Path
-        Directory where taxonomy files should be written.
-    url : str, optional
-        URL for the NCBI ``taxdmp.zip`` file.
-    overwrite : bool, optional
-        Replace existing required files when true.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        taxonomy_dir: Directory where taxonomy files should be written.
+        url: URL for the NCBI ``taxdmp.zip`` file.
+        overwrite: Replace existing required files when true.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Directory containing the extracted taxonomy files.
     """
     output_dir = Path(taxonomy_dir)
@@ -120,8 +104,7 @@ def download_taxdump(
             missing = [filename for filename in REQUIRED_TAXDUMP_FILES if filename not in names]
             if missing:
                 raise ValueError(
-                    "Downloaded taxonomy archive is missing required files: "
-                    + ", ".join(missing)
+                    "Downloaded taxonomy archive is missing required files: " + ", ".join(missing)
                 )
             for filename in REQUIRED_TAXDUMP_FILES:
                 target_path = output_dir / filename
@@ -144,20 +127,13 @@ def ensure_taxdump_files(
 ) -> dict[str, Path]:
     """Ensure that required NCBI taxonomy files are available.
 
-    Parameters
-    ----------
-    taxonomy_dir : str or pathlib.Path
-        Directory expected to contain NCBI taxdump files.
-    download_if_missing : bool, optional
-        Download ``taxdmp.zip`` when one or more files are missing.
-    url : str, optional
-        URL for the taxonomy archive.
-    logger : logging.Logger | None, optional
-        Logger for progress messages.
+    Args:
+        taxonomy_dir: Directory expected to contain NCBI taxdump files.
+        download_if_missing: Download ``taxdmp.zip`` when one or more files are missing.
+        url: URL for the taxonomy archive.
+        logger: Logger for progress messages.
 
-    Returns
-    -------
-    dict[str, pathlib.Path]
+    Returns:
         Mapping from required filename to local path.
     """
     root = Path(taxonomy_dir)
@@ -200,14 +176,13 @@ class TaxonomyDatabase:
     ) -> None:
         """Create a taxonomy database.
 
-        Parameters
-        ----------
-        nodes : dict[str, TaxonomyNode]
-            Taxonomy nodes keyed by taxid.
-        merged : dict[str, str] | None, optional
-            Mapping from obsolete taxids to replacement taxids.
-        deleted : set[str] | None, optional
-            Deleted taxids.
+        Args:
+            nodes: Taxonomy nodes keyed by taxid.
+            merged: Mapping from obsolete taxids to replacement taxids.
+            deleted: Deleted taxids.
+
+        Returns:
+            None.
         """
         self.nodes = nodes
         self.merged = merged or {}
@@ -224,21 +199,14 @@ class TaxonomyDatabase:
     ) -> "TaxonomyDatabase":
         """Load an NCBI taxonomy database from taxdump files.
 
-        Parameters
-        ----------
-        taxonomy_dir : str or pathlib.Path
-            Directory containing ``nodes.dmp``, ``names.dmp``, ``merged.dmp``
-            and ``delnodes.dmp``.
-        download_if_missing : bool, optional
-            Download missing taxonomy files when true.
-        url : str, optional
-            URL for the taxonomy archive.
-        logger : logging.Logger | None, optional
-            Logger for progress messages.
+        Args:
+            taxonomy_dir: Directory containing ``nodes.dmp``, ``names.dmp``, ``merged.dmp`` and
+                ``delnodes.dmp``.
+            download_if_missing: Download missing taxonomy files when true.
+            url: URL for the taxonomy archive.
+            logger: Logger for progress messages.
 
-        Returns
-        -------
-        TaxonomyDatabase
+        Returns:
             Parsed taxonomy database.
         """
         paths = ensure_taxdump_files(
@@ -262,7 +230,14 @@ class TaxonomyDatabase:
 
     @staticmethod
     def _read_scientific_names(path: Path) -> dict[str, str]:
-        """Read scientific names from ``names.dmp``."""
+        """Read scientific names from ``names.dmp``.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            Scientific names keyed by taxonomic identifier.
+        """
         names: dict[str, str] = {}
         with path.open("rt", encoding="utf-8", errors="replace") as handle:
             for line in handle:
@@ -276,7 +251,15 @@ class TaxonomyDatabase:
 
     @staticmethod
     def _read_nodes(path: Path, names: dict[str, str]) -> dict[str, TaxonomyNode]:
-        """Read taxonomy nodes from ``nodes.dmp``."""
+        """Read taxonomy nodes from ``nodes.dmp``.
+
+        Args:
+            path: File to read or write for this operation.
+            names: Scientific names indexed by taxonomic identifier.
+
+        Returns:
+            Taxonomy records keyed by identifier.
+        """
         nodes: dict[str, TaxonomyNode] = {}
         with path.open("rt", encoding="utf-8", errors="replace") as handle:
             for line in handle:
@@ -294,7 +277,14 @@ class TaxonomyDatabase:
 
     @staticmethod
     def _read_merged(path: Path) -> dict[str, str]:
-        """Read obsolete-to-current taxid mappings from ``merged.dmp``."""
+        """Read obsolete-to-current taxid mappings from ``merged.dmp``.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            Current identifiers indexed by obsolete identifiers.
+        """
         merged: dict[str, str] = {}
         with path.open("rt", encoding="utf-8", errors="replace") as handle:
             for line in handle:
@@ -305,7 +295,14 @@ class TaxonomyDatabase:
 
     @staticmethod
     def _read_deleted(path: Path) -> set[str]:
-        """Read deleted taxids from ``delnodes.dmp``."""
+        """Read deleted taxids from ``delnodes.dmp``.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            Set of deleted taxonomic identifiers.
+        """
         deleted: set[str] = set()
         with path.open("rt", encoding="utf-8", errors="replace") as handle:
             for line in handle:
@@ -317,14 +314,10 @@ class TaxonomyDatabase:
     def normalise_taxid(self, taxid: str | int | None) -> str:
         """Return the current taxid for a possibly obsolete taxid.
 
-        Parameters
-        ----------
-        taxid : str, int or None
-            Input taxid.
+        Args:
+            taxid: Input taxid.
 
-        Returns
-        -------
-        str
+        Returns:
             Current taxid, or an empty string if unavailable/deleted.
         """
         if taxid is None:
@@ -335,21 +328,24 @@ class TaxonomyDatabase:
         return self.merged.get(value, value)
 
     def get_node(self, taxid: str | int | None) -> TaxonomyNode | None:
-        """Return a taxonomy node by taxid."""
+        """Return a taxonomy node by taxid.
+
+        Args:
+            taxid: Taxid of interest.
+
+        Returns:
+            A taxonomy node by taxid.
+        """
         value = self.normalise_taxid(taxid)
         return self.nodes.get(value)
 
     def get_lineage(self, taxid: str | int | None) -> list[str]:
         """Return lineage taxids from root to the requested taxid.
 
-        Parameters
-        ----------
-        taxid : str, int or None
-            Taxid of interest.
+        Args:
+            taxid: Taxid of interest.
 
-        Returns
-        -------
-        list[str]
+        Returns:
             Lineage taxids ordered root-to-leaf.
         """
         value = self.normalise_taxid(taxid)
@@ -370,32 +366,48 @@ class TaxonomyDatabase:
         return lineage
 
     def get_ranked_lineage(self, taxid: str | int | None) -> list[TaxonomyNode]:
-        """Return lineage nodes from root to requested taxid."""
+        """Return lineage nodes from root to requested taxid.
+
+        Args:
+            taxid: Taxid of interest.
+
+        Returns:
+            Lineage nodes from root to requested taxid.
+        """
         return [self.nodes[item] for item in self.get_lineage(taxid)]
 
     def get_name(self, taxid: str | int | None) -> str:
-        """Return the scientific name for a taxid if available."""
+        """Return the scientific name for a taxid if available.
+
+        Args:
+            taxid: Taxid of interest.
+
+        Returns:
+            The scientific name for a taxid if available.
+        """
         node = self.get_node(taxid)
         return node.name if node else ""
 
     def get_rank(self, taxid: str | int | None) -> str:
-        """Return the rank for a taxid if available."""
+        """Return the rank for a taxid if available.
+
+        Args:
+            taxid: Taxid of interest.
+
+        Returns:
+            The rank for a taxid if available.
+        """
         node = self.get_node(taxid)
         return node.rank if node else ""
 
     def is_descendant(self, *, taxid: str | int | None, ancestor_taxid: str | int | None) -> bool:
         """Return whether one taxid descends from another.
 
-        Parameters
-        ----------
-        taxid : str, int or None
-            Potential descendant taxid.
-        ancestor_taxid : str, int or None
-            Potential ancestor taxid.
+        Args:
+            taxid: Potential descendant taxid.
+            ancestor_taxid: Potential ancestor taxid.
 
-        Returns
-        -------
-        bool
+        Returns:
             True if ancestor taxid is in the descendant lineage.
         """
         ancestor = self.normalise_taxid(ancestor_taxid)
@@ -404,14 +416,10 @@ class TaxonomyDatabase:
     def lowest_common_ancestor(self, taxids: list[str] | set[str] | tuple[str, ...]) -> str:
         """Return the lowest common ancestor for a set of taxids.
 
-        Parameters
-        ----------
-        taxids : list, set or tuple of str
-            Taxids to compare.
+        Args:
+            taxids: Taxids to compare.
 
-        Returns
-        -------
-        str
+        Returns:
             Lowest common ancestor taxid, or empty string if unavailable.
         """
         lineages = [self.get_lineage(taxid) for taxid in taxids if self.get_lineage(taxid)]
@@ -439,16 +447,11 @@ class TaxonomyDatabase:
     ) -> TaxonomyNode | None:
         """Return the best ranked ancestor shared by taxids.
 
-        Parameters
-        ----------
-        taxids : list, set or tuple of str
-            Taxids to compare.
-        preferred_ranks : list[str] | None, optional
-            Ranks considered useful as evidence levels.
+        Args:
+            taxids: Taxids to compare.
+            preferred_ranks: Ranks considered useful as evidence levels.
 
-        Returns
-        -------
-        TaxonomyNode | None
+        Returns:
             Shared ancestor node, preferably at a named/core rank.
         """
         lca = self.lowest_common_ancestor(taxids)

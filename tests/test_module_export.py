@@ -35,14 +35,19 @@ PANEL_COLUMNS = [
 
 
 def write_panel(path: Path, records: list[dict[str, object]]) -> None:
-    """Write a small gzipped KmerSutra panel for testing."""
+    """Write a small gzipped KmerSutra panel for testing.
+
+    Args:
+        path: File to read or write for this operation.
+        records: Input records in source order.
+
+    Returns:
+        None.
+    """
     with gzip.open(path, "wt") as handle:
         handle.write("\t".join(PANEL_COLUMNS) + "\n")
         for record in records:
-            handle.write(
-                "\t".join(str(record.get(column, "")) for column in PANEL_COLUMNS)
-                + "\n"
-            )
+            handle.write("\t".join(str(record.get(column, "")) for column in PANEL_COLUMNS) + "\n")
 
 
 class TestAutomaticModuleExport(unittest.TestCase):

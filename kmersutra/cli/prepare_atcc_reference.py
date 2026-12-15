@@ -82,9 +82,7 @@ def main(argv: list[str] | None = None) -> int:
             taxonomy=taxonomy,
             output_path=args.output,
             target_assemblies=args.target_assemblies,
-            near_neighbour_assemblies_per_genus=(
-                args.near_neighbour_assemblies_per_genus
-            ),
+            near_neighbour_assemblies_per_genus=(args.near_neighbour_assemblies_per_genus),
             logger=logger,
         )
         return 0

@@ -47,16 +47,13 @@ DEFAULT_EXCLUDED_CANDIDATE_ROLES = {
 class AllCandidateEvidenceBuildResult:
     """Result metadata from an all-candidate evidence build.
 
-    Attributes
-    ----------
-    retained_sqlite_path : pathlib.Path
-        SQLite database containing retained diagnostic evidence.
-    collection_summary : list[dict[str, object]]
-        Per-candidate and per-filter collection summaries.
-    build_summary : list[dict[str, object]]
-        Coarse build summary records.
-    panel_summary : list[dict[str, object]]
-        Diagnostic k-mer counts grouped by evidence bucket.
+    Attributes:
+        retained_sqlite_path (pathlib.Path): SQLite database containing retained diagnostic
+            evidence.
+        collection_summary (list[dict[str, object]]): Per-candidate and per-filter collection
+            summaries.
+        build_summary (list[dict[str, object]]): Coarse build summary records.
+        panel_summary (list[dict[str, object]]): Diagnostic k-mer counts grouped by evidence bucket.
     """
 
     retained_sqlite_path: Path
@@ -68,14 +65,10 @@ class AllCandidateEvidenceBuildResult:
 def _retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str, int]:
     """Return the quota key for one diagnostic k-mer.
 
-    Parameters
-    ----------
-    item : DiagnosticKmer
-        Diagnostic k-mer record.
+    Args:
+        item: Diagnostic k-mer record.
 
-    Returns
-    -------
-    tuple[str, str, str, str, int]
+    Returns:
         Retention key based on evidence type, taxon and k value.
     """
     return (
@@ -90,14 +83,10 @@ def _retention_key(item: DiagnosticKmer) -> tuple[str, str, str, str, int]:
 def _normalise_roles(roles: Iterable[str] | None) -> set[str]:
     """Normalise optional role strings.
 
-    Parameters
-    ----------
-    roles : iterable of str or None
-        Role names.
+    Args:
+        roles: Role names.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Non-empty role names.
     """
     if roles is None:
@@ -113,18 +102,12 @@ def select_candidate_genomes(
 ) -> list[GenomeConfig]:
     """Select genomes that should become reportable candidates.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Genome configuration records.
-    candidate_roles : iterable of str or None, optional
-        If provided, only genomes with these roles are reportable candidates.
-    excluded_roles : iterable of str or None, optional
-        Roles to exclude when candidate_roles is not provided.
+    Args:
+        genome_configs: Genome configuration records.
+        candidate_roles: If provided, only genomes with these roles are reportable candidates.
+        excluded_roles: Roles to exclude when candidate_roles is not provided.
 
-    Returns
-    -------
-    list[GenomeConfig]
+    Returns:
         Candidate genome records.
     """
     configs = list(genome_configs)
@@ -141,14 +124,10 @@ def group_candidate_genomes_by_species(
 ) -> list[tuple[str, list[GenomeConfig]]]:
     """Group candidate genome records by species name.
 
-    Parameters
-    ----------
-    genome_configs : iterable of GenomeConfig
-        Candidate genome records.
+    Args:
+        genome_configs: Candidate genome records.
 
-    Returns
-    -------
-    list[tuple[str, list[GenomeConfig]]]
+    Returns:
         Sorted species-to-genome groups.
     """
     grouped: dict[str, list[GenomeConfig]] = defaultdict(list)
@@ -160,10 +139,11 @@ def group_candidate_genomes_by_species(
 def initialise_retained_evidence_database(*, sqlite_path: str | Path) -> None:
     """Create the SQLite schema for retained all-candidate evidence.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
+    Args:
+        sqlite_path: SQLite database path.
+
+    Returns:
+        None.
     """
     connection = _connect(sqlite_path=sqlite_path)
     try:
@@ -207,18 +187,12 @@ def _insert_retained_diagnostic(
 ) -> bool:
     """Insert one retained diagnostic k-mer.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open retained-evidence database connection.
-    diagnostic : DiagnosticKmer
-        Diagnostic k-mer record.
-    candidate_species : str
-        Candidate species group that produced the diagnostic.
+    Args:
+        connection: Open retained-evidence database connection.
+        diagnostic: Diagnostic k-mer record.
+        candidate_species: Candidate species group that produced the diagnostic.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if a new row was inserted, otherwise False for duplicate evidence.
     """
     cursor = connection.execute(
@@ -257,16 +231,11 @@ def iter_retained_all_candidate_diagnostics(
 ) -> Iterator[DiagnosticKmer]:
     """Yield retained all-candidate diagnostics from SQLite.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        Retained evidence SQLite path.
-    chunk_size : int, optional
-        Number of rows to fetch per SQLite batch.
+    Args:
+        sqlite_path: Retained evidence SQLite path.
+        chunk_size: Number of rows to fetch per SQLite batch.
 
-    Yields
-    ------
-    DiagnosticKmer
+    Yields:
         Retained diagnostic k-mer records.
     """
     if chunk_size <= 0:
@@ -314,14 +283,10 @@ def summarise_retained_all_candidate_evidence(
 ) -> list[dict[str, object]]:
     """Summarise retained all-candidate evidence records.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        Retained evidence SQLite path.
+    Args:
+        sqlite_path: Retained evidence SQLite path.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Evidence-count summary rows.
     """
     connection = _connect(sqlite_path=sqlite_path)
@@ -376,37 +341,23 @@ def build_all_candidate_evidence_sqlite(
 ) -> AllCandidateEvidenceBuildResult:
     """Build a low-memory query-agnostic evidence database.
 
-    Parameters
-    ----------
-    genome_configs : list of GenomeConfig
-        Genome records used for candidate and filter evidence.
-    k_values : list of int
-        K-mer lengths.
-    retained_sqlite_path : str or pathlib.Path
-        SQLite path for retained diagnostic evidence.
-    work_sqlite_path : str or pathlib.Path
-        Temporary SQLite path reused for each candidate species.
-    taxonomy_db : TaxonomyDatabase or None, optional
-        Optional taxonomy database used for evidence-level assignment.
-    target_taxid : str, optional
-        Optional taxonomic subtree restriction. Leave empty for true
-        query-agnostic broad panels including outgroups.
-    preferred_ranks : list[str] or None, optional
-        Evidence ranks to retain.
-    candidate_roles : iterable of str or None, optional
-        Optional role whitelist for reportable candidates.
-    excluded_candidate_roles : iterable of str or None, optional
-        Roles excluded from candidate status when no whitelist is supplied.
-    batch_size : int, optional
-        SQLite commit interval.
-    max_per_evidence_per_k : int or None, optional
-        Optional cap per evidence bucket and k value.
-    logger : logging.Logger or None, optional
-        Optional logger.
+    Args:
+        genome_configs: Genome records used for candidate and filter evidence.
+        k_values: K-mer lengths.
+        retained_sqlite_path: SQLite path for retained diagnostic evidence.
+        work_sqlite_path: Temporary SQLite path reused for each candidate species.
+        taxonomy_db: Optional taxonomy database used for evidence-level assignment.
+        target_taxid: Optional taxonomic subtree restriction. Leave empty for true query-agnostic
+            broad panels including outgroups.
+        preferred_ranks: Evidence ranks to retain.
+        candidate_roles: Optional role whitelist for reportable candidates.
+        excluded_candidate_roles: Roles excluded from candidate status when no whitelist is
+            supplied.
+        batch_size: SQLite commit interval.
+        max_per_evidence_per_k: Optional cap per evidence bucket and k value.
+        logger: Optional logger.
 
-    Returns
-    -------
-    AllCandidateEvidenceBuildResult
+    Returns:
         Build metadata and retained evidence summaries.
     """
     if batch_size <= 0:
@@ -451,8 +402,7 @@ def build_all_candidate_evidence_sqlite(
             filter_configs = [
                 config
                 for config in genome_configs
-                if config.species_name != candidate_species
-                and config.role not in {"exclude"}
+                if config.species_name != candidate_species and config.role not in {"exclude"}
             ]
             if logger:
                 logger.info(

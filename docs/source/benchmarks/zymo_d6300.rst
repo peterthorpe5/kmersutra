@@ -1,13 +1,9 @@
 ONT ZymoBIOMICS D6300
 =====================
 
-The public ONT Q20 Zymo D6300 dataset is ``ERR5396170``. The historical
-same-species reference-label wrapper lived inside the dataset workspace rather
-than the Git repository:
-
-``qsub_screen_zymo_same_species_reference_labels_v046_exact_minmixed_tmpdir.sh``
-
-KmerSutra v0.51.1 supplies a Slurm replacement:
+The ONT Q20 run ERR5396170 contains ten known organisms. The example below
+uses the panel with alternative references for each organism. The Slurm
+launcher takes named arguments. Change the account and partition for your site.
 
 .. code-block:: bash
 
@@ -21,10 +17,11 @@ KmerSutra v0.51.1 supplies a Slurm replacement:
        --threads 24 \
        --conda-env kmersutra
 
-The ``0.05`` setting is the manuscript-facing operating point from the
-same-species reference-label challenge. It recovered all ten expected
-organisms with no reportable non-expected species. Other threshold points were
-exploratory and must be labelled as such.
+The value 0.05 was chosen after inspecting these same data. Each expected
+organism then had one reportable reference label. The separate 682-genome
+expanded panel found markers for all ten organisms and reported two. Neither
+comparison establishes strain identity. See the
+`archived public tables <https://github.com/peterthorpe5/kmersutra/tree/main/benchmarks/public>`_.
 
 Use ``kmersutra-label-zymo-calls`` and the existing benchmark-summary commands
 to separate expected organisms, same-species alternatives and non-expected

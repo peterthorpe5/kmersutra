@@ -64,7 +64,18 @@ class TestHierarchicalScreening(unittest.TestCase):
         evidence_name: str,
         evidence_rank: str,
     ) -> None:
-        """Write one minimal KmerSutra panel."""
+        """Write one minimal KmerSutra panel.
+
+        Args:
+            path: File to read or write for this operation.
+            kmer: Marker sequence.
+            species_name: Species label for the record.
+            evidence_name: Taxonomic name represented by the diagnostic k-mer.
+            evidence_rank: Evidence rank.
+
+        Returns:
+            None.
+        """
         write_tsv(
             records=[
                 {
@@ -88,7 +99,14 @@ class TestHierarchicalScreening(unittest.TestCase):
         )
 
     def _write_basic_inputs(self, tmpdir: str) -> tuple[Path, Path, Path, Path]:
-        """Write gate panel, module panel, manifest and FASTQ."""
+        """Write gate panel, module panel, manifest and FASTQ.
+
+        Args:
+            tmpdir: Temporary directory for the fixture.
+
+        Returns:
+            Paths of the gate panel, module panel, manifest and reads.
+        """
         base = Path(tmpdir)
         gate_panel = base / "gate.tsv"
         module_panel = base / "module.tsv"
@@ -181,7 +199,9 @@ class TestHierarchicalScreening(unittest.TestCase):
                 input_format="fastq",
             )
             self.assertFalse([hit for hit in result.hits if hit.species_name == "Plasmodium vivax"])
-            self.assertEqual(result.activation_records[0]["activation_reason"], "gate_below_threshold")
+            self.assertEqual(
+                result.activation_records[0]["activation_reason"], "gate_below_threshold"
+            )
 
     def test_hierarchical_fail_open_screens_weak_gate_modules(self) -> None:
         """Fail-open mode should screen modules with weak gate evidence."""
@@ -199,9 +219,11 @@ class TestHierarchicalScreening(unittest.TestCase):
             )
             self.assertTrue([hit for hit in result.hits if hit.species_name == "Plasmodium vivax"])
             self.assertTrue(
-                any(row["activation_reason"] == "fail_open_weak_gate_signal" for row in result.activation_records)
+                any(
+                    row["activation_reason"] == "fail_open_weak_gate_signal"
+                    for row in result.activation_records
+                )
             )
-
 
     def test_parent_child_order_is_independent_of_manifest_order(self) -> None:
         """Hierarchical screening should process parents before children."""
@@ -277,7 +299,9 @@ class TestHierarchicalScreening(unittest.TestCase):
             )
             modules = load_module_manifest(manifest_path=manifest)
             ordered = order_modules_by_parentage(modules=modules)
-            self.assertEqual([module.module_id for module in ordered], ["apicomplexa", "plasmodium"])
+            self.assertEqual(
+                [module.module_id for module in ordered], ["apicomplexa", "plasmodium"]
+            )
             result = screen_file_hierarchical(
                 input_path=fastq,
                 module_manifest_path=manifest,
@@ -285,7 +309,6 @@ class TestHierarchicalScreening(unittest.TestCase):
                 input_format="fastq",
             )
             self.assertTrue([hit for hit in result.hits if hit.species_name == "Plasmodium vivax"])
-
 
     def test_merge_panel_indices_deduplicates_shared_records(self) -> None:
         """Merged hierarchical indices should collapse duplicate diagnostics."""
@@ -390,7 +413,9 @@ class TestHierarchicalScreening(unittest.TestCase):
                 for diagnostic in diagnostics
                 for module_ids in [membership[diagnostic_signature(diagnostic=diagnostic)]]
             }
-            self.assertIn("apicomplexa", next(iter(signatures.values())) | set().union(*signatures.values()))
+            self.assertIn(
+                "apicomplexa", next(iter(signatures.values())) | set().union(*signatures.values())
+            )
             self.assertTrue(any("kinetoplastida" in ids for ids in membership.values()))
 
     def test_two_pass_hierarchical_screens_input_only_twice(self) -> None:

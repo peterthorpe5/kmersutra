@@ -1,0 +1,3 @@
+run_accession	project	community	technology	expected_organisms	reads	run_url	fastq_metadata
+ERR5396170	PRJEB43406	ZymoBIOMICS D6300	Oxford Nanopore Q20	10	5436512	https://www.ebi.ac.uk/ena/browser/view/ERR5396170	https://www.ebi.ac.uk/ena/portal/api/filereport?accession=ERR5396170&result=read_run&fields=run_accession,fastq_ftp,fastq_md5,fastq_bytes&format=tsv
+SRR9328980	PRJNA546278	ATCC MSA-1003	PacBio HiFi	20	2419037	https://www.ncbi.nlm.nih.gov/sra/SRX6095783	https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR9328980&result=read_run&fields=run_accession,fastq_ftp,fastq_md5,fastq_bytes&format=tsv

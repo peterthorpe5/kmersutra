@@ -17,16 +17,11 @@ from typing import TextIO
 class ResourceSnapshot:
     """A point-in-time resource-usage measurement.
 
-    Attributes
-    ----------
-    elapsed_seconds : float
-        Seconds elapsed since monitoring started.
-    timestamp_epoch : float
-        Unix epoch timestamp at which the snapshot was taken.
-    rss_bytes : int
-        Current resident set size in bytes when available.
-    peak_rss_bytes : int
-        Peak resident set size in bytes when available.
+    Attributes:
+        elapsed_seconds (float): Seconds elapsed since monitoring started.
+        timestamp_epoch (float): Unix epoch timestamp at which the snapshot was taken.
+        rss_bytes (int): Current resident set size in bytes when available.
+        peak_rss_bytes (int): Peak resident set size in bytes when available.
     """
 
     elapsed_seconds: float
@@ -37,29 +32,24 @@ class ResourceSnapshot:
     def to_record(self) -> dict[str, object]:
         """Convert the resource snapshot to a serialisable record.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Dictionary representation suitable for TSV output.
         """
         return {
             "elapsed_seconds": f"{self.elapsed_seconds:.3f}",
             "timestamp_epoch": f"{self.timestamp_epoch:.3f}",
             "rss_bytes": self.rss_bytes,
-            "rss_mb": f"{self.rss_bytes / (1024 ** 2):.3f}",
+            "rss_mb": f"{self.rss_bytes / (1024**2):.3f}",
             "peak_rss_bytes": self.peak_rss_bytes,
-            "peak_rss_mb": f"{self.peak_rss_bytes / (1024 ** 2):.3f}",
+            "peak_rss_mb": f"{self.peak_rss_bytes / (1024**2):.3f}",
         }
 
 
 def get_current_rss_bytes() -> int:
     """Return the current process resident set size in bytes.
 
-    Returns
-    -------
-    int
-        Current resident set size in bytes. Returns 0 if the platform does not
-        expose the value.
+    Returns:
+        Current resident set size in bytes. Returns 0 if the platform does not expose the value.
     """
     statm_path = Path("/proc/self/statm")
     if statm_path.exists():
@@ -75,9 +65,7 @@ def get_current_rss_bytes() -> int:
 def get_peak_rss_bytes() -> int:
     """Return the peak resident set size in bytes.
 
-    Returns
-    -------
-    int
+    Returns:
         Peak resident set size in bytes, or 0 if unavailable.
     """
     usage = resource.getrusage(resource.RUSAGE_SELF)
@@ -105,14 +93,13 @@ class ResourceMonitor:
     ) -> None:
         """Initialise the resource monitor.
 
-        Parameters
-        ----------
-        output_path : str or pathlib.Path
-            TSV file to write.
-        interval_seconds : float, optional
-            Sampling interval in seconds.
-        logger : logging.Logger | None, optional
-            Optional logger for start and stop messages.
+        Args:
+            output_path: TSV file to write.
+            interval_seconds: Sampling interval in seconds.
+            logger: Optional logger for start and stop messages.
+
+        Returns:
+            None.
         """
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
@@ -127,25 +114,35 @@ class ResourceMonitor:
     def __enter__(self) -> "ResourceMonitor":
         """Start monitoring and return the monitor instance.
 
-        Returns
-        -------
-        ResourceMonitor
+        Returns:
             Started monitor.
         """
         self.start()
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:  # noqa: ANN001
-        """Stop monitoring when leaving a context manager."""
+        """Stop monitoring when leaving a context manager.
+
+        Args:
+            exc_type: Exception class, or None on normal exit.
+            exc_value: Exception instance, or None on normal exit.
+            traceback: Traceback for a failed operation, if available.
+
+        Returns:
+            None.
+        """
         self.stop()
 
     def start(self) -> None:
-        """Start the background monitoring thread."""
+        """Start the background monitoring thread.
+
+        Returns:
+            None.
+        """
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
         self._handle = self.output_path.open("w", encoding="utf-8")
         self._handle.write(
-            "elapsed_seconds\ttimestamp_epoch\trss_bytes\trss_mb\t"
-            "peak_rss_bytes\tpeak_rss_mb\n"
+            "elapsed_seconds\ttimestamp_epoch\trss_bytes\trss_mb\tpeak_rss_bytes\tpeak_rss_mb\n"
         )
         self._handle.flush()
         self._start_time = time.time()
@@ -156,7 +153,11 @@ class ResourceMonitor:
             self.logger.info("Started RAM monitor: %s", self.output_path)
 
     def stop(self) -> None:
-        """Stop the background monitoring thread and close the TSV file."""
+        """Stop the background monitoring thread and close the TSV file.
+
+        Returns:
+            None.
+        """
         self._stop_event.set()
         if self._thread is not None:
             self._thread.join(timeout=max(1.0, self.interval_seconds + 1.0))
@@ -168,12 +169,20 @@ class ResourceMonitor:
             self.logger.info("Stopped RAM monitor: %s", self.output_path)
 
     def _run(self) -> None:
-        """Run the background sampling loop."""
+        """Run the background sampling loop.
+
+        Returns:
+            None.
+        """
         while not self._stop_event.wait(self.interval_seconds):
             self._write_snapshot()
 
     def _write_snapshot(self) -> None:
-        """Write a single resource snapshot to the TSV file."""
+        """Write a single resource snapshot to the TSV file.
+
+        Returns:
+            None.
+        """
         if self._handle is None:
             return
         now = time.time()

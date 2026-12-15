@@ -11,14 +11,10 @@ from kmersutra.parquet_modules import require_pyarrow
 def infer_fieldnames(*, records: Sequence[Mapping[str, object]]) -> list[str]:
     """Infer stable field names from generic record dictionaries.
 
-    Parameters
-    ----------
-    records : sequence of mappings
-        Records to inspect.
+    Args:
+        records: Records to inspect.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         First-seen union of field names.
     """
     fieldnames: list[str] = []
@@ -38,16 +34,11 @@ def records_to_string_columns(
 ) -> tuple[list[str], dict[str, list[str]]]:
     """Convert records to string columns suitable for Arrow serialisation.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Input records.
-    fieldnames : sequence of str or None, optional
-        Explicit column order. If omitted, fields are inferred.
+    Args:
+        records: Input records.
+        fieldnames: Explicit column order. If omitted, fields are inferred.
 
-    Returns
-    -------
-    tuple[list[str], dict[str, list[str]]]
+    Returns:
         Column order and values.
     """
     record_list = [dict(record) for record in records]
@@ -68,24 +59,16 @@ def write_records_parquet(
 ) -> int:
     """Write generic records to Parquet using optional ``pyarrow``.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Records to write.
-    output_path : str or pathlib.Path
-        Parquet output path.
-    fieldnames : sequence of str or None, optional
-        Optional explicit column order.
+    Args:
+        records: Records to write.
+        output_path: Parquet output path.
+        fieldnames: Optional explicit column order.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of records written.
 
-    Raises
-    ------
-    OptionalParquetDependencyError
-        If ``pyarrow`` is not installed.
+    Raises:
+        OptionalParquetDependencyError: If ``pyarrow`` is not installed.
     """
     pa, pq = require_pyarrow()
     record_list = [dict(record) for record in records]
@@ -103,22 +86,15 @@ def write_records_parquet(
 def read_records_parquet(*, input_path: str | Path) -> list[dict[str, str]]:
     """Read generic KmerSutra records from Parquet.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Parquet input path.
+    Args:
+        input_path: Parquet input path.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Records with values converted to strings.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the path is missing or empty.
-    OptionalParquetDependencyError
-        If ``pyarrow`` is not installed.
+    Raises:
+        FileNotFoundError: If the path is missing or empty.
+        OptionalParquetDependencyError: If ``pyarrow`` is not installed.
     """
     _pa, pq = require_pyarrow()
     path = Path(input_path)

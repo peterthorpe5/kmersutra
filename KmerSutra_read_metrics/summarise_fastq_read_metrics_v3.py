@@ -40,7 +40,7 @@ import math
 import statistics
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Sequence, Tuple
 
 
 LOGGER = logging.getLogger("summarise_fastq_read_metrics")
@@ -70,10 +70,11 @@ SOURCE_FASTQ_CANDIDATES = [
 def configure_logging(verbose: bool) -> None:
     """Configure console logging.
 
-    Parameters
-    ----------
-    verbose:
-        If true, use INFO logging; otherwise use WARNING logging.
+    Args:
+        verbose: If true, use INFO logging; otherwise use WARNING logging.
+
+    Returns:
+        None.
     """
     level = logging.INFO if verbose else logging.WARNING
     logging.basicConfig(
@@ -85,14 +86,10 @@ def configure_logging(verbose: bool) -> None:
 def open_text(path: Path):
     """Open plain or gzip-compressed text.
 
-    Parameters
-    ----------
-    path:
-        Input file path.
+    Args:
+        path: Input file path.
 
-    Returns
-    -------
-    Text file handle
+    Returns:
         Readable text handle.
     """
     if str(path).endswith(".gz"):
@@ -103,14 +100,10 @@ def open_text(path: Path):
 def open_output_text(path: Path):
     """Open plain or gzip-compressed output text.
 
-    Parameters
-    ----------
-    path:
-        Output file path.
+    Args:
+        path: Output file path.
 
-    Returns
-    -------
-    Text file handle
+    Returns:
         Writable text handle.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,20 +115,14 @@ def open_output_text(path: Path):
 def read_tsv(path: Path) -> List[Dict[str, str]]:
     """Read a tab-separated file into dictionaries.
 
-    Parameters
-    ----------
-    path:
-        TSV file path.
+    Args:
+        path: TSV file path.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Rows keyed by header names.
 
-    Raises
-    ------
-    ValueError
-        If the file is empty or has no header.
+    Raises:
+        ValueError: If the file is empty or has no header.
     """
     with open_text(path=path) as handle:
         header_line = handle.readline()
@@ -156,14 +143,10 @@ def read_tsv(path: Path) -> List[Dict[str, str]]:
 def normalise_manifest_columns(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
     """Normalise common comparable-manifest column aliases.
 
-    Parameters
-    ----------
-    rows:
-        Manifest rows.
+    Args:
+        rows: Manifest rows.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Rows with canonical aliases added where possible.
     """
     if not rows:
@@ -199,15 +182,14 @@ def normalise_manifest_columns(rows: List[Dict[str, str]]) -> List[Dict[str, str
 def parse_fastq(path: Path) -> Iterator[Tuple[str, str, str]]:
     """Yield FASTQ records as title, sequence and quality.
 
-    Parameters
-    ----------
-    path:
-        FASTQ or FASTQ.GZ path.
+    Args:
+        path: FASTQ or FASTQ.GZ path.
 
-    Yields
-    ------
-    tuple
+    Yields:
         Title, sequence and quality string.
+
+    Raises:
+        ValueError: If a record is incomplete or has inconsistent sequence and quality lengths.
     """
     with open_text(path=path) as handle:
         while True:
@@ -218,24 +200,25 @@ def parse_fastq(path: Path) -> Iterator[Tuple[str, str, str]]:
             plus = handle.readline()
             quality = handle.readline()
             if not quality:
-                LOGGER.warning("Truncated FASTQ record encountered in %s", path)
-                break
-            if not title.startswith("@"):
-                LOGGER.warning("Unexpected FASTQ title in %s: %s", path, title[:80])
-            yield title.rstrip("\n"), sequence.rstrip("\n"), quality.rstrip("\n")
+                raise ValueError(f"Truncated FASTQ record in {path} at {title[:80].strip()}")
+            sequence = sequence.rstrip("\r\n")
+            quality = quality.rstrip("\r\n")
+            if (
+                not title.startswith("@")
+                or not plus.startswith("+")
+                or len(sequence) != len(quality)
+            ):
+                raise ValueError(f"Malformed FASTQ record in {path} at {title[:80].strip()}")
+            yield title.rstrip("\r\n"), sequence, quality
 
 
 def calculate_n50(lengths: Sequence[int]) -> float:
     """Calculate read N50 from read lengths.
 
-    Parameters
-    ----------
-    lengths:
-        Read lengths.
+    Args:
+        lengths: Read lengths.
 
-    Returns
-    -------
-    float
+    Returns:
         N50 read length or NaN when no lengths are available.
     """
     if not lengths:
@@ -253,14 +236,10 @@ def calculate_n50(lengths: Sequence[int]) -> float:
 def safe_median(values: Sequence[float]) -> float:
     """Return median or NaN for an empty sequence.
 
-    Parameters
-    ----------
-    values:
-        Numeric values.
+    Args:
+        values: Numeric values.
 
-    Returns
-    -------
-    float
+    Returns:
         Median value, or NaN.
     """
     if not values:
@@ -271,16 +250,11 @@ def safe_median(values: Sequence[float]) -> float:
 def summarise_fastq(path: Path, max_reads: int) -> Dict[str, object]:
     """Summarise read length and base quality metrics for a FASTQ file.
 
-    Parameters
-    ----------
-    path:
-        FASTQ or FASTQ.GZ path.
-    max_reads:
-        Maximum reads to inspect. Use 0 to read all records.
+    Args:
+        path: FASTQ or FASTQ.GZ path.
+        max_reads: Maximum reads to inspect. Use 0 to read all records.
 
-    Returns
-    -------
-    dict
+    Returns:
         Summary metrics for one FASTQ file.
     """
     lengths: List[int] = []
@@ -332,12 +306,12 @@ def summarise_fastq(path: Path, max_reads: int) -> Dict[str, object]:
 def write_tsv(rows: List[Dict[str, object]], path: Path) -> None:
     """Write dictionaries as a tab-separated table.
 
-    Parameters
-    ----------
-    rows:
-        Rows to write.
-    path:
-        Output path.
+    Args:
+        rows: Rows to write.
+        path: Output path.
+
+    Returns:
+        None.
     """
     if rows:
         fieldnames = list(rows[0].keys())
@@ -348,23 +322,16 @@ def write_tsv(rows: List[Dict[str, object]], path: Path) -> None:
     with open_output_text(path=path) as handle:
         handle.write("\t".join(fieldnames) + "\n")
         for row in rows:
-            handle.write(
-                "\t".join(format_value(row.get(field, "")) for field in fieldnames)
-                + "\n"
-            )
+            handle.write("\t".join(format_value(row.get(field, "")) for field in fieldnames) + "\n")
 
 
 def format_value(value: object) -> str:
     """Format a value for TSV output.
 
-    Parameters
-    ----------
-    value:
-        Value to format.
+    Args:
+        value: Value to format.
 
-    Returns
-    -------
-    str
+    Returns:
         TSV-safe value.
     """
     if value is None:
@@ -379,14 +346,10 @@ def format_value(value: object) -> str:
 def infer_file_type(path: Path) -> str:
     """Infer source FASTQ type from filename.
 
-    Parameters
-    ----------
-    path:
-        FASTQ path.
+    Args:
+        path: FASTQ path.
 
-    Returns
-    -------
-    str
+    Returns:
         File type label.
     """
     name = path.name
@@ -406,14 +369,10 @@ def infer_file_type(path: Path) -> str:
 def build_mixed_sample_targets(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
     """Build FASTQ targets for mixed benchmark samples.
 
-    Parameters
-    ----------
-    rows:
-        Normalised manifest rows.
+    Args:
+        rows: Normalised manifest rows.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Target metadata rows.
     """
     targets = []
@@ -431,14 +390,10 @@ def build_mixed_sample_targets(rows: List[Dict[str, str]]) -> List[Dict[str, str
 def build_simulated_source_targets(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
     """Build FASTQ targets for source simulated pathogen read files.
 
-    Parameters
-    ----------
-    rows:
-        Normalised manifest rows.
+    Args:
+        rows: Normalised manifest rows.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Target metadata rows, deduplicated by source directory and file type.
     """
     seen = set()
@@ -469,16 +424,11 @@ def build_simulated_source_targets(rows: List[Dict[str, str]]) -> List[Dict[str,
 def summarise_targets(targets: List[Dict[str, str]], max_reads: int) -> List[Dict[str, object]]:
     """Summarise all target FASTQ files.
 
-    Parameters
-    ----------
-    targets:
-        Target metadata rows.
-    max_reads:
-        Maximum reads per FASTQ. Use 0 for all reads.
+    Args:
+        targets: Target metadata rows.
+        max_reads: Maximum reads per FASTQ. Use 0 for all reads.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Per-target summary rows.
     """
     summary_rows = []
@@ -524,14 +474,10 @@ def summarise_targets(targets: List[Dict[str, str]], max_reads: int) -> List[Dic
 def numeric_mean(values: List[float]) -> float:
     """Calculate a mean excluding NaN values.
 
-    Parameters
-    ----------
-    values:
-        Numeric values.
+    Args:
+        values: Numeric values.
 
-    Returns
-    -------
-    float
+    Returns:
         Mean or NaN.
     """
     clean = [value for value in values if not math.isnan(value)]
@@ -540,19 +486,16 @@ def numeric_mean(values: List[float]) -> float:
     return sum(clean) / len(clean)
 
 
-def group_summary(rows: List[Dict[str, object]], group_columns: Sequence[str]) -> List[Dict[str, object]]:
+def group_summary(
+    rows: List[Dict[str, object]], group_columns: Sequence[str]
+) -> List[Dict[str, object]]:
     """Summarise per-FASTQ metrics by grouping columns.
 
-    Parameters
-    ----------
-    rows:
-        Per-FASTQ summary rows.
-    group_columns:
-        Columns used for grouping.
+    Args:
+        rows: Per-FASTQ summary rows.
+        group_columns: Columns used for grouping.
 
-    Returns
-    -------
-    list of dict
+    Returns:
         Grouped summary rows.
     """
     grouped: Dict[Tuple[str, ...], List[Dict[str, object]]] = defaultdict(list)
@@ -599,9 +542,7 @@ def group_summary(rows: List[Dict[str, object]], group_columns: Sequence[str]) -
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -632,7 +573,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run FASTQ read metric summarisation."""
+    """Run FASTQ read metric summarisation.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     configure_logging(verbose=args.verbose)
 

@@ -9,7 +9,6 @@ from pathlib import Path
 from kmersutra.io import read_tsv
 from kmersutra.screen_reads import KmerHit
 
-
 SPECIES_EVIDENCE_FIELDNAMES = [
     "sample_id",
     "species_name",
@@ -27,14 +26,10 @@ SPECIES_EVIDENCE_FIELDNAMES = [
 def summarise_species_hits(*, hits: Iterable[KmerHit]) -> list[dict[str, object]]:
     """Summarise hits by sample, species or clade, panel type and k.
 
-    Parameters
-    ----------
-    hits : iterable of KmerHit
-        Diagnostic k-mer hits.
+    Args:
+        hits: Diagnostic k-mer hits.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Summary records.
     """
     grouped: dict[tuple[str, str, str, str, int], list[KmerHit]] = defaultdict(list)
@@ -70,14 +65,10 @@ def summarise_sample_species_evidence(
 ) -> list[dict[str, object]]:
     """Collapse k-specific summary rows into species-level evidence.
 
-    Parameters
-    ----------
-    species_summary : iterable of dict[str, object]
-        Output from :func:`summarise_species_hits`.
+    Args:
+        species_summary: Output from :func:`summarise_species_hits`.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Collapsed sample/species evidence records.
     """
     grouped: dict[tuple[str, str, str], list[dict[str, object]]] = defaultdict(list)
@@ -109,14 +100,10 @@ def summarise_sample_species_evidence(
 def load_panel_species_metadata(*, panel_path: str | Path) -> list[dict[str, str]]:
     """Load species labels represented in a KmerSutra panel.
 
-    Parameters
-    ----------
-    panel_path : str or pathlib.Path
-        KmerSutra diagnostic k-mer panel TSV, TSV.GZ or Parquet.
+    Args:
+        panel_path: KmerSutra diagnostic k-mer panel TSV, TSV.GZ or Parquet.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         One record per species with ``species_name`` and ``clade`` fields.
     """
     from kmersutra.panel_parquet import is_parquet_path, read_panel_parquet
@@ -148,18 +135,12 @@ def complete_sample_species_evidence(
 ) -> list[dict[str, object]]:
     """Add explicit zero-evidence rows for expected species not observed.
 
-    Parameters
-    ----------
-    evidence_records : iterable of dict[str, object]
-        Observed sample/species evidence records.
-    expected_species : iterable of dict[str, str]
-        Expected species metadata, usually from the diagnostic panel.
-    sample_id : str
-        Sample identifier to use for zero-evidence records.
+    Args:
+        evidence_records: Observed sample/species evidence records.
+        expected_species: Expected species metadata, usually from the diagnostic panel.
+        sample_id: Sample identifier to use for zero-evidence records.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Completed evidence table with one row per expected species.
     """
     completed = [dict(record) for record in evidence_records]
@@ -184,8 +165,11 @@ def complete_sample_species_evidence(
             }
         )
 
-    completed.sort(key=lambda row: (str(row.get("sample_id", "")), str(row.get("species_name", ""))))
+    completed.sort(
+        key=lambda row: (str(row.get("sample_id", "")), str(row.get("species_name", "")))
+    )
     return completed
+
 
 TAXONOMIC_EVIDENCE_FIELDNAMES = [
     "sample_id",
@@ -207,14 +191,10 @@ TAXONOMIC_EVIDENCE_FIELDNAMES = [
 def _taxonomic_label_from_hit(*, hit: KmerHit) -> tuple[str, str, str]:
     """Return evidence-rank, evidence-name and taxid labels for one hit.
 
-    Parameters
-    ----------
-    hit : KmerHit
-        Diagnostic k-mer hit.
+    Args:
+        hit: Diagnostic k-mer hit.
 
-    Returns
-    -------
-    tuple[str, str, str]
+    Returns:
         Evidence rank, evidence name and evidence taxid.
     """
     rank = hit.evidence_rank or ("species" if hit.species_name else "clade")
@@ -229,14 +209,10 @@ def summarise_taxonomic_hits(*, hits: Iterable[KmerHit]) -> list[dict[str, objec
     This retains genus, family or broader evidence that is intentionally not
     forced into a species-level call.
 
-    Parameters
-    ----------
-    hits : iterable of KmerHit
-        Diagnostic k-mer hits.
+    Args:
+        hits: Diagnostic k-mer hits.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         K-specific taxonomic evidence records.
     """
     grouped: dict[tuple[str, str, str, str, str, str, int], list[KmerHit]] = defaultdict(list)
@@ -290,14 +266,10 @@ def summarise_sample_taxonomic_evidence(
 ) -> list[dict[str, object]]:
     """Collapse k-specific taxonomic records into evidence-level records.
 
-    Parameters
-    ----------
-    taxonomic_summary : iterable of dict[str, object]
-        K-specific records from :func:`summarise_taxonomic_hits`.
+    Args:
+        taxonomic_summary: K-specific records from :func:`summarise_taxonomic_hits`.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Collapsed taxonomic evidence table.
     """
     grouped: dict[tuple[str, str, str, str, str, str], list[dict[str, object]]] = defaultdict(list)

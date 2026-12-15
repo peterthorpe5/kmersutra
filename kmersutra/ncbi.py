@@ -15,28 +15,17 @@ from pathlib import Path
 class AssemblyRecord:
     """Metadata for one downloaded or attempted NCBI assembly.
 
-    Attributes
-    ----------
-    query_taxid : str
-        Taxonomy identifier used for the search.
-    assembly_uid : str
-        NCBI assembly UID.
-    assembly_accession : str
-        Assembly accession.
-    species_name : str
-        Species name.
-    strain_name : str
-        Strain name if available.
-    taxid : str
-        Species taxid if available.
-    fasta_path : str
-        Local FASTA path.
-    role : str
-        Intended KmerSutra role.
-    clade : str
-        Clade label.
-    status : str
-        Download status.
+    Attributes:
+        query_taxid (str): Taxonomy identifier used for the search.
+        assembly_uid (str): NCBI assembly UID.
+        assembly_accession (str): Assembly accession.
+        species_name (str): Species name.
+        strain_name (str): Strain name if available.
+        taxid (str): Species taxid if available.
+        fasta_path (str): Local FASTA path.
+        role (str): Intended KmerSutra role.
+        clade (str): Clade label.
+        status (str): Download status.
     """
 
     query_taxid: str
@@ -53,9 +42,7 @@ class AssemblyRecord:
     def to_manifest_record(self) -> dict[str, object]:
         """Return a download manifest row.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Manifest record.
         """
         return self.__dict__.copy()
@@ -63,9 +50,7 @@ class AssemblyRecord:
     def to_genome_config_record(self) -> dict[str, object]:
         """Return a genome configuration row for KmerSutra.
 
-        Returns
-        -------
-        dict[str, object]
+        Returns:
             Genome configuration record.
         """
         return {
@@ -83,14 +68,10 @@ class AssemblyRecord:
 def build_ncbi_output_paths(*, out_dir: str | Path) -> dict[str, Path]:
     """Build standard NCBI downloader output paths.
 
-    Parameters
-    ----------
-    out_dir : str or pathlib.Path
-        Output directory.
+    Args:
+        out_dir: Output directory.
 
-    Returns
-    -------
-    dict[str, pathlib.Path]
+    Returns:
         Named output paths.
     """
     root = Path(out_dir)

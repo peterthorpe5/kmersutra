@@ -11,9 +11,7 @@ from kmersutra.benchmark_workflow import validate_locked_atcc_config
 from kmersutra.mock_community import load_truth_manifest
 
 
-BENCHMARK_ROOT = (
-    Path(__file__).resolve().parents[1] / "benchmarks" / "atcc_msa1003_hifi"
-)
+BENCHMARK_ROOT = Path(__file__).resolve().parents[1] / "benchmarks" / "atcc_msa1003_hifi"
 
 
 class TestAtccBenchmarkSpecification(unittest.TestCase):
@@ -21,9 +19,7 @@ class TestAtccBenchmarkSpecification(unittest.TestCase):
 
     def test_truth_manifest_has_twenty_expected_organisms_and_four_tiers(self) -> None:
         """The ATCC truth manifest should retain the registered composition."""
-        records = load_truth_manifest(
-            manifest_path=BENCHMARK_ROOT / "truth_manifest.tsv"
-        )
+        records = load_truth_manifest(manifest_path=BENCHMARK_ROOT / "truth_manifest.tsv")
         self.assertEqual(len(records), 20)
         self.assertTrue(all(record.expected for record in records))
         self.assertAlmostEqual(
@@ -36,11 +32,7 @@ class TestAtccBenchmarkSpecification(unittest.TestCase):
         )
         self.assertEqual(
             len(
-                {
-                    accession
-                    for record in records
-                    for accession in record.truth_sequence_accessions
-                }
+                {accession for record in records for accession in record.truth_sequence_accessions}
             ),
             20,
         )
@@ -70,10 +62,13 @@ class TestAtccBenchmarkSpecification(unittest.TestCase):
             config["benchmark_id"],
             specification["benchmark_id"],
         )
-        self.assertEqual(config["dataset"], {
-            **specification["dataset"],
-            "input_reads": "",
-        })
+        self.assertEqual(
+            config["dataset"],
+            {
+                **specification["dataset"],
+                "input_reads": "",
+            },
+        )
         self.assertEqual(config["screen"]["k_values"], [51, 77, 101, 151])
         self.assertEqual(config["ai"]["novelty_scale"], 2.9)
         self.assertFalse(config["allow_primary_threshold_tuning"])

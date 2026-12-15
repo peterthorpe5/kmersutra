@@ -18,7 +18,14 @@ class TestMockBenchmarkSummary(unittest.TestCase):
     """Test raw/reportable and tier-level benchmark outcomes."""
 
     def write_truth(self, root: Path) -> Path:
-        """Write a two-species truth manifest."""
+        """Write a two-species truth manifest.
+
+        Args:
+            root: Base directory for the test data.
+
+        Returns:
+            Path of the test truth manifest.
+        """
         path = root / "truth.tsv"
         path.write_text(
             "benchmark_id\torganism_id\tspecies_name\texpected\t"
@@ -30,7 +37,11 @@ class TestMockBenchmarkSummary(unittest.TestCase):
         return path
 
     def call_rows(self) -> list[dict[str, str]]:
-        """Return expected, below-threshold and off-target calls."""
+        """Return expected, below-threshold and off-target calls.
+
+        Returns:
+            Expected, below-threshold and off-target calls.
+        """
         return [
             {
                 "species_name": "Species alpha",
@@ -58,9 +69,7 @@ class TestMockBenchmarkSummary(unittest.TestCase):
     def test_one_sample_separates_raw_and_reportable_detection(self) -> None:
         """Raw evidence should not be conflated with reportable species calls."""
         with tempfile.TemporaryDirectory() as temporary:
-            truth = load_truth_manifest(
-                manifest_path=self.write_truth(Path(temporary))
-            )
+            truth = load_truth_manifest(manifest_path=self.write_truth(Path(temporary)))
         expected, off_targets, summary = summarise_one_sample(
             task={
                 "sample_id": "sample",

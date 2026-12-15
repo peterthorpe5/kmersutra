@@ -9,7 +9,6 @@ outputs rather than the reference database alone.
 
 from __future__ import annotations
 
-import html
 import logging
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -20,6 +19,7 @@ from kmersutra.ai_calibration import (
     write_call_training_table_from_table,
 )
 from kmersutra.lca_reporting import summarise_lca_table
+from kmersutra.reporting import report_page, table_fragment
 from kmersutra.table_io import read_records_table
 
 DEFAULT_CALL_TABLE_NAMES = [
@@ -49,26 +49,17 @@ def resolve_existing_table(
 ) -> Path:
     """Resolve an existing benchmark table.
 
-    Parameters
-    ----------
-    explicit_path : str or pathlib.Path or None
-        User-provided path. If supplied, this path must exist and be non-empty.
-    search_dir : str or pathlib.Path or None
-        Directory searched when ``explicit_path`` is not supplied.
-    candidate_names : sequence of str
-        Candidate file names searched in order.
-    description : str
-        Human-readable table description for error messages.
+    Args:
+        explicit_path: User-provided path. If supplied, this path must exist and be non-empty.
+        search_dir: Directory searched when ``explicit_path`` is not supplied.
+        candidate_names: Candidate file names searched in order.
+        description: Human-readable table description for error messages.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Resolved existing table path.
 
-    Raises
-    ------
-    BenchmarkPostprocessError
-        If no suitable table can be found.
+    Raises:
+        BenchmarkPostprocessError: If no suitable table can be found.
     """
     if explicit_path is not None:
         path = Path(explicit_path).expanduser().resolve()
@@ -87,22 +78,16 @@ def resolve_existing_table(
         if path.exists() and path.stat().st_size > 0:
             return path
     candidates = ", ".join(candidate_names)
-    raise BenchmarkPostprocessError(
-        f"Could not find {description} in {root}. Tried: {candidates}"
-    )
+    raise BenchmarkPostprocessError(f"Could not find {description} in {root}. Tried: {candidates}")
 
 
 def _normalise_value(*, value: object) -> str:
     """Return a safe string for reports.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
+    Args:
+        value: Input value.
 
-    Returns
-    -------
-    str
+    Returns:
         String representation with blanks preserved as empty strings.
     """
     return "" if value is None else str(value)
@@ -111,16 +96,11 @@ def _normalise_value(*, value: object) -> str:
 def _to_float(*, value: object, default: float = 0.0) -> float:
     """Parse a numeric value defensively.
 
-    Parameters
-    ----------
-    value : object
-        Input value.
-    default : float, optional
-        Value returned when parsing fails.
+    Args:
+        value: Input value.
+        default: Value returned when parsing fails.
 
-    Returns
-    -------
-    float
+    Returns:
         Parsed numeric value.
     """
     if value in (None, ""):
@@ -139,18 +119,12 @@ def count_records_by_column(
 ) -> list[dict[str, object]]:
     """Count records by one table column.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        Input records.
-    column : str
-        Column to count.
-    output_count_column : str, optional
-        Count-column name.
+    Args:
+        records: Input records.
+        column: Column to count.
+        output_count_column: Count-column name.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Count records sorted by descending count and then label.
     """
     counts: Counter[str] = Counter()
@@ -170,14 +144,10 @@ def summarise_lca_scopes(
 ) -> list[dict[str, object]]:
     """Summarise LCA assignments by scope, rank and interpretation.
 
-    Parameters
-    ----------
-    lca_records : iterable of mappings
-        Records from ``kmersutra-summarise-lca``.
+    Args:
+        lca_records: Records from ``kmersutra-summarise-lca``.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Summary rows.
     """
     grouped: dict[tuple[str, str, str, str], dict[str, object]] = {}
@@ -229,16 +199,11 @@ def summarise_numeric_features(
 ) -> list[dict[str, object]]:
     """Summarise numeric feature columns in AI-ready records.
 
-    Parameters
-    ----------
-    records : iterable of mappings
-        AI training records.
-    feature_prefixes : sequence of str, optional
-        Prefixes used to select feature columns.
+    Args:
+        records: AI training records.
+        feature_prefixes: Prefixes used to select feature columns.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Feature summary rows.
     """
     rows = [dict(record) for record in records]
@@ -252,8 +217,6 @@ def summarise_numeric_features(
     summary: list[dict[str, object]] = []
     for column in columns:
         values = [_to_float(value=row.get(column, 0.0)) for row in rows]
-        if not values:
-            continue
         non_zero = sum(1 for value in values if value != 0.0)
         summary.append(
             {
@@ -268,22 +231,6 @@ def summarise_numeric_features(
     return summary
 
 
-def _escape_cell(*, value: object) -> str:
-    """Return an HTML-escaped table cell string.
-
-    Parameters
-    ----------
-    value : object
-        Cell value.
-
-    Returns
-    -------
-    str
-        Escaped text.
-    """
-    return html.escape(_normalise_value(value=value))
-
-
 def html_table(
     *,
     records: Sequence[Mapping[str, object]],
@@ -291,31 +238,16 @@ def html_table(
 ) -> str:
     """Render records as a compact HTML table.
 
-    Parameters
-    ----------
-    records : sequence of mappings
-        Records to render.
-    max_rows : int, optional
-        Maximum number of rows to include.
+    Args:
+        records: Records to render.
+        max_rows: Maximum number of rows to include.
 
-    Returns
-    -------
-    str
+    Returns:
         HTML table or placeholder paragraph.
     """
-    rows = [dict(record) for record in records]
-    if not rows:
-        return "<p class='small'>No rows available.</p>"
-    fieldnames = list(rows[0].keys())
-    header = "".join(f"<th>{html.escape(field)}</th>" for field in fieldnames)
-    body_rows = []
-    for record in rows[:max_rows]:
-        cells = "".join(f"<td>{_escape_cell(value=record.get(field, ''))}</td>" for field in fieldnames)
-        body_rows.append(f"<tr>{cells}</tr>")
-    note = ""
-    if len(rows) > max_rows:
-        note = f"<p class='small'>Showing {max_rows} of {len(rows)} rows.</p>"
-    return f"{note}<table class='data-table'><thead><tr>{header}</tr></thead><tbody>{''.join(body_rows)}</tbody></table>"
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    return table_fragment(records=records[:max_rows], total=len(records))
 
 
 def write_html_report(
@@ -329,75 +261,31 @@ def write_html_report(
 ) -> None:
     """Write a benchmark post-processing HTML report.
 
-    Parameters
-    ----------
-    tables : mapping
-        Table name to records.
-    output_path : str or pathlib.Path
-        HTML output path.
-    metadata : mapping
-        Report metadata to show as key-value cards.
-    title : str, optional
-        Report title.
-    max_rows : int, optional
-        Maximum rows per table in HTML previews.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        tables: Table name to records.
+        output_path: HTML output path.
+        metadata: Report metadata to show as key-value cards.
+        title: Report title.
+        max_rows: Maximum rows per table in HTML previews.
+        logger: Logger.
+
+    Returns:
+        None.
     """
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    css = """
-    body { font-family: Arial, Helvetica, sans-serif; margin: 28px; color: #1a1a1a; }
-    h1, h2 { color: #1f4e79; }
-    .note { max-width: 1100px; line-height: 1.45; }
-    .small { color: #555; font-size: 13px; }
-    .kpi { display: inline-block; padding: 12px 16px; margin: 8px 8px 8px 0;
-           background: #eef5fb; border-left: 5px solid #1f4e79; max-width: 520px; }
-    .table-wrap { overflow-x: auto; border: 1px solid #d9e2ef; margin: 18px 0; }
-    table.data-table { border-collapse: collapse; font-size: 13px; width: 100%; }
-    table.data-table th { background: #1f4e79; color: white; padding: 7px;
-                          text-align: left; white-space: nowrap; }
-    table.data-table td { border-bottom: 1px solid #e6edf5; padding: 6px; vertical-align: top; }
-    table.data-table tr:nth-child(even) { background: #fbfdff; }
-    """
-    cards = "".join(
-        "<div class='kpi'><strong>"
-        f"{html.escape(str(key).replace('_', ' ').title())}</strong><br>"
-        f"{html.escape(str(value))}</div>"
-        for key, value in metadata.items()
+    page = report_page(
+        title=title,
+        guide="The lowest common ancestor summarises shared taxonomic support. Read it alongside the species calls. Model evaluation describes the labelled subset.",
+        metrics={key.replace("_", " ").title(): value for key, value in metadata.items()},
+        sections=[
+            (name.replace("_", " ").title(), html_table(records=rows, max_rows=max_rows))
+            for name, rows in tables.items()
+        ],
     )
-    sections = []
-    for name, records in tables.items():
-        sections.append(
-            f"<h2>{html.escape(name.replace('_', ' ').title())}</h2>"
-            "<div class='table-wrap'>"
-            f"{html_table(records=list(records), max_rows=max_rows)}"
-            "</div>"
-        )
-    path.write_text(
-        f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>{html.escape(title)}</title>
-<style>{css}</style>
-</head>
-<body>
-<h1>{html.escape(title)}</h1>
-<p class="note">
-This report combines post-build benchmark interpretation outputs. It can include
-LCA summaries, AI-ready training data, and optional call-calibrator evaluation.
-The database build itself is intentionally separate from these post-screening steps.
-</p>
-{cards}
-{''.join(sections)}
-</body>
-</html>
-""",
-        encoding="utf-8",
-    )
+    path.write_text(page, encoding="utf-8")
     if logger:
-        logger.info("Wrote HTML report: %s", path)
+        logger.info("Wrote HTML report to %s", path)
 
 
 def write_excel_workbook(
@@ -409,21 +297,17 @@ def write_excel_workbook(
 ) -> None:
     """Write a formatted Excel workbook for benchmark post-processing.
 
-    Parameters
-    ----------
-    tables : mapping
-        Table name to records.
-    output_path : str or pathlib.Path
-        XLSX output path.
-    max_rows : int, optional
-        Maximum rows per sheet. This keeps huge training tables reviewable.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        tables: Table name to records.
+        output_path: XLSX output path.
+        max_rows: Maximum rows per sheet. This keeps huge training tables reviewable.
+        logger: Logger.
 
-    Raises
-    ------
-    ImportError
-        If the optional ``openpyxl`` dependency is unavailable.
+    Returns:
+        None.
+
+    Raises:
+        ImportError: If the optional ``openpyxl`` dependency is unavailable.
     """
     try:
         from openpyxl import Workbook
@@ -459,8 +343,7 @@ def write_excel_workbook(
         for column_cells in worksheet.columns:
             header = str(column_cells[0].value or "")
             max_length = max(
-                [len(header)]
-                + [len(str(cell.value or "")) for cell in column_cells[1:51]]
+                [len(header)] + [len(str(cell.value or "")) for cell in column_cells[1:51]]
             )
             worksheet.column_dimensions[column_cells[0].column_letter].width = min(
                 max(max_length + 2, 10),
@@ -496,54 +379,31 @@ def run_benchmark_postprocess(
 ) -> dict[str, Path]:
     """Run LCA and AI benchmark post-processing.
 
-    Parameters
-    ----------
-    summary_dir : str or pathlib.Path or None
-        Existing comparable-summary directory. Used to auto-detect the long call
-        table when ``calls_table`` is not provided.
-    out_dir : str or pathlib.Path
-        Output directory for v0.35 post-processing files.
-    calls_table : str or pathlib.Path or None, optional
-        Long detection/call table. If omitted, standard names are searched in
-        ``summary_dir``.
-    taxonomy_dir : str or pathlib.Path or None, optional
-        NCBI taxonomy directory. Required for LCA generation.
-    taxon_map_table : str or pathlib.Path or None, optional
-        Name-to-taxid map, usually the KmerSutra genome config.
-    taxid_column : str or None, optional
-        Taxid column in the call/evidence table.
-    taxon_name_column : str or None, optional
-        Taxon-name column in the call/evidence table.
-    taxon_map_name_column : str or None, optional
-        Taxon-name column in the taxon map table.
-    taxon_map_taxid_column : str or None, optional
-        Taxid column in the taxon map table.
-    min_unique_kmers : int, optional
-        Minimum unique k-mers for LCA support.
-    min_positive_sequences : int, optional
-        Minimum positive sequences for LCA support.
-    min_best_k : int, optional
-        Minimum best k value for LCA support.
-    max_not_detected : int or None, optional
-        Cap for not-detected rows in AI training data.
-    train_calibrator : bool, optional
-        Whether to train/evaluate the AI call calibrator.
-    test_fraction : float, optional
-        Grouped test fraction for calibration.
-    distance_quantile : float, optional
-        Distance quantile for open-set calibration.
-    group_columns : sequence of str, optional
-        Group columns for train/test split.
-    write_excel : bool, optional
-        Whether to write a formatted XLSX report.
-    write_html : bool, optional
-        Whether to write an HTML report.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        summary_dir: Existing comparable-summary directory. Used to auto-detect the long call table
+            when ``calls_table`` is not provided.
+        out_dir: Output directory for v0.35 post-processing files.
+        calls_table: Long detection/call table. If omitted, standard names are searched in
+            ``summary_dir``.
+        taxonomy_dir: NCBI taxonomy directory. Required for LCA generation.
+        taxon_map_table: Name-to-taxid map, usually the KmerSutra genome config.
+        taxid_column: Taxid column in the call/evidence table.
+        taxon_name_column: Taxon-name column in the call/evidence table.
+        taxon_map_name_column: Taxon-name column in the taxon map table.
+        taxon_map_taxid_column: Taxid column in the taxon map table.
+        min_unique_kmers: Minimum unique k-mers for LCA support.
+        min_positive_sequences: Minimum positive sequences for LCA support.
+        min_best_k: Minimum best k value for LCA support.
+        max_not_detected: Cap for not-detected rows in AI training data.
+        train_calibrator: Whether to train/evaluate the AI call calibrator.
+        test_fraction: Grouped test fraction for calibration.
+        distance_quantile: Distance quantile for open-set calibration.
+        group_columns: Group columns for train/test split.
+        write_excel: Whether to write a formatted XLSX report.
+        write_html: Whether to write an HTML report.
+        logger: Logger.
 
-    Returns
-    -------
-    dict[str, pathlib.Path]
+    Returns:
         Important output paths.
     """
     output_root = Path(out_dir).expanduser().resolve()

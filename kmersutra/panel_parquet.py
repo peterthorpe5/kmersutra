@@ -35,21 +35,21 @@ PANEL_FIELDNAMES = [
 def is_parquet_path(*, path: str | Path) -> bool:
     """Return True if ``path`` looks like a Parquet panel path.
 
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        File path to inspect.
+    Args:
+        path: File path to inspect.
 
-    Returns
-    -------
-    bool
+    Returns:
         True when the suffix is ``.parquet``.
     """
     return Path(path).suffix.lower() == ".parquet"
 
 
 def pyarrow_available() -> bool:
-    """Return whether the optional ``pyarrow`` dependency is importable."""
+    """Return whether the optional ``pyarrow`` dependency is importable.
+
+    Returns:
+        Whether the optional ``pyarrow`` dependency is importable.
+    """
     try:
         require_pyarrow()
     except OptionalParquetDependencyError:
@@ -60,14 +60,10 @@ def pyarrow_available() -> bool:
 def records_to_arrow_table(*, records: Iterable[dict[str, object]]) -> Any:
     """Convert panel records to a pyarrow table with stable string columns.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Panel records to serialise.
+    Args:
+        records: Panel records to serialise.
 
-    Returns
-    -------
-    pyarrow.Table
+    Returns:
         Arrow table with the KmerSutra panel schema.
     """
     pa, _ = require_pyarrow()
@@ -85,27 +81,19 @@ def write_panel_parquet(
 ) -> int:
     """Write diagnostic panel records to Parquet.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Records with KmerSutra panel fields.
-    output_path : str or pathlib.Path
-        Parquet output path.
+    Args:
+        records: Records with KmerSutra panel fields.
+        output_path: Parquet output path.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of records written.
 
-    Raises
-    ------
-    OptionalParquetDependencyError
-        If ``pyarrow`` is not installed.
+    Raises:
+        OptionalParquetDependencyError: If ``pyarrow`` is not installed.
     """
     _, pq = require_pyarrow()
     record_list = [
-        {column: str(record.get(column, "")) for column in PANEL_FIELDNAMES}
-        for record in records
+        {column: str(record.get(column, "")) for column in PANEL_FIELDNAMES} for record in records
     ]
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -117,24 +105,16 @@ def write_panel_parquet(
 def read_panel_parquet(*, input_path: str | Path) -> list[dict[str, str]]:
     """Read KmerSutra diagnostic panel records from Parquet.
 
-    Parameters
-    ----------
-    input_path : str or pathlib.Path
-        Parquet file to read.
+    Args:
+        input_path: Parquet file to read.
 
-    Returns
-    -------
-    list[dict[str, str]]
+    Returns:
         Panel records as strings.
 
-    Raises
-    ------
-    FileNotFoundError
-        If the Parquet path is missing or empty.
-    ValueError
-        If required panel columns are absent.
-    OptionalParquetDependencyError
-        If ``pyarrow`` is not installed.
+    Raises:
+        FileNotFoundError: If the Parquet path is missing or empty.
+        ValueError: If required panel columns are absent.
+        OptionalParquetDependencyError: If ``pyarrow`` is not installed.
     """
     _, pq = require_pyarrow()
     path = Path(input_path)
@@ -144,19 +124,27 @@ def read_panel_parquet(*, input_path: str | Path) -> list[dict[str, str]]:
     names = set(table.column_names)
     missing = [column for column in PANEL_FIELDNAMES if column not in names]
     if missing:
-        raise ValueError(
-            "Parquet panel is missing required columns: " + ", ".join(missing)
-        )
+        raise ValueError("Parquet panel is missing required columns: " + ", ".join(missing))
     data = table.select(PANEL_FIELDNAMES).to_pydict()
     n_rows = table.num_rows
     return [
-        {column: str(data[column][row] if data[column][row] is not None else "") for column in PANEL_FIELDNAMES}
+        {
+            column: str(data[column][row] if data[column][row] is not None else "")
+            for column in PANEL_FIELDNAMES
+        }
         for row in range(n_rows)
     ]
 
 
 def derive_panel_parquet_path(*, panel_path: str | Path) -> Path:
-    """Return the default Parquet companion path for a TSV panel."""
+    """Return the default Parquet companion path for a TSV panel.
+
+    Args:
+        panel_path: Panel TSV or TSV.GZ path.
+
+    Returns:
+        The default Parquet companion path for a TSV panel.
+    """
     path = Path(panel_path)
     name = path.name
     if name.endswith(".tsv.gz"):
@@ -175,26 +163,18 @@ def select_screen_panel_path(
 ) -> Path:
     """Choose which panel path should be placed in screen manifests.
 
-    Parameters
-    ----------
-    tsv_path : str or pathlib.Path
-        TSV.GZ fallback panel path.
-    parquet_path : str or pathlib.Path or None
-        Optional Parquet companion path.
-    panel_storage_format : str
-        One of ``tsv``, ``parquet``, ``both`` or ``auto``.
-    prefer_parquet_if_available : bool, optional
-        If True, ``auto`` and ``both`` prefer an existing Parquet path.
+    Args:
+        tsv_path: TSV.GZ fallback panel path.
+        parquet_path: Optional Parquet companion path.
+        panel_storage_format: One of ``tsv``, ``parquet``, ``both`` or ``auto``.
+        prefer_parquet_if_available: If True, ``auto`` and ``both`` prefer an existing Parquet
+            path.
 
-    Returns
-    -------
-    pathlib.Path
+    Returns:
         Selected panel path.
 
-    Raises
-    ------
-    ValueError
-        If the storage format is unsupported or a required Parquet path is absent.
+    Raises:
+        ValueError: If the storage format is unsupported or a required Parquet path is absent.
     """
     fmt = str(panel_storage_format).lower()
     tsv = Path(tsv_path)

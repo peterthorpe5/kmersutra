@@ -30,9 +30,7 @@ from kmersutra_ai_common import (
 def import_kmersutra_helpers():
     """Import KmerSutra helper functions lazily.
 
-    Returns
-    -------
-    tuple
+    Returns:
         KmerSutra helper functions.
     """
     from kmersutra.ai_calibration import build_call_feature_record, evaluate_predictions
@@ -52,9 +50,7 @@ def import_kmersutra_helpers():
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(
@@ -92,18 +88,12 @@ def build_external_feature_records(
 ) -> list[dict[str, object]]:
     """Build feature records and external truth labels.
 
-    Parameters
-    ----------
-    calls : list of dict[str, object]
-        Public Zymo species-detection call rows.
-    expected_reference_labels : set[str]
-        Expected official reference labels.
-    expected_species_names : set[str]
-        Expected species names.
+    Args:
+        calls: Public Zymo species-detection call rows.
+        expected_reference_labels: Expected official reference labels.
+        expected_species_names: Expected species names.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Feature records compatible with KmerSutra model prediction.
     """
     build_call_feature_record, *_ = import_kmersutra_helpers()
@@ -133,39 +123,34 @@ def validate_feature_compatibility(
 ) -> None:
     """Check that external records contain all model features.
 
-    Parameters
-    ----------
-    feature_records : list of dict[str, object]
-        External feature records.
-    model : object
-        KmerSutra prototype model.
+    Args:
+        feature_records: External feature records.
+        model: KmerSutra prototype model.
 
-    Raises
-    ------
-    ValueError
-        If required model features are missing.
+    Returns:
+        None.
+
+    Raises:
+        ValueError: If required model features are missing.
     """
     if not feature_records:
         raise ValueError("No external feature records were produced")
 
-    missing = [
-        column for column in model.feature_columns
-        if column not in feature_records[0]
-    ]
+    missing = [column for column in model.feature_columns if column not in feature_records[0]]
     if missing:
         raise ValueError(
-            "External feature table is missing model feature columns: "
-            + ", ".join(missing)
+            "External feature table is missing model feature columns: " + ", ".join(missing)
         )
 
 
 def run_external_validation(args: argparse.Namespace) -> None:
     """Run external Zymo validation.
 
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Parsed command-line arguments.
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        None.
     """
     model_json = existing_file(args.model_json, "model JSON")
     calls_table = existing_file(args.calls_table, "calls table")
@@ -242,8 +227,7 @@ def run_external_validation(args: argparse.Namespace) -> None:
     )
 
     expected_rows = [
-        row for row in predictions
-        if str(row.get("ml_report_label", "")) == "expected_target"
+        row for row in predictions if str(row.get("ml_report_label", "")) == "expected_target"
     ]
     expected_fields = list(predictions[0].keys()) if predictions else []
     write_records_table(
@@ -271,9 +255,7 @@ def run_external_validation(args: argparse.Namespace) -> None:
 def main() -> int:
     """Command-line entry point.
 
-    Returns
-    -------
-    int
+    Returns:
         Exit status.
     """
     args = parse_args()

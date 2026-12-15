@@ -33,7 +33,14 @@ class TestScreenCliOutputs(unittest.TestCase):
     """Tests for screening CLI speed and diagnostics outputs."""
 
     def _write_panel_and_fastq(self, tmpdir: str) -> tuple[Path, Path]:
-        """Write a tiny panel and FASTQ for CLI tests."""
+        """Write a tiny panel and FASTQ for CLI tests.
+
+        Args:
+            tmpdir: Temporary directory for the fixture.
+
+        Returns:
+            Paths to the example panel and FASTQ.
+        """
         base = Path(tmpdir)
         panel = base / "panel.tsv"
         fastq = base / "reads.fastq"
@@ -127,6 +134,7 @@ class TestScreenCliOutputs(unittest.TestCase):
             self.assertIn("load_panel", profile_text)
             self.assertIn("screen_records", profile_text)
 
+
 class TestScreenCliConsolidationOutputs(TestScreenCliOutputs):
     """Tests for CLI consolidation and optional Parquet output flags."""
 
@@ -194,9 +202,7 @@ class TestScreenCliConsolidationOutputs(TestScreenCliOutputs):
             ]
             with patch.object(sys, "argv", argv):
                 screen_main()
-            raw_text = (out_dir / "species_detection_calls_raw.tsv").read_text(
-                encoding="utf-8"
-            )
+            raw_text = (out_dir / "species_detection_calls_raw.tsv").read_text(encoding="utf-8")
             consolidated_text = (out_dir / "species_detection_calls.tsv").read_text(
                 encoding="utf-8"
             )
@@ -239,4 +245,3 @@ class TestScreenCliConsolidationOutputs(TestScreenCliOutputs):
             with patch.object(sys, "argv", argv):
                 screen_main()
             self.assertTrue((out_dir / "species_detection_calls.tsv").exists())
-

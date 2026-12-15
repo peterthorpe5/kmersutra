@@ -11,7 +11,11 @@ LOGGER = logging.getLogger("kmersutra.wheel_check")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the command-line parser."""
+    """Build the command-line parser.
+
+    Returns:
+        Configured argument parser.
+    """
     parser = argparse.ArgumentParser(
         description="Check KmerSutra wheel contents for development artefacts."
     )
@@ -36,8 +40,7 @@ def find_wheel(*, dist_dir: str | Path) -> Path:
     wheels = sorted(directory.glob("kmersutra-*.whl"))
     if len(wheels) != 1:
         raise ValueError(
-            f"Expected exactly one KmerSutra wheel in {directory}; "
-            f"found {len(wheels)}"
+            f"Expected exactly one KmerSutra wheel in {directory}; found {len(wheels)}"
         )
     return wheels[0]
 
@@ -68,8 +71,7 @@ def check_wheel(*, wheel_path: str | Path) -> list[str]:
     return sorted(
         member
         for member in members
-        if member.startswith(prohibited_prefixes)
-        or member.endswith(prohibited_suffixes)
+        if member.startswith(prohibited_prefixes) or member.endswith(prohibited_suffixes)
     )
 
 
@@ -91,8 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     prohibited = check_wheel(wheel_path=wheel)
     if prohibited:
         raise ValueError(
-            "Wheel contains prohibited development artefacts: "
-            + ", ".join(prohibited)
+            "Wheel contains prohibited development artefacts: " + ", ".join(prohibited)
         )
     LOGGER.info("Wheel content check passed: %s", wheel)
     return 0

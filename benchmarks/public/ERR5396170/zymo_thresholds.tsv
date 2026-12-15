@@ -1,0 +1,9 @@
+run	run_key	minimum_mixed_species_support_fraction	n_reportable_rows	n_expected_organisms_reportable	expected_organisms_not_reportable	n_extra_compatible_reference_label_rows	n_generic_species_rows	n_official_reference_label_rows	n_same_species_competitor_rows	n_reportable_nonexpected_rows	interpretation
+Initial/full threshold	initial_full	initial/full	5	5/10	Bacillus subtilis; Enterococcus faecalis; Limosilactobacillus fermentum; Listeria monocytogenes; Staphylococcus aureus	0	5	0	0	0	Specific but too conservative for uneven ten-organism reporting.
+minmixed 0.001	minmixed_0p001	0.001	27	10/10		17	10	9	8	0	Sensitive but too permissive; exposes substantial same-species/reference-label ambiguity.
+minmixed 0.005	minmixed_0p005	0.005	15	10/10		5	10	5	0	0	All expected organisms recovered, but residual compatible reference-label rows remain.
+minmixed 0.01	minmixed_0p01	0.01	12	10/10		2	10	2	0	0	All expected organisms recovered, with reduced residual reference-label ambiguity.
+minmixed 0.02	minmixed_0p02	0.02	12	10/10		2	10	2	0	0	All expected organisms recovered, with reduced residual reference-label ambiguity.
+minmixed 0.05	minmixed_0p05	0.05	10	10/10		0	9	1	0	0	Selected manuscript-facing operating point; all expected organisms recovered without extra reportable reference-label rows.
+minmixed 0.10	minmixed_0p10	0.10	9	9/10	Bacillus subtilis	0	9	0	0	0	Too strict; Bacillus subtilis drops below reportable threshold.
+minmixed 0.20	minmixed_0p20	0.20	6	6/10	Bacillus subtilis; Limosilactobacillus fermentum; Listeria monocytogenes; Staphylococcus aureus	0	6	0	0	0	Too strict; several lower-support expected organisms drop below reportable threshold.

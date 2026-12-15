@@ -12,9 +12,7 @@ from kmersutra.zymo_truth import write_zymo_ai_feature_table
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
@@ -30,7 +28,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Run Zymo truth labelling."""
+    """Run Zymo truth labelling.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     out_path = Path(args.out_table)
     out_path.parent.mkdir(parents=True, exist_ok=True)

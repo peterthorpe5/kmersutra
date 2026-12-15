@@ -38,7 +38,16 @@ def row_for(
     call: str,
     n_unique_kmers: str = "10",
 ) -> dict[str, object]:
-    """Build a compact Zymo-like call row."""
+    """Build a compact Zymo-like call row.
+
+    Args:
+        species_name: Species label for the record.
+        call: Call label.
+        n_unique_kmers: Number of unique diagnostic k-mers.
+
+    Returns:
+        Example call record.
+    """
     return {
         "sample_id": "ERR5396170",
         "species_name": species_name,
@@ -85,7 +94,9 @@ class TestZymoTruth(unittest.TestCase):
             expected_species_names=expected_species,
         )
         near_neighbour = classify_zymo_truth_category(
-            record=row_for(species_name="Shigella_flexneri__ALT_1", call="observed_below_threshold"),
+            record=row_for(
+                species_name="Shigella_flexneri__ALT_1", call="observed_below_threshold"
+            ),
             reference_label_roles=roles,
             expected_reference_labels=expected_labels,
             expected_species_names=expected_species,
@@ -97,7 +108,9 @@ class TestZymoTruth(unittest.TestCase):
             expected_species_names=expected_species,
         )
         absent = classify_zymo_truth_category(
-            record=row_for(species_name="Shigella_flexneri__ALT_1", call="not_detected", n_unique_kmers="0"),
+            record=row_for(
+                species_name="Shigella_flexneri__ALT_1", call="not_detected", n_unique_kmers="0"
+            ),
             reference_label_roles=roles,
             expected_reference_labels=expected_labels,
             expected_species_names=expected_species,

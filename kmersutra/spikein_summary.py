@@ -26,6 +26,8 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from kmersutra.reporting import report_page, table_fragment
+
 LOGGER = logging.getLogger("summarise_kmersutra_spikein_runs")
 
 SUMMARY_FILE_NAME = "spikein_multi_kmersutra_summary.tsv"
@@ -48,9 +50,7 @@ NOT_DETECTED_CALLS = {"not_detected", "NA", "", "nan"}
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed command-line arguments.
     """
     parser = argparse.ArgumentParser(
@@ -119,10 +119,11 @@ def parse_args() -> argparse.Namespace:
 def configure_logging(*, verbose: bool) -> None:
     """Configure logging for command-line execution.
 
-    Parameters
-    ----------
-    verbose : bool
-        Whether to use INFO-level logging.
+    Args:
+        verbose: Whether to use INFO-level logging.
+
+    Returns:
+        None.
     """
     level = logging.INFO if verbose else logging.WARNING
     logging.basicConfig(
@@ -135,14 +136,10 @@ def configure_logging(*, verbose: bool) -> None:
 def read_tsv_file(*, path: Path) -> pd.DataFrame:
     """Read a tab-separated file into a dataframe.
 
-    Parameters
-    ----------
-    path : Path
-        Path to the TSV file.
+    Args:
+        path: Path to the TSV file.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Loaded dataframe. Empty files are returned as empty dataframes.
     """
     if not path.exists() or path.stat().st_size == 0:
@@ -158,12 +155,12 @@ def read_tsv_file(*, path: Path) -> pd.DataFrame:
 def write_tsv_file(*, dataframe: pd.DataFrame, path: Path) -> None:
     """Write a dataframe as a tab-separated file.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Dataframe to write.
-    path : Path
-        Output TSV path.
+    Args:
+        dataframe: Dataframe to write.
+        path: Output TSV path.
+
+    Returns:
+        None.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     dataframe.to_csv(path, sep="\t", index=False)
@@ -173,14 +170,10 @@ def write_tsv_file(*, dataframe: pd.DataFrame, path: Path) -> None:
 def parse_expected_spike_levels(*, raw_value: str | None) -> list[float] | None:
     """Parse optional expected spike levels.
 
-    Parameters
-    ----------
-    raw_value : str | None
-        Space-separated spike levels, or None.
+    Args:
+        raw_value: Space-separated spike levels, or None.
 
-    Returns
-    -------
-    list[float] | None
+    Returns:
         Parsed spike levels, or None if not provided.
     """
     if raw_value is None:
@@ -201,16 +194,11 @@ def normalise_numeric_columns(
 ) -> pd.DataFrame:
     """Convert selected dataframe columns to numeric values.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Input dataframe.
-    columns : Iterable[str]
-        Column names to convert if present.
+    Args:
+        dataframe: Input dataframe.
+        columns: Column names to convert if present.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Dataframe with converted columns.
     """
     out_df = dataframe.copy()
@@ -228,18 +216,12 @@ def find_summary_files(
 ) -> list[Path]:
     """Find KmerSutra run summary files.
 
-    Parameters
-    ----------
-    input_dirs : list[str]
-        Run directories or parent directories.
-    summary_name : str
-        Summary filename to find.
-    run_glob : str
-        Directory-name pattern for KmerSutra run directories.
+    Args:
+        input_dirs: Run directories or parent directories.
+        summary_name: Summary filename to find.
+        run_glob: Directory-name pattern for KmerSutra run directories.
 
-    Returns
-    -------
-    list[Path]
+    Returns:
         Sorted unique summary file paths.
     """
     summary_paths: set[Path] = set()
@@ -254,12 +236,14 @@ def find_summary_files(
             summary_paths.add(direct_summary)
             continue
 
+        found = False
         for run_dir in input_path.glob(run_glob):
             candidate = run_dir / summary_name
             if candidate.exists():
+                found = True
                 summary_paths.add(candidate.resolve())
 
-        if not summary_paths:
+        if not found:
             for candidate in input_path.rglob(summary_name):
                 summary_paths.add(candidate.resolve())
 
@@ -273,14 +257,10 @@ def find_summary_files(
 def load_run_summaries(*, summary_paths: list[Path]) -> pd.DataFrame:
     """Load and combine KmerSutra run summary tables.
 
-    Parameters
-    ----------
-    summary_paths : list[Path]
-        Paths to run-level summary TSV files.
+    Args:
+        summary_paths: Paths to run-level summary TSV files.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Combined run summary dataframe.
     """
     frames = []
@@ -311,14 +291,10 @@ def load_run_summaries(*, summary_paths: list[Path]) -> pd.DataFrame:
 def safe_species_name_from_label(*, label: str) -> str:
     """Convert a shell-safe species label back to a readable label.
 
-    Parameters
-    ----------
-    label : str
-        Shell-safe label, for example `Plasmodium_vivax`.
+    Args:
+        label: Shell-safe label, for example `Plasmodium_vivax`.
 
-    Returns
-    -------
-    str
+    Returns:
         Readable label, for example `Plasmodium vivax`.
     """
     return label.replace("_", " ").strip()
@@ -327,14 +303,10 @@ def safe_species_name_from_label(*, label: str) -> str:
 def extract_species_labels_from_summary(*, summary_df: pd.DataFrame) -> list[str]:
     """Extract species labels from wide KmerSutra summary columns.
 
-    Parameters
-    ----------
-    summary_df : pd.DataFrame
-        Combined run summary dataframe.
+    Args:
+        summary_df: Combined run summary dataframe.
 
-    Returns
-    -------
-    list[str]
+    Returns:
         Sorted species labels.
     """
     labels = set()
@@ -348,14 +320,10 @@ def extract_species_labels_from_summary(*, summary_df: pd.DataFrame) -> list[str
 def build_species_long_from_wide(*, summary_df: pd.DataFrame) -> pd.DataFrame:
     """Build a long per-species table from the wide run summary.
 
-    Parameters
-    ----------
-    summary_df : pd.DataFrame
-        Combined wide run summary dataframe.
+    Args:
+        summary_df: Combined wide run summary dataframe.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Long per-species summary table.
     """
     if summary_df.empty:
@@ -406,16 +374,11 @@ def build_species_long_from_wide(*, summary_df: pd.DataFrame) -> pd.DataFrame:
 def resolve_output_path(*, raw_path: object, run_dir: Path) -> Path | None:
     """Resolve an output path recorded in the run summary.
 
-    Parameters
-    ----------
-    raw_path : object
-        Raw path value from a summary dataframe cell.
-    run_dir : Path
-        Run directory used as a fallback base.
+    Args:
+        raw_path: Raw path value from a summary dataframe cell.
+        run_dir: Run directory used as a fallback base.
 
-    Returns
-    -------
-    Path | None
+    Returns:
         Existing path if found, otherwise None.
     """
     if raw_path is None or pd.isna(raw_path):
@@ -425,19 +388,20 @@ def resolve_output_path(*, raw_path: object, run_dir: Path) -> Path | None:
         return None
 
     candidate = Path(raw_text)
+    local = run_dir / candidate
+    if local.exists():
+        return local
     if candidate.exists():
         return candidate
 
-    if not candidate.is_absolute():
-        relative_candidate = run_dir / candidate
-        if relative_candidate.exists():
-            return relative_candidate
-
-    # Fallback: search by basename below the run directory. This helps when
-    # paths were copied back from a job-local directory but not rewritten.
-    matches = list(run_dir.rglob(candidate.name))
-    if matches:
+    # Transferred runs may refer to old absolute paths. A common filename alone
+    # cannot identify one sample if several files have that name.
+    matches = [path for path in run_dir.rglob("*") if path.name == candidate.name]
+    if len(matches) == 1:
         return matches[0]
+    if len(matches) > 1:
+        LOGGER.warning("Ambiguous path %s in %s. Skipping this record.", raw_text, run_dir)
+        return None
     LOGGER.debug("Could not resolve path: %s", raw_text)
     return None
 
@@ -445,14 +409,10 @@ def resolve_output_path(*, raw_path: object, run_dir: Path) -> Path | None:
 def load_detection_call_files(*, summary_df: pd.DataFrame) -> pd.DataFrame:
     """Load per-sample KmerSutra detection call files.
 
-    Parameters
-    ----------
-    summary_df : pd.DataFrame
-        Combined run summary dataframe.
+    Args:
+        summary_df: Combined run summary dataframe.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Combined detection call table.
     """
     if summary_df.empty or "kmersutra_calls_tsv" not in summary_df.columns:
@@ -509,14 +469,10 @@ def load_detection_call_files(*, summary_df: pd.DataFrame) -> pd.DataFrame:
 def load_hit_summary_files(*, summary_df: pd.DataFrame) -> pd.DataFrame:
     """Load per-sample KmerSutra hit summary files.
 
-    Parameters
-    ----------
-    summary_df : pd.DataFrame
-        Combined run summary dataframe.
+    Args:
+        summary_df: Combined run summary dataframe.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Combined hit summary dataframe.
     """
     if summary_df.empty or "kmersutra_out_dir" not in summary_df.columns:
@@ -558,14 +514,10 @@ def load_hit_summary_files(*, summary_df: pd.DataFrame) -> pd.DataFrame:
 def classify_call_state(call_value: object) -> str:
     """Classify a KmerSutra call into broad states.
 
-    Parameters
-    ----------
-    call_value : object
-        Raw call value.
+    Args:
+        call_value: Raw call value.
 
-    Returns
-    -------
-    str
+    Returns:
         Broad call state: positive, ambiguous, not_detected, or other.
     """
     call_text = str(call_value).strip()
@@ -587,16 +539,11 @@ def choose_authoritative_species_table(
 ) -> pd.DataFrame:
     """Choose the best available per-species table for summaries.
 
-    Parameters
-    ----------
-    species_long_df : pd.DataFrame
-        Long table derived from the wide shell summary.
-    detection_calls_df : pd.DataFrame
-        Combined per-sample detection call files.
+    Args:
+        species_long_df: Long table derived from the wide shell summary.
+        detection_calls_df: Combined per-sample detection call files.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Authoritative per-species table.
     """
     if not detection_calls_df.empty:
@@ -611,14 +558,10 @@ def choose_authoritative_species_table(
 def build_by_spike_summary(*, species_df: pd.DataFrame) -> pd.DataFrame:
     """Summarise KmerSutra calls by species and spike level.
 
-    Parameters
-    ----------
-    species_df : pd.DataFrame
-        Authoritative per-species table.
+    Args:
+        species_df: Authoritative per-species table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         By-spike species summary.
     """
     if species_df.empty:
@@ -663,9 +606,7 @@ def build_by_spike_summary(*, species_df: pd.DataFrame) -> pd.DataFrame:
         )
         .reset_index()
     )
-    summary_df["positive_call_rate"] = (
-        summary_df["n_positive_calls"] / summary_df["n_observations"]
-    )
+    summary_df["positive_call_rate"] = summary_df["n_positive_calls"] / summary_df["n_observations"]
     summary_df["ambiguous_call_rate"] = (
         summary_df["n_ambiguous_calls"] / summary_df["n_observations"]
     )
@@ -675,14 +616,10 @@ def build_by_spike_summary(*, species_df: pd.DataFrame) -> pd.DataFrame:
 def build_call_counts(*, species_df: pd.DataFrame) -> pd.DataFrame:
     """Build call-count summaries by species, spike level, and call.
 
-    Parameters
-    ----------
-    species_df : pd.DataFrame
-        Authoritative per-species table.
+    Args:
+        species_df: Authoritative per-species table.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Call count table.
     """
     if species_df.empty:
@@ -702,18 +639,12 @@ def build_run_qc(
 ) -> pd.DataFrame:
     """Build a run-level quality-control table.
 
-    Parameters
-    ----------
-    summary_df : pd.DataFrame
-        Combined run summary dataframe.
-    expected_replicates : int | None
-        Optional expected replicate count.
-    expected_spike_levels : list[float] | None
-        Optional expected spike levels.
+    Args:
+        summary_df: Combined run summary dataframe.
+        expected_replicates: Optional expected replicate count.
+        expected_spike_levels: Optional expected spike levels.
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Run-level QC table.
     """
     if summary_df.empty:
@@ -722,7 +653,9 @@ def build_run_qc(
     rows = []
     for run_name, run_df in summary_df.groupby("run_name", dropna=False):
         spike_values = sorted(pd.to_numeric(run_df["spike_n"], errors="coerce").dropna().unique())
-        replicate_values = sorted(pd.to_numeric(run_df["replicate"], errors="coerce").dropna().unique())
+        replicate_values = sorted(
+            pd.to_numeric(run_df["replicate"], errors="coerce").dropna().unique()
+        )
         n_expected_rows = math.nan
         if expected_replicates is not None and expected_spike_levels is not None:
             n_expected_rows = expected_replicates * len(expected_spike_levels)
@@ -734,7 +667,9 @@ def build_run_qc(
                 "n_expected_rows": n_expected_rows,
                 "n_replicates_observed": len(replicate_values),
                 "n_spike_levels_observed": len(spike_values),
-                "spike_levels_observed": " ".join(str(int(x)) if x.is_integer() else str(x) for x in spike_values),
+                "spike_levels_observed": " ".join(
+                    str(int(x)) if x.is_integer() else str(x) for x in spike_values
+                ),
                 "expected_replicates": expected_replicates,
                 "expected_spike_levels": " ".join(str(x) for x in expected_spike_levels)
                 if expected_spike_levels is not None
@@ -752,26 +687,18 @@ def build_run_qc(
 def dataframe_to_html_table(*, dataframe: pd.DataFrame, max_rows: int) -> str:
     """Render a dataframe as an HTML table.
 
-    Parameters
-    ----------
-    dataframe : pd.DataFrame
-        Dataframe to render.
-    max_rows : int
-        Maximum number of rows to render.
+    Args:
+        dataframe: Dataframe to render.
+        max_rows: Maximum number of rows to render.
 
-    Returns
-    -------
-    str
+    Returns:
         HTML table or placeholder paragraph.
     """
-    if dataframe.empty:
-        return "<p>No records available.</p>"
-    display_df = dataframe.head(max_rows).copy()
-    table_html = display_df.to_html(index=False, escape=True, border=0)
-    note = ""
-    if dataframe.shape[0] > max_rows:
-        note = f"<p><em>Showing first {max_rows} of {dataframe.shape[0]} rows.</em></p>"
-    return f"{note}<div class='table-wrap'>{table_html}</div>"
+    if max_rows < 1:
+        raise ValueError("max_rows must be positive")
+    view = dataframe.head(max_rows).astype(object)
+    records = view.where(view.notna(), None).to_dict(orient="records")
+    return table_fragment(records=records, total=len(dataframe))
 
 
 def build_html_report(
@@ -786,75 +713,41 @@ def build_html_report(
 ) -> None:
     """Write an HTML summary report.
 
-    Parameters
-    ----------
-    out_path : Path
-        Output HTML path.
-    run_qc_df : pd.DataFrame
-        Run QC table.
-    by_spike_df : pd.DataFrame
-        By-spike species summary.
-    call_counts_df : pd.DataFrame
-        Call-count table.
-    species_df : pd.DataFrame
-        Per-species long table.
-    summary_df : pd.DataFrame
-        Combined wide run summary.
-    max_html_rows : int
-        Maximum rows to show for long tables.
+    Args:
+        out_path: Output HTML path.
+        run_qc_df: Run QC table.
+        by_spike_df: By-spike species summary.
+        call_counts_df: Call-count table.
+        species_df: Per-species long table.
+        summary_df: Combined wide run summary.
+        max_html_rows: Maximum rows to show for long tables.
+
+    Returns:
+        None.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    n_runs = summary_df["run_name"].nunique() if "run_name" in summary_df.columns else 0
-    n_samples = summary_df.shape[0]
-    n_species_records = species_df.shape[0]
-
-    html_text = f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset=\"utf-8\">
-<title>KmerSutra spike-in summary</title>
-<style>
-body {{ font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f7f9fc; color: #1a1a1a; }}
-.container {{ max-width: 1500px; margin: 0 auto; padding: 32px; background: #ffffff; }}
-h1, h2, h3 {{ color: #1f4e79; }}
-.note {{ background: #eef5fb; border-left: 5px solid #1f4e79; padding: 12px 16px; margin: 18px 0; }}
-.metric-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }}
-.metric-card {{ background: #f7f9fc; border: 1px solid #dbe5f0; border-radius: 8px; padding: 14px; }}
-.metric-value {{ font-size: 24px; font-weight: bold; color: #1f4e79; }}
-.table-wrap {{ overflow-x: auto; border: 1px solid #dbe5f0; border-radius: 8px; margin-bottom: 28px; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
-th {{ background: #1f4e79; color: white; padding: 8px; text-align: left; position: sticky; top: 0; }}
-td {{ border-top: 1px solid #e4edf5; padding: 7px; vertical-align: top; }}
-tr:nth-child(even) {{ background: #f9fbfd; }}
-</style>
-</head>
-<body>
-<div class=\"container\">
-<h1>KmerSutra spike-in summary</h1>
-<div class=\"note\">
-This report summarises KmerSutra spike-in runs. Confidence scores are heuristic unless calibrated against held-out spike-in truth data.
-</div>
-<div class=\"metric-grid\">
-  <div class=\"metric-card\"><div>Runs</div><div class=\"metric-value\">{n_runs}</div></div>
-  <div class=\"metric-card\"><div>Samples</div><div class=\"metric-value\">{n_samples}</div></div>
-  <div class=\"metric-card\"><div>Species-level records</div><div class=\"metric-value\">{n_species_records}</div></div>
-</div>
-<h2>Run QC</h2>
-{dataframe_to_html_table(dataframe=run_qc_df, max_rows=max_html_rows)}
-<h2>By-spike species summary</h2>
-{dataframe_to_html_table(dataframe=by_spike_df, max_rows=max_html_rows)}
-<h2>Call counts</h2>
-{dataframe_to_html_table(dataframe=call_counts_df, max_rows=max_html_rows)}
-<h2>Per-species records</h2>
-{dataframe_to_html_table(dataframe=species_df, max_rows=max_html_rows)}
-<h2>Combined run summary</h2>
-{dataframe_to_html_table(dataframe=summary_df, max_rows=max_html_rows)}
-</div>
-</body>
-</html>
-"""
-    out_path.write_text(html_text, encoding="utf-8")
-    LOGGER.info("Wrote HTML report: %s", out_path)
+    frames = [
+        ("Run QC", run_qc_df),
+        ("By-spike species summary", by_spike_df),
+        ("Call counts", call_counts_df),
+        ("Per-species records", species_df),
+        ("Combined run summary", summary_df),
+    ]
+    page = report_page(
+        title="KmerSutra spike-in summary",
+        guide="Check completion in Run QC before comparing doses. Each species can contribute a row per sample. A count of rows is not a count of independent samples.",
+        metrics={
+            "Runs": summary_df["run_name"].nunique() if "run_name" in summary_df else "Unknown",
+            "Sample rows": len(summary_df),
+            "Species rows": len(species_df),
+        },
+        sections=[
+            (name, dataframe_to_html_table(dataframe=df, max_rows=max_html_rows))
+            for name, df in frames
+        ],
+    )
+    out_path.write_text(page, encoding="utf-8")
+    LOGGER.info("Wrote HTML report to %s", out_path)
 
 
 def write_formatted_excel(
@@ -864,12 +757,12 @@ def write_formatted_excel(
 ) -> None:
     """Write a formatted Excel workbook.
 
-    Parameters
-    ----------
-    out_path : Path
-        Output Excel path.
-    sheet_dataframes : dict[str, pd.DataFrame]
-        Mapping from sheet names to dataframes.
+    Args:
+        out_path: Output Excel path.
+        sheet_dataframes: Mapping from sheet names to dataframes.
+
+    Returns:
+        None.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(out_path, engine="openpyxl") as writer:
@@ -919,22 +812,17 @@ def run_summary_workflow(
 ) -> None:
     """Run the KmerSutra spike-in summary workflow.
 
-    Parameters
-    ----------
-    input_dirs : list[str]
-        Input run or parent directories.
-    out_dir : Path
-        Output directory.
-    summary_name : str
-        Run summary filename to search for.
-    run_glob : str
-        Run directory glob used when searching parent directories.
-    expected_replicates : int | None
-        Optional expected replicate count.
-    expected_spike_levels : list[float] | None
-        Optional expected spike levels.
-    max_html_rows : int
-        Maximum rows to show in HTML tables.
+    Args:
+        input_dirs: Input run or parent directories.
+        out_dir: Output directory.
+        summary_name: Run summary filename to search for.
+        run_glob: Run directory glob used when searching parent directories.
+        expected_replicates: Optional expected replicate count.
+        expected_spike_levels: Optional expected spike levels.
+        max_html_rows: Maximum rows to show in HTML tables.
+
+    Returns:
+        None.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     summary_paths = find_summary_files(
@@ -965,7 +853,9 @@ def run_summary_workflow(
     )
 
     write_tsv_file(dataframe=summary_df, path=out_dir / "combined_run_summary.tsv")
-    write_tsv_file(dataframe=species_long_wide_df, path=out_dir / "species_long_from_wide_summary.tsv")
+    write_tsv_file(
+        dataframe=species_long_wide_df, path=out_dir / "species_long_from_wide_summary.tsv"
+    )
     write_tsv_file(dataframe=detection_calls_df, path=out_dir / "combined_detection_calls.tsv")
     write_tsv_file(dataframe=hit_summary_df, path=out_dir / "combined_hit_summary.tsv")
     write_tsv_file(dataframe=species_df, path=out_dir / "authoritative_species_summary.tsv")
@@ -997,7 +887,11 @@ def run_summary_workflow(
 
 
 def main() -> None:
-    """Run the command-line interface."""
+    """Run the command-line interface.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     configure_logging(verbose=args.verbose)
     expected_spike_levels = parse_expected_spike_levels(

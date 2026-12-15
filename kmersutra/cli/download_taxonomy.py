@@ -12,9 +12,7 @@ from kmersutra.taxonomy import NCBI_TAXONOMY_URL, download_taxdump
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
-    Returns
-    -------
-    argparse.Namespace
+    Returns:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(description="Download NCBI taxdmp.zip for KmerSutra.")
@@ -26,11 +24,17 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Download and extract NCBI taxonomy files."""
+    """Download and extract NCBI taxonomy files.
+
+    Returns:
+        None.
+    """
     args = parse_args()
     taxonomy_dir = Path(args.taxonomy_dir)
     taxonomy_dir.mkdir(parents=True, exist_ok=True)
-    logger = configure_logging(log_file=taxonomy_dir / "download_taxonomy.log", verbose=args.verbose)
+    logger = configure_logging(
+        log_file=taxonomy_dir / "download_taxonomy.log", verbose=args.verbose
+    )
     logger.info("Starting NCBI taxonomy download")
     logger.info("Taxonomy directory: %s", taxonomy_dir)
     logger.info("URL: %s", args.url)

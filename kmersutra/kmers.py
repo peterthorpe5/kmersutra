@@ -12,14 +12,10 @@ _COMPLEMENT = str.maketrans("ACGT", "TGCA")
 def reverse_complement(sequence: str) -> str:
     """Return the reverse complement of a normalised DNA sequence.
 
-    Parameters
-    ----------
-    sequence : str
-        DNA sequence containing A, C, G and T.
+    Args:
+        sequence: DNA sequence containing A, C, G and T.
 
-    Returns
-    -------
-    str
+    Returns:
         Reverse-complement sequence.
     """
     return sequence.translate(_COMPLEMENT)[::-1]
@@ -28,16 +24,11 @@ def reverse_complement(sequence: str) -> str:
 def canonical_kmer(kmer: str) -> str:
     """Return the canonical representation of a k-mer.
 
-    Parameters
-    ----------
-    kmer : str
-        Input k-mer.
+    Args:
+        kmer: Input k-mer.
 
-    Returns
-    -------
-    str
-        Lexicographically smaller of the forward k-mer and its reverse
-        complement.
+    Returns:
+        Lexicographically smaller of the forward k-mer and its reverse complement.
     """
     revcomp = reverse_complement(kmer)
     return min(kmer, revcomp)
@@ -46,14 +37,10 @@ def canonical_kmer(kmer: str) -> str:
 def is_valid_kmer(kmer: str) -> bool:
     """Return whether a k-mer contains only A, C, G and T.
 
-    Parameters
-    ----------
-    kmer : str
-        Input k-mer.
+    Args:
+        kmer: Input k-mer.
 
-    Returns
-    -------
-    bool
+    Returns:
         True if all bases are unambiguous DNA bases.
     """
     return bool(kmer) and set(kmer).issubset(VALID_BASES)
@@ -69,23 +56,15 @@ def iter_kmers(
 ) -> Iterator[tuple[int, str]]:
     """Yield k-mers from a sequence.
 
-    Parameters
-    ----------
-    sequence : str
-        Normalised nucleotide sequence.
-    k : int
-        K-mer length.
-    canonical : bool, optional
-        If true, return canonical k-mers.
-    skip_ambiguous : bool, optional
-        If true, skip k-mers containing non-ACGT bases.
-    skip_lowercase : bool, optional
-        If true, skip k-mers containing lowercase bases. This is useful for
-        repeat-masked FASTA files when case has been preserved.
+    Args:
+        sequence: Normalised nucleotide sequence.
+        k: K-mer length.
+        canonical: If true, return canonical k-mers.
+        skip_ambiguous: If true, skip k-mers containing non-ACGT bases.
+        skip_lowercase: If true, skip k-mers containing lowercase bases. This is useful for
+            repeat-masked FASTA files when case has been preserved.
 
-    Yields
-    ------
-    tuple[int, str]
+    Yields:
         Zero-based start position and k-mer.
     """
     if k <= 0:
@@ -105,16 +84,11 @@ def iter_kmers(
 def count_kmers(*, sequence: str, k: int) -> Counter[str]:
     """Count canonical k-mers in a sequence.
 
-    Parameters
-    ----------
-    sequence : str
-        Normalised sequence.
-    k : int
-        K-mer length.
+    Args:
+        sequence: Normalised sequence.
+        k: K-mer length.
 
-    Returns
-    -------
-    collections.Counter[str]
+    Returns:
         K-mer counts.
     """
     return Counter(kmer for _, kmer in iter_kmers(sequence=sequence, k=k))
@@ -123,16 +97,11 @@ def count_kmers(*, sequence: str, k: int) -> Counter[str]:
 def hamming_distance(*, left: str, right: str) -> int:
     """Calculate Hamming distance between equal-length strings.
 
-    Parameters
-    ----------
-    left : str
-        First sequence.
-    right : str
-        Second sequence.
+    Args:
+        left: First sequence.
+        right: Second sequence.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of differing positions.
     """
     if len(left) != len(right):

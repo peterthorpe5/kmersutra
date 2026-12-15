@@ -27,27 +27,44 @@ class TestDepthSubsets(unittest.TestCase):
     """Test deterministic and nested record selection."""
 
     def write_fastq(self, root: Path, *, n_records: int = 100) -> Path:
-        """Write a small valid FASTQ."""
+        """Write a small valid FASTQ.
+
+        Args:
+            root: Base directory for the test data.
+            n_records: Relevant record count.
+
+        Returns:
+            Path of the generated FASTQ file.
+        """
         path = root / "reads.fastq"
         with path.open("w", encoding="utf-8") as handle:
             for index in range(n_records):
-                handle.write(
-                    f"@read_{index} description\n"
-                    "ACGTACGT\n"
-                    "+\n"
-                    "IIIIIIII\n"
-                )
+                handle.write(f"@read_{index} description\nACGTACGT\n+\nIIIIIIII\n")
         return path
 
     def count_fastq(self, path: Path) -> int:
-        """Count records in a gzip FASTQ."""
+        """Count records in a gzip FASTQ.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            Number of sequences read.
+        """
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             lines = handle.readlines()
         self.assertEqual(len(lines) % 4, 0)
         return len(lines) // 4
 
     def read_identifiers(self, path: Path) -> set[str]:
-        """Read FASTQ identifiers from a gzip subset."""
+        """Read FASTQ identifiers from a gzip subset.
+
+        Args:
+            path: File to read or write for this operation.
+
+        Returns:
+            Set of identifiers read from the subset.
+        """
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             lines = handle.readlines()
         return {lines[index].split()[0] for index in range(0, len(lines), 4)}
@@ -102,9 +119,7 @@ class TestDepthSubsets(unittest.TestCase):
                 seeds=[1001],
                 sample_prefix="sample",
             )
-            paths = {
-                row["fraction"]: Path(str(row["reads_path"])) for row in manifest
-            }
+            paths = {row["fraction"]: Path(str(row["reads_path"])) for row in manifest}
             lower = self.read_identifiers(paths["0.10000000"])
             higher = self.read_identifiers(paths["0.25000000"])
         self.assertTrue(lower.issubset(higher))
@@ -204,9 +219,7 @@ class TestDepthSubsets(unittest.TestCase):
                 "\n>read_1 description\nACGT\nTGCA\n>read_2\nNN\n",
                 encoding="utf-8",
             )
-            records = list(
-                iter_fasta_raw(input_path=path, decompressor="python")
-            )
+            records = list(iter_fasta_raw(input_path=path, decompressor="python"))
         self.assertEqual(
             records,
             [

@@ -69,15 +69,11 @@ class OptionalParquetDependencyError(ImportError):
 def require_pyarrow() -> tuple[Any, Any]:
     """Import pyarrow lazily and return the table/parquet modules.
 
-    Returns
-    -------
-    tuple[Any, Any]
+    Returns:
         ``pyarrow`` and ``pyarrow.parquet`` modules.
 
-    Raises
-    ------
-    OptionalParquetDependencyError
-        If ``pyarrow`` is not installed.
+    Raises:
+        OptionalParquetDependencyError: If ``pyarrow`` is not installed.
     """
     try:
         import pyarrow as pa  # type: ignore[import-not-found]
@@ -94,42 +90,28 @@ def require_pyarrow() -> tuple[Any, Any]:
 def split_semicolon(value: object) -> set[str]:
     """Split a semicolon-separated field into cleaned unique tokens.
 
-    Parameters
-    ----------
-    value : object
-        Value to split.
+    Args:
+        value: Value to split.
 
-    Returns
-    -------
-    set[str]
+    Returns:
         Cleaned non-empty values.
     """
     if value is None:
         return set()
-    return {
-        item.strip()
-        for item in str(value).split(";")
-        if item is not None and item.strip()
-    }
+    return {item.strip() for item in str(value).split(";") if item is not None and item.strip()}
 
 
 def join_semicolon(values: Iterable[object]) -> str:
     """Join cleaned values as a deterministic semicolon-separated string.
 
-    Parameters
-    ----------
-    values : iterable of object
-        Values to join.
+    Args:
+        values: Values to join.
 
-    Returns
-    -------
-    str
+    Returns:
         Sorted semicolon-separated string.
     """
     clean_values = {
-        str(value).strip()
-        for value in values
-        if value is not None and str(value).strip()
+        str(value).strip() for value in values if value is not None and str(value).strip()
     }
     return ";".join(sorted(clean_values))
 
@@ -137,14 +119,10 @@ def join_semicolon(values: Iterable[object]) -> str:
 def normalise_global_kmer_record(record: dict[str, object]) -> dict[str, object]:
     """Normalise one global source-index record.
 
-    Parameters
-    ----------
-    record : dict[str, object]
-        Input record, typically from SQLite or Parquet.
+    Args:
+        record: Input record, typically from SQLite or Parquet.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Record with the global_kmers schema and normalised types.
     """
     output = {column: record.get(column, "") for column in GLOBAL_KMER_COLUMNS}
@@ -168,20 +146,14 @@ def merge_global_kmer_record_group(
 ) -> dict[str, object]:
     """Merge records that describe the same ``(k, kmer)`` source key.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Records sharing the same ``k`` and ``kmer``.
+    Args:
+        records: Records sharing the same ``k`` and ``kmer``.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Merged global source-index record.
 
-    Raises
-    ------
-    ValueError
-        If no records are supplied or records do not share the same key.
+    Raises:
+        ValueError: If no records are supplied or records do not share the same key.
     """
     normalised = [normalise_global_kmer_record(record) for record in records]
     if not normalised:
@@ -221,24 +193,17 @@ def merge_global_kmer_records(
     merges should use SQLite-backed upserts via
     :func:`import_global_kmer_parquets_to_sqlite`.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Global source-index records.
+    Args:
+        records: Global source-index records.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Merged records sorted by ``k`` and ``kmer``.
     """
     groups: dict[tuple[int, str], list[dict[str, object]]] = defaultdict(list)
     for record in records:
         normalised = normalise_global_kmer_record(record)
         groups[(int(normalised["k"]), str(normalised["kmer"]))].append(normalised)
-    return [
-        merge_global_kmer_record_group(records=groups[key])
-        for key in sorted(groups)
-    ]
+    return [merge_global_kmer_record_group(records=groups[key]) for key in sorted(groups)]
 
 
 def upsert_global_kmer_record(
@@ -248,12 +213,12 @@ def upsert_global_kmer_record(
 ) -> None:
     """Insert or merge one global source-index record into SQLite.
 
-    Parameters
-    ----------
-    connection : sqlite3.Connection
-        Open SQLite connection using the global candidate schema.
-    record : dict[str, object]
-        Global source-index record.
+    Args:
+        connection: Open SQLite connection using the global candidate schema.
+        record: Global source-index record.
+
+    Returns:
+        None.
     """
     clean = normalise_global_kmer_record(record)
     connection.execute(
@@ -313,10 +278,11 @@ def upsert_global_kmer_record(
 def deduplicate_global_kmer_sqlite(*, sqlite_path: str | Path) -> None:
     """Deduplicate semicolon fields after module upserts.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database containing the merged global source index.
+    Args:
+        sqlite_path: SQLite database containing the merged global source index.
+
+    Returns:
+        None.
     """
     connection = _connect(sqlite_path=sqlite_path)
     connection.row_factory = sqlite3.Row
@@ -364,20 +330,13 @@ def iter_sqlite_table_records(
 ) -> Iterator[list[dict[str, object]]]:
     """Yield SQLite table rows in batches.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    table_name : str
-        Table to read. Must be a trusted internal table name.
-    columns : sequence of str
-        Columns to select.
-    batch_size : int, optional
-        Number of rows per batch.
+    Args:
+        sqlite_path: SQLite database path.
+        table_name: Table to read. Must be a trusted internal table name.
+        columns: Columns to select.
+        batch_size: Number of rows per batch.
 
-    Yields
-    ------
-    list[dict[str, object]]
+    Yields:
         Batch of records.
     """
     if batch_size <= 0:
@@ -408,18 +367,12 @@ def write_records_to_parquet(
 ) -> int:
     """Write records to a Parquet file.
 
-    Parameters
-    ----------
-    records : iterable of dict[str, object]
-        Records to write.
-    output_path : str or pathlib.Path
-        Output Parquet path.
-    batch_size : int, optional
-        Number of records to buffer per Arrow table.
+    Args:
+        records: Records to write.
+        output_path: Output Parquet path.
+        batch_size: Number of records to buffer per Arrow table.
 
-    Returns
-    -------
-    int
+    Returns:
         Number of records written.
     """
     if batch_size <= 0:
@@ -465,20 +418,13 @@ def export_sqlite_table_to_parquet(
 ) -> int:
     """Export a supported SQLite table to Parquet.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database path.
-    table_name : str
-        Supported table name.
-    output_path : str or pathlib.Path
-        Output Parquet path.
-    batch_size : int, optional
-        SQLite/Arrow batch size.
+    Args:
+        sqlite_path: SQLite database path.
+        table_name: Supported table name.
+        output_path: Output Parquet path.
+        batch_size: SQLite/Arrow batch size.
 
-    Returns
-    -------
-    int
+    Yields:
         Number of exported records.
     """
     columns_by_table = {
@@ -490,6 +436,11 @@ def export_sqlite_table_to_parquet(
         raise ValueError(f"Unsupported table for export: {table_name}")
 
     def iter_records() -> Iterator[dict[str, object]]:
+        """Yield each row from successive database batches.
+
+        Yields:
+            One database row as a dictionary.
+        """
         for batch in iter_sqlite_table_records(
             sqlite_path=sqlite_path,
             table_name=table_name,
@@ -516,24 +467,15 @@ def export_global_candidate_module(
 ) -> dict[str, object]:
     """Export global candidate SQLite tables as a shareable Parquet module.
 
-    Parameters
-    ----------
-    sqlite_path : str or pathlib.Path
-        SQLite database created by ``--global_candidate_evidence``.
-    module_dir : str or pathlib.Path
-        Output module directory.
-    module_name : str
-        Human-readable module name.
-    metadata : dict[str, object] or None, optional
-        Additional metadata to write to ``module_metadata.json``.
-    batch_size : int, optional
-        Export batch size.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        sqlite_path: SQLite database created by ``--global_candidate_evidence``.
+        module_dir: Output module directory.
+        module_name: Human-readable module name.
+        metadata: Additional metadata to write to ``module_metadata.json``.
+        batch_size: Export batch size.
+        logger: Logger.
 
-    Returns
-    -------
-    dict[str, object]
+    Returns:
         Module metadata including exported row counts and output paths.
     """
     require_pyarrow()
@@ -579,16 +521,11 @@ def read_parquet_records(
 ) -> Iterator[dict[str, object]]:
     """Yield records from a Parquet file in batches.
 
-    Parameters
-    ----------
-    parquet_path : str or pathlib.Path
-        Input Parquet path.
-    batch_size : int, optional
-        Number of rows per Arrow batch.
+    Args:
+        parquet_path: Input Parquet path.
+        batch_size: Number of rows per Arrow batch.
 
-    Yields
-    ------
-    dict[str, object]
+    Yields:
         Parquet row as a dictionary.
     """
     if batch_size <= 0:
@@ -611,24 +548,16 @@ def resolve_global_kmer_parquet_paths(
 ) -> list[Path]:
     """Resolve module directories and explicit Parquet paths.
 
-    Parameters
-    ----------
-    module_dirs : sequence of str or pathlib.Path or None, optional
-        Module directories containing ``global_kmers.parquet``.
-    global_kmer_parquets : sequence of str or pathlib.Path or None, optional
-        Explicit global-kmer Parquet files.
+    Args:
+        module_dirs: Module directories containing ``global_kmers.parquet``.
+        global_kmer_parquets: Explicit global-kmer Parquet files.
 
-    Returns
-    -------
-    list[pathlib.Path]
+    Returns:
         Existing Parquet paths.
 
-    Raises
-    ------
-    FileNotFoundError
-        If any requested path is missing.
-    ValueError
-        If no inputs are provided.
+    Raises:
+        FileNotFoundError: If any requested path is missing.
+        ValueError: If no inputs are provided.
     """
     paths: list[Path] = []
     for module_dir in module_dirs or []:
@@ -655,20 +584,13 @@ def import_global_kmer_parquets_to_sqlite(
 ) -> list[dict[str, object]]:
     """Import and merge global-kmer Parquet modules into SQLite.
 
-    Parameters
-    ----------
-    parquet_paths : sequence of str or pathlib.Path
-        Parquet files containing ``global_kmers`` source-index records.
-    sqlite_path : str or pathlib.Path
-        Output SQLite database path for the merged source index.
-    batch_size : int, optional
-        Import batch size.
-    logger : logging.Logger or None, optional
-        Logger.
+    Args:
+        parquet_paths: Parquet files containing ``global_kmers`` source-index records.
+        sqlite_path: Output SQLite database path for the merged source index.
+        batch_size: Import batch size.
+        logger: Logger.
 
-    Returns
-    -------
-    list[dict[str, object]]
+    Returns:
         Per-module import summary records.
     """
     if batch_size <= 0:

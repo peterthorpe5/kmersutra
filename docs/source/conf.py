@@ -18,7 +18,6 @@ release = __version__
 
 extensions = [
     "sphinx.ext.autodoc",
-    "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
 ]
@@ -42,6 +41,3 @@ html_context = {
 napoleon_google_docstring = True
 napoleon_numpy_docstring = True
 autodoc_typehints = "description"
-intersphinx_mapping = {
-    "python": ("https://docs.python.org/3", None),
-}

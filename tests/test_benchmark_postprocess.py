@@ -85,14 +85,10 @@ class TestBenchmarkPostprocess(unittest.TestCase):
     def _write_taxonomy(self, *, root: Path) -> Path:
         """Write a tiny taxonomy dump.
 
-        Parameters
-        ----------
-        root : pathlib.Path
-            Temporary root directory.
+        Args:
+            root: Temporary root directory.
 
-        Returns
-        -------
-        pathlib.Path
+        Returns:
             Taxonomy directory.
         """
         taxonomy_dir = root / "taxonomy"
@@ -176,7 +172,9 @@ class TestBenchmarkPostprocess(unittest.TestCase):
             {"ml_report_label": "expected_target", "lca_dominant_lineage_rank_depth": "7"},
             {"ml_report_label": "background", "lca_dominant_lineage_rank_depth": "0"},
         ]
-        self.assertEqual(count_records_by_column(records=ai_rows, column="ml_report_label")[0]["n_records"], 2)
+        self.assertEqual(
+            count_records_by_column(records=ai_rows, column="ml_report_label")[0]["n_records"], 2
+        )
         self.assertEqual(len(summarise_lca_scopes(lca_records=lca_rows)), 2)
         feature_summary = summarise_numeric_features(records=ai_rows)
         self.assertEqual(feature_summary[0]["feature"], "lca_dominant_lineage_rank_depth")

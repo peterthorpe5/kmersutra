@@ -170,6 +170,7 @@ class TestGlobalCandidateEvidenceBuild(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
 class TestGlobalCandidateEvidenceSourceRows(unittest.TestCase):
     """Tests for the faster source-row global index mode."""
 
@@ -202,9 +203,9 @@ class TestGlobalCandidateEvidenceSourceRows(unittest.TestCase):
                 n_source_rows = connection.execute(
                     "SELECT COUNT(*) FROM global_kmer_sources"
                 ).fetchone()[0]
-                n_global_rows = connection.execute(
-                    "SELECT COUNT(*) FROM global_kmers"
-                ).fetchone()[0]
+                n_global_rows = connection.execute("SELECT COUNT(*) FROM global_kmers").fetchone()[
+                    0
+                ]
                 materialise_events = connection.execute(
                     """
                     SELECT COUNT(*) FROM build_events
@@ -218,9 +219,7 @@ class TestGlobalCandidateEvidenceSourceRows(unittest.TestCase):
         self.assertGreater(n_global_rows, 0)
         self.assertGreaterEqual(n_source_rows, n_global_rows)
         self.assertEqual(materialise_events, 1)
-        self.assertTrue(
-            any(row["stage"] == "materialise_global_sources" for row in summary)
-        )
+        self.assertTrue(any(row["stage"] == "materialise_global_sources" for row in summary))
 
     def test_source_row_and_aggregated_modes_retain_same_evidence(self) -> None:
         """The faster source-row mode should preserve retained evidence calls."""
@@ -311,6 +310,7 @@ class TestGlobalCandidateEvidenceSourceRows(unittest.TestCase):
                     source_index_mode="not_a_mode",
                 )
 
+
 class TestGlobalCandidateEvidenceAssignmentOptimisation(unittest.TestCase):
     """Tests for cached, batched global evidence assignment."""
 
@@ -339,9 +339,39 @@ class TestGlobalCandidateEvidenceAssignmentOptimisation(unittest.TestCase):
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
-                        (5, "AAAAA", "Alpha target", "G1", "c1", "11", "AlphaGenus", "target_species", 1),
-                        (5, "AAAAC", "Alpha target", "G1", "c1", "11", "AlphaGenus", "target_species", 2),
-                        (5, "AAACC", "Alpha target", "G1", "c1", "11", "AlphaGenus", "target_species", 3),
+                        (
+                            5,
+                            "AAAAA",
+                            "Alpha target",
+                            "G1",
+                            "c1",
+                            "11",
+                            "AlphaGenus",
+                            "target_species",
+                            1,
+                        ),
+                        (
+                            5,
+                            "AAAAC",
+                            "Alpha target",
+                            "G1",
+                            "c1",
+                            "11",
+                            "AlphaGenus",
+                            "target_species",
+                            2,
+                        ),
+                        (
+                            5,
+                            "AAACC",
+                            "Alpha target",
+                            "G1",
+                            "c1",
+                            "11",
+                            "AlphaGenus",
+                            "target_species",
+                            3,
+                        ),
                     ],
                 )
                 connection.commit()
@@ -352,6 +382,15 @@ class TestGlobalCandidateEvidenceAssignmentOptimisation(unittest.TestCase):
             call_count = {"n": 0}
 
             def counted_best_named_ancestor(*, taxids, preferred_ranks=None):
+                """Count calls to the underlying taxonomy lookup.
+
+                Args:
+                    taxids: Taxids to compare.
+                    preferred_ranks: Evidence ranks to retain.
+
+                Returns:
+                    Result of the underlying taxonomy lookup.
+                """
                 call_count["n"] += 1
                 return original(taxids=taxids, preferred_ranks=preferred_ranks)
 
@@ -371,7 +410,6 @@ class TestGlobalCandidateEvidenceAssignmentOptimisation(unittest.TestCase):
 
         self.assertEqual(call_count["n"], 1)
         self.assertEqual(retained["diagnostics_retained"], 3)
-
 
 
 class TestGlobalCandidateEvidenceCandidateUniverse(unittest.TestCase):
@@ -584,14 +622,10 @@ class TestCandidateUniverseAudit(unittest.TestCase):
 
         self.assertTrue(audit)
         total_candidates = sum(int(row["candidate_kmers"]) for row in audit)
-        total_validated = sum(
-            int(row["globally_validated_candidates"]) for row in audit
-        )
+        total_validated = sum(int(row["globally_validated_candidates"]) for row in audit)
         total_species = sum(int(row["species_level_candidates"]) for row in audit)
         total_genus = sum(int(row["genus_level_candidates"]) for row in audit)
-        total_shared = sum(
-            int(row["shared_with_other_taxa_candidates"]) for row in audit
-        )
+        total_shared = sum(int(row["shared_with_other_taxa_candidates"]) for row in audit)
         self.assertGreater(total_candidates, 0)
         self.assertEqual(total_candidates, total_validated)
         self.assertGreater(total_species, 0)
@@ -695,9 +729,7 @@ class TestCandidateUniverseIndependentSampling(unittest.TestCase):
             for k_b, positions_b in positions_by_k.items():
                 if k_a >= k_b:
                     continue
-                self.assertTrue(
-                    all(abs(a - b) >= 40 for a in positions_a for b in positions_b)
-                )
+                self.assertTrue(all(abs(a - b) >= 40 for a in positions_a for b in positions_b))
 
 
 class TestGlobalCandidateAssemblyAwareSampling(unittest.TestCase):
@@ -709,10 +741,7 @@ class TestGlobalCandidateAssemblyAwareSampling(unittest.TestCase):
             root = Path(tmpdir)
             genome = root / "fragmented_viral.fna"
             genome.write_text(
-                "\n".join(
-                    f">contig_{index}\n" + ("ACGT" * 250)
-                    for index in range(20)
-                ) + "\n",
+                "\n".join(f">contig_{index}\n" + ("ACGT" * 250) for index in range(20)) + "\n",
                 encoding="utf-8",
             )
             configs = [
@@ -739,14 +768,12 @@ class TestGlobalCandidateAssemblyAwareSampling(unittest.TestCase):
                 assembly_small_target_bins=25,
                 progress_interval=100000,
             )
-        sampling = [
-            row for row in summary
-            if row.get("stage") == "sample_candidate_universe"
-        ][0]
+        sampling = [row for row in summary if row.get("stage") == "sample_candidate_universe"][0]
         self.assertTrue(sampling["assembly_aware_binning"])
         self.assertEqual(sampling["effective_genome_bin_size"], 10000)
         self.assertLessEqual(int(sampling["sampled_candidate_kmers"]), 2)
         self.assertEqual(sampling["sampling_bin_phase"], "shifted_by_k_global_assembly")
+
 
 class TestFastCrossKPositionIndex(unittest.TestCase):
     """Test the fast cross-k marker distance index."""

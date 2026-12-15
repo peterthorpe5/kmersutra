@@ -20,7 +20,14 @@ from kmersutra.taxonomy import (
 
 
 def write_tiny_taxdump(root: Path) -> None:
-    """Write a tiny NCBI-like taxdump for tests."""
+    """Write a tiny NCBI-like taxdump for tests.
+
+    Args:
+        root: Base directory for the test data.
+
+    Returns:
+        None.
+    """
     root.mkdir(parents=True, exist_ok=True)
     (root / "nodes.dmp").write_text(
         "1\t|\t1\t|\tno rank\t|\n"
@@ -140,6 +147,14 @@ class TestTaxonomy(unittest.TestCase):
             root = Path(tmpdir)
 
             def populate(**kwargs: object) -> Path:
+                """Create a temporary taxonomy fixture.
+
+                Args:
+                    **kwargs: Additional named arguments forwarded to the wrapped operation.
+
+                Returns:
+                    Directory containing the fixture files.
+                """
                 write_tiny_taxdump(Path(str(kwargs["taxonomy_dir"])))
                 return Path(str(kwargs["taxonomy_dir"]))
 

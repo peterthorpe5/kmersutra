@@ -19,9 +19,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         Parsed arguments.
     """
     parser = argparse.ArgumentParser(
-        description=(
-            "Label KmerSutra species-call rows using a mock-community truth manifest."
-        )
+        description=("Label KmerSutra species-call rows using a mock-community truth manifest.")
     )
     parser.add_argument("--calls_table", required=True)
     parser.add_argument("--truth_manifest", required=True)

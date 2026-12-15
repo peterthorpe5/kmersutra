@@ -149,7 +149,6 @@ class TestAICalibration(unittest.TestCase):
         labels = {row["label"] for row in metrics}
         self.assertIn("overall", labels)
 
-
     def test_write_training_table_accepts_compressed_tsv(self) -> None:
         """AI table construction should support TSV.GZ inputs and outputs."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -252,6 +251,7 @@ class TestAICalibration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 class TestAICalibrationLcaFeatures(unittest.TestCase):
     """Test optional LCA-derived AI features."""
