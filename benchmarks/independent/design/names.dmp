@@ -1,0 +1,208 @@
+1	|	root	|		|	scientific name	|
+2	|	Bacteria	|	Bacteria <bacteria>	|	scientific name	|
+286	|	Pseudomonas	|		|	scientific name	|
+287	|	Pseudomonas aeruginosa	|		|	scientific name	|
+543	|	Enterobacteriaceae	|		|	scientific name	|
+561	|	Escherichia	|		|	scientific name	|
+562	|	Escherichia coli	|		|	scientific name	|
+564	|	Escherichia fergusonii	|		|	scientific name	|
+590	|	Salmonella	|		|	scientific name	|
+815	|	Bacteroidaceae	|		|	scientific name	|
+816	|	Bacteroides	|		|	scientific name	|
+817	|	Bacteroides fragilis	|		|	scientific name	|
+838	|	Prevotella	|		|	scientific name	|
+841	|	Roseburia	|		|	scientific name	|
+848	|	Fusobacterium	|		|	scientific name	|
+851	|	Fusobacterium nucleatum	|		|	scientific name	|
+852	|	Fusobacterium perfoetens	|		|	scientific name	|
+853	|	Faecalibacterium prausnitzii	|		|	scientific name	|
+854	|	Fusobacterium russii	|		|	scientific name	|
+976	|	Bacteroidota	|		|	scientific name	|
+1224	|	Pseudomonadota	|		|	scientific name	|
+1236	|	Gammaproteobacteria	|		|	scientific name	|
+1239	|	Bacillota	|		|	scientific name	|
+1279	|	Staphylococcus	|		|	scientific name	|
+1280	|	Staphylococcus aureus	|		|	scientific name	|
+1284	|	Staphylococcus hyicus	|		|	scientific name	|
+1350	|	Enterococcus	|		|	scientific name	|
+1351	|	Enterococcus faecalis	|		|	scientific name	|
+1385	|	Caryophanales	|		|	scientific name	|
+1386	|	Bacillus	|	Bacillus <firmicutes>	|	scientific name	|
+1392	|	Bacillus anthracis	|		|	scientific name	|
+1408	|	Bacillus pumilus	|		|	scientific name	|
+1423	|	Bacillus subtilis	|		|	scientific name	|
+1485	|	Clostridium	|		|	scientific name	|
+1491	|	Clostridium botulinum	|		|	scientific name	|
+1496	|	Clostridioides difficile	|		|	scientific name	|
+1502	|	Clostridium perfringens	|		|	scientific name	|
+1513	|	Clostridium tetani	|		|	scientific name	|
+1534	|	Clostridium kluyveri	|		|	scientific name	|
+1542	|	Clostridium novyi	|		|	scientific name	|
+1598	|	Limosilactobacillus reuteri	|		|	scientific name	|
+1613	|	Limosilactobacillus fermentum	|		|	scientific name	|
+1637	|	Listeria	|		|	scientific name	|
+1639	|	Listeria monocytogenes	|		|	scientific name	|
+1640	|	Listeria seeligeri	|		|	scientific name	|
+1678	|	Bifidobacterium	|		|	scientific name	|
+1680	|	Bifidobacterium adolescentis	|		|	scientific name	|
+1692	|	Bifidobacterium magnum	|		|	scientific name	|
+1693	|	Bifidobacterium minimum	|		|	scientific name	|
+1760	|	Actinomycetes	|		|	scientific name	|
+2157	|	Archaea	|		|	scientific name	|
+2158	|	Methanobacteriales	|		|	scientific name	|
+2159	|	Methanobacteriaceae	|		|	scientific name	|
+2172	|	Methanobrevibacter	|		|	scientific name	|
+2173	|	Methanobrevibacter smithii	|		|	scientific name	|
+2759	|	Eukaryota	|		|	scientific name	|
+4751	|	Fungi	|		|	scientific name	|
+4890	|	Ascomycota	|		|	scientific name	|
+4891	|	Saccharomycetes	|		|	scientific name	|
+4892	|	Saccharomycetales	|		|	scientific name	|
+4893	|	Saccharomycetaceae	|		|	scientific name	|
+4930	|	Saccharomyces	|		|	scientific name	|
+4932	|	Saccharomyces cerevisiae	|		|	scientific name	|
+5204	|	Basidiomycota	|		|	scientific name	|
+5206	|	Cryptococcus	|	Cryptococcus <basidiomycete fungi>	|	scientific name	|
+5207	|	Cryptococcus neoformans	|		|	scientific name	|
+5234	|	Tremellales	|		|	scientific name	|
+5302	|	Agaricomycotina	|		|	scientific name	|
+5475	|	Candida	|		|	scientific name	|
+5476	|	Candida albicans	|		|	scientific name	|
+5482	|	Candida tropicalis	|		|	scientific name	|
+27291	|	Saccharomyces paradoxus	|		|	scientific name	|
+28025	|	Bifidobacterium animalis	|		|	scientific name	|
+28128	|	Prevotella corporis	|		|	scientific name	|
+28132	|	Prevotella melaninogenica	|		|	scientific name	|
+28890	|	Methanobacteriota	|		|	scientific name	|
+28901	|	Salmonella enterica	|		|	scientific name	|
+29385	|	Staphylococcus saprophyticus	|		|	scientific name	|
+29465	|	Veillonella	|		|	scientific name	|
+31953	|	Bifidobacteriaceae	|		|	scientific name	|
+31977	|	Veillonellaceae	|		|	scientific name	|
+31979	|	Clostridiaceae	|		|	scientific name	|
+32066	|	Fusobacteriota	|		|	scientific name	|
+33154	|	Opisthokonta	|		|	scientific name	|
+33958	|	Lactobacillaceae	|		|	scientific name	|
+37769	|	Cryptococcus gattii	|		|	scientific name	|
+40410	|	Cryptococcus deneoformans	|		|	scientific name	|
+42374	|	Candida dubliniensis	|		|	scientific name	|
+46506	|	Bacteroides stercoris	|		|	scientific name	|
+47877	|	Pseudomonas amygdali	|		|	scientific name	|
+48461	|	Verrucomicrobiales	|		|	scientific name	|
+52227	|	Prevotella dentalis	|		|	scientific name	|
+53409	|	Pseudomonas coronafaciens	|		|	scientific name	|
+54736	|	Salmonella bongori	|		|	scientific name	|
+55758	|	Methanobrevibacter filiformis	|		|	scientific name	|
+68336	|	Bacteroidota/Chlorobiota group	|		|	scientific name	|
+72274	|	Pseudomonadales	|		|	scientific name	|
+74201	|	Verrucomicrobiota	|		|	scientific name	|
+76859	|	Fusobacterium animalis	|		|	scientific name	|
+81852	|	Enterococcaceae	|		|	scientific name	|
+83816	|	Methanobrevibacter ruminantium	|		|	scientific name	|
+85004	|	Bifidobacteriales	|		|	scientific name	|
+86661	|	Bacillus cereus group	|		|	scientific name	|
+90964	|	Staphylococcaceae	|		|	scientific name	|
+91061	|	Bacilli	|		|	scientific name	|
+91347	|	Enterobacterales	|		|	scientific name	|
+114524	|	Saccharomyces kudriavzevii	|		|	scientific name	|
+114525	|	Saccharomyces mikatae	|		|	scientific name	|
+131567	|	cellular organisms	|		|	scientific name	|
+135621	|	Pseudomonadaceae	|		|	scientific name	|
+136841	|	Pseudomonas aeruginosa group	|		|	scientific name	|
+136843	|	Pseudomonas fluorescens group	|		|	scientific name	|
+136849	|	Pseudomonas syringae group	|		|	scientific name	|
+147537	|	Saccharomycotina	|		|	scientific name	|
+148604	|	Limosilactobacillus ingluviei	|		|	scientific name	|
+154621	|	Enterococcus phoeniculicola	|		|	scientific name	|
+155616	|	Tremellomycetes	|		|	scientific name	|
+155617	|	Enterococcus moraviensis	|		|	scientific name	|
+155618	|	Enterococcus haemoperoxidus	|		|	scientific name	|
+160454	|	Enterococcus pallens	|		|	scientific name	|
+171549	|	Bacteroidales	|		|	scientific name	|
+171552	|	Prevotellaceae	|		|	scientific name	|
+183925	|	Methanobacteria	|		|	scientific name	|
+186801	|	Clostridia	|		|	scientific name	|
+186802	|	Eubacteriales	|		|	scientific name	|
+186803	|	Lachnospiraceae	|		|	scientific name	|
+186804	|	Peptostreptococcaceae	|		|	scientific name	|
+186817	|	Bacillaceae	|		|	scientific name	|
+186820	|	Listeriaceae	|		|	scientific name	|
+186826	|	Lactobacillales	|		|	scientific name	|
+189723	|	Prevotella micans	|		|	scientific name	|
+190977	|	Methanobrevibacter wolinii	|		|	scientific name	|
+200451	|	Pseudomonas poae	|		|	scientific name	|
+200643	|	Bacteroidia	|		|	scientific name	|
+201174	|	Actinomycetota	|		|	scientific name	|
+202752	|	Listeria londonensis	|		|	scientific name	|
+203490	|	Fusobacteriia	|		|	scientific name	|
+203491	|	Fusobacteriales	|		|	scientific name	|
+203492	|	Fusobacteriaceae	|		|	scientific name	|
+203494	|	Verrucomicrobiia	|		|	scientific name	|
+208962	|	Escherichia albertii	|		|	scientific name	|
+216572	|	Oscillospiraceae	|		|	scientific name	|
+216816	|	Bifidobacterium longum	|		|	scientific name	|
+216851	|	Faecalibacterium	|		|	scientific name	|
+227943	|	Limosilactobacillus antri	|		|	scientific name	|
+239934	|	Akkermansia	|		|	scientific name	|
+239935	|	Akkermansia muciniphila	|		|	scientific name	|
+251698	|	Pseudomonas syringae group genomosp. 2	|		|	scientific name	|
+290053	|	Bacteroides helcogenes	|		|	scientific name	|
+294671	|	Methanobrevibacter olleyae	|		|	scientific name	|
+301301	|	Roseburia hominis	|		|	scientific name	|
+312306	|	Pseudomonas entomophila	|		|	scientific name	|
+329854	|	Bacteroides intestinalis	|		|	scientific name	|
+338188	|	Bacteroides finegoldii	|		|	scientific name	|
+411483	|	Faecalibacterium duncaniae	|		|	scientific name	|
+419005	|	Prevotella amnii	|		|	scientific name	|
+419208	|	Veillonella denticariosi	|		|	scientific name	|
+423477	|	Veillonella rogosae	|		|	scientific name	|
+451864	|	Dikarya	|		|	scientific name	|
+492670	|	Bacillus velezensis	|		|	scientific name	|
+552467	|	Cryptococcus bacillisporus	|		|	scientific name	|
+580165	|	Bacillus cytotoxicus	|		|	scientific name	|
+653685	|	Bacillus subtilis group	|		|	scientific name	|
+716545	|	saccharomyceta	|		|	scientific name	|
+766764	|	Debaryomycetaceae	|		|	scientific name	|
+909932	|	Negativicutes	|		|	scientific name	|
+985002	|	Staphylococcus argenteus	|		|	scientific name	|
+1080349	|	Saccharomyces eubayanus	|		|	scientific name	|
+1110546	|	Veillonella tobetsuensis	|		|	scientific name	|
+1450649	|	Limosilactobacillus gorillae	|		|	scientific name	|
+1494961	|	Listeria cornellensis	|		|	scientific name	|
+1494962	|	Listeria floridensis	|		|	scientific name	|
+1499973	|	Escherichia marmotae	|		|	scientific name	|
+1502943	|	Veillonella seminalis	|		|	scientific name	|
+1583098	|	Fusobacterium hwasookii	|		|	scientific name	|
+1647988	|	Akkermansiaceae	|		|	scientific name	|
+1783257	|	PVC group	|		|	scientific name	|
+1783270	|	FCB group	|		|	scientific name	|
+1783272	|	Bacillati	|		|	scientific name	|
+1843489	|	Veillonellales	|		|	scientific name	|
+1851427	|	Faecalibacterium butyricigenerans	|		|	scientific name	|
+1859121	|	Cryptococcus tetragattii	|		|	scientific name	|
+1870884	|	Clostridioides	|		|	scientific name	|
+1884633	|	Cryptococcaceae	|		|	scientific name	|
+1884637	|	Cryptococcus gattii species complex	|		|	scientific name	|
+1897064	|	Cryptococcus neoformans species complex	|		|	scientific name	|
+1911679	|	Veillonella infantium	|		|	scientific name	|
+1938374	|	Bacillus amyloliquefaciens group	|		|	scientific name	|
+2283794	|	Methanomada group	|		|	scientific name	|
+2605790	|	Roseburia porci	|		|	scientific name	|
+2742203	|	Staphylococcus borealis	|		|	scientific name	|
+2742598	|	Limosilactobacillus	|		|	scientific name	|
+2762229	|	Escherichia whittamii	|		|	scientific name	|
+2763060	|	Roseburia difficilis	|		|	scientific name	|
+2763061	|	Roseburia lenta	|		|	scientific name	|
+2763062	|	Roseburia rectibacter	|		|	scientific name	|
+2916678	|	Serinales	|		|	scientific name	|
+2927224	|	Akkermansia massiliensis	|		|	scientific name	|
+2935520	|	Faecalibacterium hattorii	|		|	scientific name	|
+2946555	|	Akkermansia biwaensis	|		|	scientific name	|
+3082720	|	Peptostreptococcales	|		|	scientific name	|
+3085636	|	Lachnospirales	|		|	scientific name	|
+3239874	|	Pichiomycetes	|		|	scientific name	|
+3366610	|	Methanobacteriati	|		|	scientific name	|
+3379134	|	Pseudomonadati	|		|	scientific name	|
+3384189	|	Fusobacteriati	|		|	scientific name	|
+3435293	|	Faecalibacterium langellae	|		|	scientific name	|
+3691983	|	Clostridium botulinum group	|		|	scientific name	|
