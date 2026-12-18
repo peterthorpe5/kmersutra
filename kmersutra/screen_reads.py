@@ -7,6 +7,7 @@ import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from kmersutra.build_panel import DiagnosticKmer
@@ -669,6 +670,7 @@ def screen_records_for_species_kmers(
     chunk_size: int = 1000,
     max_pending_chunks: int | None = None,
     logger: logging.Logger | None = None,
+    fast_exact: bool = False,
 ) -> list[KmerHit]:
     """Screen query records for species or clade diagnostic k-mers.
 
@@ -679,7 +681,8 @@ def screen_records_for_species_kmers(
         sequence_type: Query sequence type.
         max_mismatches: Maximum mismatches for fuzzy matching.
         fuzzy_min_k: Minimum k value eligible for fuzzy matching.
-        threads: Number of worker processes.
+        threads: Number of worker threads.
+        fast_exact: Use the optional exact prefix filter for k >= 48.
         chunk_size: Number of records submitted per worker task.
         max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
             omitted, twice the worker count is used. This avoids materialising all chunks in memory
@@ -693,6 +696,8 @@ def screen_records_for_species_kmers(
         raise ValueError("threads must be a positive integer")
     if chunk_size <= 0:
         raise ValueError("chunk_size must be a positive integer")
+    if fast_exact and max_mismatches != 0:
+        raise ValueError("Fast exact matching requires zero mismatches")
 
     use_exact_orientation_index = max_mismatches == 0
     screening_panel_index = (
@@ -740,23 +745,28 @@ def screen_records_for_species_kmers(
                     max_mismatches,
                 )
 
+    if fast_exact:
+        from kmersutra.fast_exact import ExactFilter
+
+        scan = ExactFilter(oriented=screening_panel_index).scan
+        if logger:
+            logger.info("Using exact prefix filter with full marker verification")
+    else:
+        scan = partial(
+            _screen_chunk,
+            panel_index=screening_panel_index,
+            max_mismatches=max_mismatches,
+            fuzzy_min_k=fuzzy_min_k,
+            exact_orientation_index=use_exact_orientation_index,
+            one_mismatch_seed_indices=one_mismatch_seed_indices,
+        )
+
     if threads == 1:
         all_hits: list[KmerHit] = []
         n_records = 0
         for chunk in _chunks(records=records, chunk_size=chunk_size):
             n_records += len(chunk)
-            all_hits.extend(
-                _screen_chunk(
-                    records=chunk,
-                    panel_index=screening_panel_index,
-                    sample_id=sample_id,
-                    sequence_type=sequence_type,
-                    max_mismatches=max_mismatches,
-                    fuzzy_min_k=fuzzy_min_k,
-                    exact_orientation_index=use_exact_orientation_index,
-                    one_mismatch_seed_indices=one_mismatch_seed_indices,
-                )
-            )
+            all_hits.extend(scan(records=chunk, sample_id=sample_id, sequence_type=sequence_type))
         if logger:
             logger.info("Screened %d records and retained %d hits", n_records, len(all_hits))
         return sorted(all_hits, key=hit_sort_key)
@@ -780,15 +790,7 @@ def screen_records_for_species_kmers(
             Future that resolves to the hits for the submitted records.
         """
         return executor.submit(
-            _screen_chunk,
-            records=chunk,
-            panel_index=screening_panel_index,
-            sample_id=sample_id,
-            sequence_type=sequence_type,
-            max_mismatches=max_mismatches,
-            fuzzy_min_k=fuzzy_min_k,
-            exact_orientation_index=use_exact_orientation_index,
-            one_mismatch_seed_indices=one_mismatch_seed_indices,
+            scan, records=chunk, sample_id=sample_id, sequence_type=sequence_type
         )
 
     with ThreadPoolExecutor(max_workers=threads) as executor:
@@ -946,6 +948,7 @@ def screen_file_for_species_kmers(
     write_panel_cache: bool = False,
     profile_records: list[dict[str, object]] | None = None,
     logger: logging.Logger | None = None,
+    fast_exact: bool = False,
 ) -> list[KmerHit]:
     """Screen a FASTA or FASTQ file against a diagnostic panel.
 
@@ -959,7 +962,8 @@ def screen_file_for_species_kmers(
             gzip.
         max_mismatches: Maximum mismatches for fuzzy matching.
         fuzzy_min_k: Minimum k value eligible for fuzzy matching.
-        threads: Number of worker processes.
+        threads: Number of worker threads.
+        fast_exact: Use the optional exact prefix filter for k >= 48.
         chunk_size: Number of records submitted per worker task.
         max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
             omitted, twice the worker count is used. This avoids materialising all chunks in memory
@@ -1037,6 +1041,7 @@ def screen_file_for_species_kmers(
         threads=threads,
         chunk_size=chunk_size,
         max_pending_chunks=max_pending_chunks,
+        fast_exact=fast_exact,
         logger=logger,
     )
     screen_seconds = time.perf_counter() - screen_start

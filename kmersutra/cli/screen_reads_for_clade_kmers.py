@@ -105,6 +105,11 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--max_mismatches", type=int, default=None)
+    parser.add_argument(
+        "--fast_exact",
+        action="store_true",
+        help="Use the experimental exact prefix filter (flat, exact, all k >= 48).",
+    )
     parser.add_argument("--fuzzy_min_k", type=int, default=None)
     parser.add_argument(
         "--fuzzy_rescue_max_species",
@@ -365,7 +370,15 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--verbose", action="store_true")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.fast_exact and (
+        args.screen_mode != "flat"
+        or args.screen_preset != "exact"
+        or args.max_mismatches not in (None, 0)
+        or args.module_manifest
+    ):
+        parser.error("--fast_exact requires a flat, single-panel exact screen with zero mismatches")
+    return args
 
 
 def _deduplicate_species_metadata(
@@ -551,6 +564,7 @@ def screen_single_panel_with_optional_two_stage_rescue(
         return screen_file_for_species_kmers(
             input_path=args.input,
             panel_path=args.panel,
+            fast_exact=getattr(args, "fast_exact", False),
             sample_id=args.sample_id,
             input_format=args.input_format,
             decompressor=args.decompressor,
@@ -727,7 +741,7 @@ def main() -> None:
     logger.info("Screen mode: %s", args.screen_mode)
     logger.info("Panel: %s", args.panel or "not supplied")
     logger.info("Module manifest: %s", args.module_manifest or "not supplied")
-    logger.info("Worker processes: %d", args.threads)
+    logger.info("Worker threads: %d", args.threads)
     logger.info("Chunk size: %d", args.chunk_size)
     logger.info("Maximum pending chunks: %s", args.max_pending_chunks or "auto")
     logger.info("Panel cache: %s", args.panel_cache or "default")

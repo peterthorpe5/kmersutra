@@ -1,5 +1,10 @@
 # Benchmarks
 
+The [paired speed benchmark](speed/README.md) reuses a completed panel and
+the four downloaded read archives from the independent comparison. It records
+screening costs separately from the other tools and checks agreement between
+the standard and accelerated implementations.
+
 Start with the [public datasets and results](public/README.md). Each run has an accession,
 a link to its reads, the expected community composition and small tables from the manuscript.
 You can check the published counts without a cluster or a reference download.
