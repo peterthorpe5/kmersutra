@@ -228,6 +228,12 @@ See the [output reference](docs/source/outputs.rst) for auxiliary files.
 
 ## Public benchmarks
 
+The [exact screening benchmark](benchmarks/speed/README.md) compares the standard
+screen with an optional NumPy filter. For a flat exact panel with all marker
+lengths at least 48, add `--fast_exact` to try it. The filter rules out positions
+where a full match is impossible. Each remaining candidate still undergoes a
+full-length lookup. The default matcher and reporting thresholds are unchanged.
+
 The [public benchmark directory](benchmarks/public/README.md) contains archived
 tables, expected organisms, checksums, accession links and instructions for
 obtaining the reads. The multi-gigabyte read files remain at the public archives.

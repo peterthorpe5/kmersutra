@@ -5,6 +5,10 @@ retained under [`docs/history/release_notes`](docs/history/release_notes).
 
 ## 0.52.0 (unreleased)
 
+- Added an opt-in exact matcher for flat panels with all k values at least 48.
+  A separate Slurm benchmark compares runtime, CPU time, peak memory and
+  output checksums on four public libraries.
+
 - Added an offline, searchable HTML report with sortable tables, explicit preview
   limits, reportable rows and separate context for subthreshold evidence.
 - Added a worked example, diagrams and field definitions. Included compact
