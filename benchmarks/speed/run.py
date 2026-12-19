@@ -28,7 +28,7 @@ from pathlib import Path
 LOG = logging.getLogger("speed")
 HERE = Path(__file__).resolve()
 SCRIPT = Path("benchmarks/speed/run.py")
-REPO = HERE.parents[2]
+REPO = HERE.parent.parent.parent
 DESIGN = Path("benchmarks/independent/design/runs.tsv")
 PANEL = "species_kmer_panel.tsv.gz"
 SAMPLES = ("SRR13128014", "ERR3152366", "SRR13128013", "SRR13128012")
@@ -258,8 +258,8 @@ def measure(*, argv: list[str], env: dict[str, str], folder: Path) -> dict:
         "cpu_s": cpu,
         "peak_rss_mib": usage.ru_maxrss / 1024,
         "mean_cores": cpu / elapsed,
-        "cpu_efficiency_pct": 100 * cpu / elapsed / CPUS,
-        "allocated_core_hours": CPUS * elapsed / 3600,
+        "worker_utilisation_pct": 100 * cpu / elapsed / CPUS,
+        "worker_hours": CPUS * elapsed / 3600,
         "input_blocks": usage.ru_inblock,
         "output_blocks": usage.ru_oublock,
     }
@@ -359,18 +359,20 @@ def compare(*, records: list[dict]) -> list[dict]:
     return rows
 
 
-def snapshot(*, work: Path, root: Path, mode: str) -> dict:
+def snapshot(*, work: Path, root: Path, mode: str, checkout: Path | None = None) -> dict:
     """Freeze the tracked candidate code and original input manifests on first submission.
 
     Args:
         work: New mode-specific output root.
         root: Original project directory.
         mode: Paired rerun or historical comparison.
+        checkout: Optional clean checkout for an external copy of this launcher.
 
     Returns:
         Immutable plan for this run, also checked when resuming.
     """
-    git = ["git", "-C", str(REPO)]
+    repo = REPO if checkout is None else checkout.resolve()
+    git = ["git", "-C", str(repo)]
     paths = ["kmersutra", str(SCRIPT), str(DESIGN)]
     if subprocess.check_output([*git, "status", "--porcelain", "--", *paths], text=True):
         raise ValueError("Commit source changes or use a clean checkout before submission.")
@@ -382,9 +384,14 @@ def snapshot(*, work: Path, root: Path, mode: str) -> dict:
     expected = load(path=source / "ks/complete.json")[PANEL]
     if not (source / "ks" / PANEL).is_file() or not re.fullmatch("[0-9a-f]{64}", expected):
         raise ValueError("Expected the v7 panel and its SHA-256.")
-    with (REPO / DESIGN).open(encoding="utf-8-sig") as stream:
+    sources = {name: repo / name for name in files}
+    if checkout is not None:
+        # Freeze the actual driver as well as the unmodified candidate package.
+        sources[str(SCRIPT)] = HERE
+        LOG.info("Using launcher %s with candidate from %s", HERE, repo)
+    with (repo / DESIGN).open(encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
-    if tuple(row["sample"] for row in rows) != SAMPLES or digest(path=REPO / DESIGN) != digest(
+    if tuple(row["sample"] for row in rows) != SAMPLES or digest(path=repo / DESIGN) != digest(
         path=source / "protocol/design/runs.tsv"
     ):
         raise ValueError("Design differs from v7.")
@@ -394,11 +401,12 @@ def snapshot(*, work: Path, root: Path, mode: str) -> dict:
             raise ValueError(f"Wrong input size for {reads}")
     original = reference()
     plan = {
-        "schema": 1,
+        "schema": 2,
         "root": str(root),
         "mode": mode,
         "commit": commit,
-        "code": {name: digest(path=REPO / name) for name in files},
+        "code": {name: digest(path=path) for name, path in sources.items()},
+        "external_launcher": checkout is not None,
         "original": str(original),
         "original_files": ORIGINAL,
         "panel_sha256": expected,
@@ -419,7 +427,7 @@ def snapshot(*, work: Path, root: Path, mode: str) -> dict:
         for name, sha in plan["code"].items():
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REPO / name, target)
+            shutil.copyfile(sources[name], target)
             if digest(path=target) != sha:
                 raise ValueError("Checkout changed during submission.")
         stage.rename(work / "source")
@@ -449,6 +457,47 @@ def verify(*, work: Path, key: str) -> dict:
     return plan
 
 
+def allocation(*, index: int, count: int) -> dict[str, int | str]:
+    """Validate a single-task allocation independently of the application thread count.
+
+    Args:
+        index: Zero-based array index.
+        count: Number of samples in the frozen plan.
+
+    Returns:
+        Slurm counts, observed affinity and the source of the CPU budget.
+
+    Raises:
+        ValueError: Invalid index, ambiguous allocation or insufficient CPUs.
+    """
+    if index not in range(count):
+        raise ValueError(f"Invalid array index {index}, expected 0 to {count - 1}")
+    per_task = os.environ.get("SLURM_CPUS_PER_TASK")
+    on_node = os.environ.get("SLURM_CPUS_ON_NODE")
+    tasks = os.environ.get("SLURM_NTASKS", "1")
+    nodes = os.environ.get("SLURM_JOB_NUM_NODES", "1")
+    affinity = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
+    detail = (
+        f"array index {index}, SLURM_CPUS_PER_TASK={per_task}, SLURM_CPUS_ON_NODE={on_node}, "
+        f"tasks={tasks}, nodes={nodes}, affinity={affinity}, screen threads={CPUS}"
+    )
+    LOG.info("CPU allocation for %s", detail)
+    if tasks != "1" or nodes != "1":
+        raise ValueError(f"Expected one task on one node. {detail}")
+    counts = [value for value in (per_task, on_node) if value is not None]
+    if not counts or any(not value.isdecimal() or int(value) < CPUS for value in counts):
+        raise ValueError(f"Need a CPU allocation of at least {CPUS}. {detail}")
+    if affinity is not None and affinity < CPUS:
+        raise ValueError(f"CPU affinity allows fewer than {CPUS} workers. {detail}")
+    return {
+        "slurm_cpus_per_task": int(per_task) if per_task else "",
+        "slurm_cpus_on_node": int(on_node) if on_node else "",
+        "allowed_cpus": affinity if affinity is not None else "",
+        "budget_cpus": int(on_node or per_task),
+        "budget_source": "SLURM_CPUS_ON_NODE" if on_node else "SLURM_CPUS_PER_TASK",
+    }
+
+
 def pair(*, work: Path, plan: dict, index: int) -> None:
     """Measure one sample in a private attempt directory and publish matching results.
 
@@ -460,8 +509,7 @@ def pair(*, work: Path, plan: dict, index: int) -> None:
     Returns:
         None. A mismatch retains diagnostics and prevents a success marker.
     """
-    if index not in range(len(plan["runs"])) or int(os.environ["SLURM_CPUS_PER_TASK"]) != CPUS:
-        raise ValueError("Unexpected array index or CPU allocation.")
+    grant = allocation(index=index, count=len(plan["runs"]))
     root = Path(plan["root"])
     source = root / "benchmark_results_v7"
     row = plan["runs"][index]
@@ -474,6 +522,10 @@ def pair(*, work: Path, plan: dict, index: int) -> None:
             raise ValueError(f"{sample} has a committed result.")
         attempt = Path(tempfile.mkdtemp(prefix=f"job_{os.environ['SLURM_JOB_ID']}_", dir=home))
         save(path=home / "latest.json", record={"attempt": attempt.name})
+        previous = None
+        if plan["mode"] == "reuse" or (source / sample / "ks/complete.json").is_file():
+            # Avoid discovering incomplete archived results after a long timed screen.
+            previous = historical(source=source, sample=sample, reads=reads)
         LOG.info("%s verifying input MD5 and panel SHA-256 outside the timed screen", sample)
         if (
             digest(path=source / "plan.json") != plan["v7_plan_sha256"]
@@ -524,9 +576,7 @@ def pair(*, work: Path, plan: dict, index: int) -> None:
                 "python": platform.python_version(),
                 "numpy": version("numpy"),
                 "cpu_model": cpu,
-                "allowed_cpus": len(os.sched_getaffinity(0))
-                if hasattr(os, "sched_getaffinity")
-                else "",
+                **grant,
                 "kernel": platform.release(),
                 "array_id": os.environ.get("SLURM_ARRAY_JOB_ID", ""),
                 "array_index": index,
@@ -536,6 +586,9 @@ def pair(*, work: Path, plan: dict, index: int) -> None:
                 "start_utc": datetime.now(timezone.utc).isoformat(),
             }
             record.update(measure(argv=argv, env=env, folder=folder))
+            budget = int(grant["budget_cpus"])
+            record["allocated_core_hours"] = budget * record["wall_s"] / 3600
+            record["cpu_efficiency_pct"] = 100 * record["cpu_s"] / record["wall_s"] / budget
             save(path=folder / "metrics.json", record=record)
             if record["exit"]:
                 raise RuntimeError(f"Exit {record['exit']}. See {folder / 'console.log'}")
@@ -555,8 +608,8 @@ def pair(*, work: Path, plan: dict, index: int) -> None:
                 record["cpu_s"],
                 record["peak_rss_mib"],
             )
-        if plan["mode"] == "reuse" or (source / sample / "ks/complete.json").is_file():
-            measured.append(historical(source=source, sample=sample, reads=reads))
+        if previous is not None:
+            measured.append(previous)
         checks = compare(records=measured)
         table(path=attempt / "agreement.tsv", rows=checks)
         if not all(item["equal"] for item in checks):
@@ -624,6 +677,12 @@ def summarise(*, work: Path, plan: dict) -> tuple[list[dict], list[dict], list[d
                             "host",
                             "cpu_model",
                             "allowed_cpus",
+                            "slurm_cpus_per_task",
+                            "slurm_cpus_on_node",
+                            "budget_cpus",
+                            "budget_source",
+                            "worker_utilisation_pct",
+                            "worker_hours",
                             "numpy",
                             "python",
                             "start_utc",
@@ -808,7 +867,9 @@ def active(*, root: Path, work: Path) -> list[str]:
     return sorted(waits)
 
 
-def submit(*, root: Path, work: Path, mode: str, parallel: int, now: bool) -> None:
+def submit(
+    *, root: Path, work: Path, mode: str, parallel: int, now: bool, checkout: Path | None = None
+) -> None:
     """Queue a resumable sample array and a report dependent on its success.
 
     Args:
@@ -817,6 +878,7 @@ def submit(*, root: Path, work: Path, mode: str, parallel: int, now: bool) -> No
         mode: Paired remeasurement or reuse of archived timings.
         parallel: Maximum number of simultaneous samples.
         now: Allow the paired measurement to overlap the original analysis.
+        checkout: Optional path to a separate committed candidate checkout.
 
     Returns:
         None. Saves each accepted ID even if the next submission fails.
@@ -834,7 +896,7 @@ def submit(*, root: Path, work: Path, mode: str, parallel: int, now: bool) -> No
                 if not (root / "benchmark_results_v7" / sample / "ks/complete.json").is_file():
                     raise ValueError(f"No completed v7 comparator for {sample}. Use paired mode.")
         environment(root=root)
-        plan = snapshot(work=work, root=root, mode=mode)
+        plan = snapshot(work=work, root=root, mode=mode, checkout=checkout)
         key = digest(path=work / "plan.json")
         missing = [
             str(i) for i, name in enumerate(SAMPLES) if not (work / name / "pass.json").exists()
@@ -852,6 +914,8 @@ def submit(*, root: Path, work: Path, mode: str, parallel: int, now: bool) -> No
                 "--partition=barton",
                 f"--chdir={work}",
                 f"--job-name={step}",
+                "--nodes=1",
+                "--ntasks=1",
                 f"--cpus-per-task={CPUS if match else 1}",
                 f"--mem={MEMORY if match else '4G'}",
                 f"--time={WALL if match else '01:00:00'}",
@@ -911,7 +975,7 @@ def status(*, work: Path) -> None:
                     "-X",
                     "--parsable2",
                     "--jobs=" + ",".join(jobs.values()),
-                    "--format=JobID%28,JobName,State%30,ExitCode,Elapsed,NodeList",
+                    "--format=JobID%28,JobName,State%30,ExitCode,Elapsed,ReqCPUS,AllocCPUS,NodeList",
                 ],
                 text=True,
                 timeout=20,
@@ -974,6 +1038,7 @@ def main(*, argv: list[str] | None = None) -> None:
     parser.add_argument("--key", help=argparse.SUPPRESS)
     parser.add_argument("--mode", choices=("paired", "reuse"), default="paired")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Original project directory")
+    parser.add_argument("--checkout", type=Path, help="Use a separate clean candidate Git checkout")
     parser.add_argument("--name", help="Separate run name, defaults to the mode")
     parser.add_argument("--parallel", type=int, choices=range(1, 5), default=4)
     parser.add_argument(
@@ -1002,7 +1067,14 @@ def main(*, argv: list[str] | None = None) -> None:
             parser.error("Submit on the Linux cluster to measure RSS in Linux units.")
         if Path(sys.prefix).resolve() != (root / "ks_environment").resolve():
             parser.error("Use ks_environment/bin/python -I from the project directory.")
-        submit(root=root, work=work, mode=args.mode, parallel=args.parallel, now=args.now)
+        submit(
+            root=root,
+            work=work,
+            mode=args.mode,
+            parallel=args.parallel,
+            now=args.now,
+            checkout=args.checkout,
+        )
 
 
 if __name__ == "__main__":

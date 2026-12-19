@@ -217,6 +217,6 @@ class TestStageSafety(unittest.TestCase):
             patch.object(workflow, "run_command") as child,
         ):
             self.job.stage_ai_validation(stage_dir=self.stage)
-            self.assertEqual(label.call_args.kwargs["truth_manifest"], self.source)
+            self.assertEqual(label.call_args.kwargs["truth_manifest"], self.source.resolve())
             self.assertEqual(child.call_count, 2)
             self.assertIn("2.9", child.call_args_list[0].kwargs["command"])

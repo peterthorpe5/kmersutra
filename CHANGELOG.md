@@ -5,6 +5,22 @@ retained under [`docs/history/release_notes`](docs/history/release_notes).
 
 ## 0.52.0 (unreleased)
 
+- Check canonical paths in four benchmark tests and exercise a symlinked
+  temporary directory in CI, covering macOS temporary directory aliases.
+
+- Added `kmersutra-review` for saved exact evidence, a fixed comparison of
+  reporting rules, and an offline inspection page. Flags identify co-occurring
+  candidates without changing the original report or any default preset.
+- Corrected decimal cut-off equality and the report layer when same-genus
+  demotion is disabled. Reuse sample totals when computing competing support.
+- Updated the independent benchmark to account for unresolved Perseus IDs
+  and to pass the requested thread budget through Slurm and OpenMP.
+
+- Added `kmersutra-rescore` for reapplying the species caller and consolidation
+  to saved evidence, with configurable settings, per-species changes and an
+  interactive report. The original screening defaults are unchanged.
+- Fixed the paired benchmark rejecting larger CPU allocations. It now records
+  the scheduler allocation separately from the eight application threads.
 - Added an opt-in exact matcher for flat panels with all k values at least 48.
   A separate Slurm benchmark compares runtime, CPU time, peak memory and
   output checksums on four public libraries.

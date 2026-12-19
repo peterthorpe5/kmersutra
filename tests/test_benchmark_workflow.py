@@ -135,7 +135,8 @@ class TestBenchmarkWorkflowHelpers(unittest.TestCase):
                 encoding="utf-8",
             )
             config, digest = load_benchmark_config(config_path=config_path)
-        self.assertEqual(config["from_config"], str(root / "file.tsv"))
+            # Keep the symlinked input and check the canonical parent while it exists.
+            self.assertEqual(config["from_config"], str(root.resolve() / "file.tsv"))
         self.assertTrue(str(config["from_repo"]).endswith("/README.md"))
         self.assertEqual(len(digest), 64)
 

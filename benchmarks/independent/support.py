@@ -9,6 +9,7 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
@@ -152,8 +153,23 @@ def execute(*, argv: Sequence, folder: Path, name: str) -> None:
     LOG.info("%s • %s", folder.name, " ".join(args))
     log = folder / f"{name}.log"
     start = time.monotonic()
+    child_env = os.environ.copy()
+    if (
+        Path(args[0]).name == "perseus"
+        and sys.platform.startswith("linux")
+        and child_env.get("KS_ENV")
+    ):
+        # Some Linux nodes load an older system libstdc++ before ETE imports SQLite.
+        # Restrict the Conda runtime adjustment to the independent Perseus child.
+        lib = Path(child_env["KS_ENV"]).resolve() / "lib"
+        runtime = [lib / "libgcc_s.so.1", lib / "libstdc++.so.6"]
+        if all(path.is_file() for path in runtime):
+            previous = child_env.get("LD_PRELOAD", "").split(":")
+            child_env["LD_PRELOAD"] = ":".join(
+                dict.fromkeys([*map(str, runtime), *filter(None, previous)])
+            )
     with log.open("wb") as handle:
-        code = subprocess.call(args, cwd=folder, stdout=handle, stderr=handle)
+        code = subprocess.call(args, cwd=folder, stdout=handle, stderr=handle, env=child_env)
     elapsed = time.monotonic() - start
     (folder / f"{name}.command.json").write_text(
         json.dumps({"argv": args, "seconds": round(elapsed, 3), "exit": code}, indent=2) + "\n"

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from fractions import Fraction
+from heapq import nlargest
+from math import ceil
 from typing import Literal
 
 WEAK_SIGNAL_CALLS = {"present_low_confidence", "observed_below_threshold"}
@@ -257,6 +261,24 @@ def _passes_relative_support(
     return True
 
 
+def mixed_marker_floor(*, strongest: int, fraction: float) -> int:
+    """Convert a decimal reporting fraction to an inclusive integer threshold.
+
+    A product such as 400 times 0.07 can round just above 28 in binary.
+    Calculate the smallest acceptable count using the decimal spelling.
+
+    Args:
+        strongest: Distinct markers for the strongest passing species.
+        fraction: Sample-wide minimum as a fraction in the interval [0, 1].
+
+    Returns:
+        Smallest distinct-marker count meeting the relative requirement.
+    """
+    if strongest < 0 or not 0 <= fraction <= 1:
+        raise ValueError("Expected a non-negative marker count and a fraction in [0, 1]")
+    return ceil(strongest * Fraction(str(fraction)))
+
+
 def call_species_presence(
     *,
     evidence_records: Iterable[dict[str, object]],
@@ -281,8 +303,9 @@ def call_species_presence(
         min_unique_kmers: Minimum unique diagnostic k-mers for a reportable call.
         min_positive_sequences: Minimum independent reads or contigs.
         min_k_values_positive: Minimum positive k values.
-        max_conflict_ratio: Maximum tolerated conflict ratio for a single-species high-confidence
-            call.
+        max_conflict_ratio: Maximum competing fraction when mixed calls are disabled.
+            In mixed mode, multiple survivors are reported together and a solitary
+            survivor has no remaining reportable competitor.
         allow_mixed_species: If true, multiple species that independently pass evidence thresholds
             are called as ``present_in_mixed_sample``. If false, multiple passing species are
             labelled as conflicting.
@@ -322,17 +345,21 @@ def call_species_presence(
             str(row["species_name"]): _integer_from_row(row=row, key="n_unique_kmers")
             for row in sample_records
         }
+        # All rows share the same competitors. Keep both leaders, including ties,
+        # so the highest other count and the sum cost constant time per species.
+        total_unique = sum(unique_by_species.values())
+        leaders = nlargest(2, unique_by_species.values())
         passing_species: set[str] = set()
         intermediate_rows: list[dict[str, object]] = []
 
         for row in sample_records:
             species_name = str(row["species_name"])
             target_unique = _integer_from_row(row=row, key="n_unique_kmers")
-            alternative_unique_values = [
-                value for species, value in unique_by_species.items() if species != species_name
-            ]
-            second_best_unique = max(alternative_unique_values) if alternative_unique_values else 0
-            conflict_unique = sum(alternative_unique_values)
+            own = unique_by_species[species_name]
+            second_best_unique = (
+                leaders[0] if own != leaders[0] else (leaders[1] if len(leaders) > 1 else 0)
+            )
+            conflict_unique = total_unique - own
             conflict_ratio = calculate_conflict_ratio(
                 target_unique_kmers=target_unique,
                 conflicting_unique_kmers=conflict_unique,
@@ -400,14 +427,23 @@ def call_species_presence(
             and min_mixed_species_fraction > 0
             and strongest_unique > 0
         ):
+            minimum = mixed_marker_floor(
+                strongest=strongest_unique, fraction=min_mixed_species_fraction
+            )
             reportable_species = {
                 str(item["species_name"])
                 for item in passing_items
-                if int(item["target_unique"]) >= strongest_unique * min_mixed_species_fraction
+                if int(item["target_unique"]) >= minimum
             }
             lineage_neighbour_species = passing_species - reportable_species
 
         sample_is_mixed = allow_mixed_species and len(reportable_species) > 1
+        passed_counts: Counter[str] = Counter()
+        for other in passing_items:
+            name = str(other["species_name"])
+            if name in reportable_species:
+                passed_counts[name] += int(other["target_unique"])
+        reportable_total = sum(passed_counts.values())
         for item in intermediate_rows:
             row = item["row"]
             species_name = str(item["species_name"])
@@ -422,12 +458,7 @@ def call_species_presence(
 
             is_reportable_species = species_name in reportable_species
             is_neighbour_lineage = species_name in lineage_neighbour_species
-            reportable_conflict_unique = sum(
-                int(other["target_unique"])
-                for other in passing_items
-                if str(other["species_name"]) != species_name
-                and str(other["species_name"]) in reportable_species
-            )
+            reportable_conflict_unique = reportable_total - passed_counts[species_name]
             reportable_conflict_ratio = calculate_conflict_ratio(
                 target_unique_kmers=target_unique,
                 conflicting_unique_kmers=reportable_conflict_unique,

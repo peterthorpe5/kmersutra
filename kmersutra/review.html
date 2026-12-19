@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>KmerSutra · Review species decisions</title>
+<style>
+:root{--ink:#163349;--muted:#425e70;--edge:#cbdcdf;--teal:#006c64;--wash:#e9f5f2;--rust:#8f4417}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f7;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:22px 28px 40px}
+header{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(1.55rem,4vw,2rem);line-height:1.2;margin:.15em 0}
+h2{font-size:1.2em;margin:.1em 0 .55em}
+strong{font-weight:680}
+.brand{color:var(--teal);font-weight:730;letter-spacing:.04em;font-size:.86em}
+small,p{color:var(--muted)}
+p{margin:.35em 0 .7em}
+section{background:#fff;border:1px solid var(--edge);border-radius:10px;padding:18px 22px;margin-top:17px}
+label{display:block;color:var(--muted);font-size:.88em;font-weight:650;min-width:0;max-width:100%}
+select,input,button{font:inherit;display:block;border:1px solid #9eb4b9;border-radius:5px;padding:8px 10px;color:var(--ink);background:white;max-width:100%;margin:4px 0 0}
+select{font-weight:570}input{width:18em}button{cursor:pointer}
+button:hover{background:var(--wash)}
+.controls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px 20px;margin-bottom:13px}
+.focus{border-left:4px solid var(--teal);padding-left:14px;margin:18px 0 0;color:var(--ink)}
+.scroll{max-width:100%;overflow:auto;max-height:65vh}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.89em;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:8px 9px;border-bottom:1px solid #dbe5e5;vertical-align:top}
+th{background:#eaf0f2;color:#294959;font-weight:650;position:sticky;top:0}
+td:first-child,th:first-child,.text{text-align:left}
+tbody tr:hover{background:#f4faf8}
+td:first-child{min-width:145px;font-weight:590}
+tr.active{background:var(--wash)}
+.pos{color:var(--teal);font-weight:650}
+.warn{color:var(--rust);font-weight:630}
+.mini{font-size:.88em}
+summary{cursor:pointer;font-weight:640;color:var(--teal);margin-top:10px}
+#sample{width:26em}
+#notes{margin-top:.95em}
+#detail td:first-child{font-style:italic}
+#detail td:last-child{min-width:208px;overflow-wrap:anywhere}
+#detail{min-width:870px}
+#compare{min-width:580px}
+#all-samples summary{font-size:1.02em}
+#overview{min-width:732px}
+#overview td:first-child{white-space:nowrap}
+#overview button{font-size:.96em;text-align:left;padding:.14em .55em;margin:0;color:var(--teal)}
+@media(max-width:650px){main{padding:16px 11px}section{padding:13px}header label,.controls label{width:100%}select,input{width:100%}table{font-size:.82em}th,td{padding:7px}}
+@media print{.scroll{overflow:visible;max-height:none}body{background:white;font-size:10pt}button{display:none}section{padding:0;border:0}#detail{min-width:auto}td,th{padding:4px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">KmerSutra &nbsp; / &nbsp; Saved evidence</div>
+<h1>Review species decisions</h1></div>
+<label>Library or saved subset<select id="sample"></select></label></header>
+<details id="all-samples">
+<summary>Compare all libraries and saved subsets</summary>
+<p id="key"></p>
+<div class="scroll" tabindex="0" aria-label="All library comparisons">
+<table id="overview"><thead><tr><th>Library or subset</th><th>Expected</th><th>Primary</th><th>Conservative</th><th>Genus review</th><th>Length control</th></tr></thead><tbody id="series"></tbody></table>
+</div>
+<p class="mini">Select a row name for the full comparison. Subsamples from one library share reads. Only the length control provides a common comparison across the archived single-length and multi-length screens.</p>
+</details>
+<p id="lead" class="focus"></p>
+<section>
+<h2>What each reporting rule retains</h2>
+<p id="context"></p>
+<div class="scroll" tabindex="0" aria-label="Reporting comparison"><table id="compare">
+<thead><tr><th>Rule</th><th>Reported</th><th>Recovered</th><th>Additional</th><th>Missed</th><th>Gained / lost in<br>other genera¹</th></tr></thead>
+<tbody id="rules"></tbody></table></div>
+<p id="notes" class="mini"></p>
+<details><summary>How to interpret the comparison</summary>
+<p>The benchmark primary rule requires at least 20 distinct markers, 5 read IDs at one length, two lengths, a longest marker of at least 101 bases, 20 exact hits and a signal score of at least 0.5. It then requires a quarter of the leading passing species’ distinct markers across the sample. Conservative drops that relative requirement. Both keep the same within-genus review. Legacy is the usual command-line preset. Strict changes several criteria.</p>
+<p><strong>Genus review is experimental.</strong> When several species in one genus survive conservative reporting, this comparison withholds all of them. True mixtures can lose expected members. The review flags below preserve them for inspection. Genus is inferred from the first word of the panel name.</p>
+<p>Marker count uses only the 20-marker minimum. Initial criteria apply all the primary absolute checks before either comparison. Length control allows one marker length with no minimum longest length and uses standard conservative consolidation. Use that control for comparing single-length and multi-length panels. The number of available markers may still differ.</p>
+<p>One row can have several reasons for review. The read count is the largest count of distinct read identifiers at one marker length. Evidence for a species is conditional on this panel. Additional means outside the declared mixture, which can include naming discrepancies.</p></details>
+</section>
+<section><h2>Which species changed, and why?</h2>
+<div class="controls">
+<label>Compare primary with<select id="rule"></select></label>
+<label>Show<select id="filter"><option value="signal">Any marker</option><option value="changed">Changed report status</option><option value="flags">Flagged for review</option><option value="genus">Same-genus competition</option><option value="relative">Below sample-wide cut-off</option><option value="miss">Expected but missed by comparison</option><option value="extra">Additional in comparison</option><option value="all">Entire panel</option></select></label>
+<label>Species<input type="search" id="search" placeholder="Search by name"></label>
+<button type="button" id="reset">Reset</button>
+</div>
+<p id="counts" aria-live="polite"></p>
+<div class="scroll" tabindex="0" aria-label="Species evidence">
+<table id="detail"><thead><tr><th>Species</th><th>Expected</th><th>Markers</th><th>Read IDs</th><th>Lengths</th><th>Longest</th><th>Primary</th><th id="other">Compared</th><th class="text">Primary decision and review flags</th></tr></thead><tbody id="species"></tbody></table>
+</div>
+<p class="mini">The filters affect only this table. The original screen and its report are unchanged. The complete records are in decisions.tsv.</p>
+</section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const get=id=>document.getElementById(id);
+const samples=new Map();
+for(const values of data.values){
+  const row=Object.fromEntries(data.fields.map((k,i)=>[k,values[i]]));
+  if(!samples.has(row.sample_id)) samples.set(row.sample_id,[]);
+  samples.get(row.sample_id).push(row);
+}
+const n=x=>x===''?'—':Number(x).toLocaleString('en-GB');
+const labels={lineage_aware:'Primary · 25%',conservative:'Conservative',strict:'Strict',legacy:'Legacy',genus_review:'Genus review · experimental',marker_count:'Marker count only',initial:'Initial criteria only',length_control:'Length control'};
+for(const id of samples.keys()) get('sample').add(new Option(id,id));
+for(const rule of data.rules.slice(1)) get('rule').add(new Option(labels[rule],rule));
+function cell(tr,value,cls=''){
+  const td=tr.insertCell();td.textContent=value;td.className=cls;
+}
+const grouped=new Map();
+for(const r of data.summary){
+  if(!grouped.has(r.sample_id)) grouped.set(r.sample_id,new Map());
+  grouped.get(r.sample_id).set(r.rule,r);
+}
+get('all-samples').hidden=grouped.size===1;
+get('key').textContent=data.summary[0].expected===''?'Numbers show the species reported by each rule.':'Each cell shows expected members recovered + additional labels. Genus review is an experimental withholding rule.';
+for(const [name,group] of grouped){
+  const tr=get('series').insertRow(),btn=document.createElement('button');
+  btn.textContent=name;btn.type='button';
+  btn.onclick=()=>{get('sample').value=name;get('all-samples').open=false;reset();get('sample').focus();};
+  tr.insertCell().appendChild(btn);cell(tr,n(group.get('lineage_aware').expected));
+  for(const k of ['lineage_aware','conservative','genus_review','length_control']){
+    const z=group.get(k);
+    cell(tr,name.includes('_single_k_')&&k!=='length_control'?'—':z.expected===''?n(z.reported):n(z.recovered)+' + '+n(z.additional));
+  }
+}
+function explain(r){
+  const reason={reported:'Reported',no_marker:'No matched marker',initial_criteria:'Failed '+r.failed_checks.replaceAll('|',', ').replaceAll('_',' '),sample_fraction:'Below '+n(r.primary_marker_floor)+' markers across the sample',same_genus:'Withheld within genus'}[r.primary_stage];
+  let info=[reason];
+  if(r.review_flags.includes('genus_demotion')) info.push('Secondary to '+r.genus_leader+' under conservative');
+  if(r.experimental_withheld) info.push(n(r.survivors_in_genus)+' same-genus survivors');
+  else if(r.initial_in_genus>1 && r.conservative) info.push('Other candidates in this genus');
+  return info.join('. ');
+}
+function update(){
+  const sample=get('sample').value,rows=samples.get(sample),rule=get('rule').value;
+  const s=Array.from(grouped.get(sample).values()),mode=get('filter').value;
+  const truth=s[0].expected!=='',first=rows[0];
+  const single=sample.includes('_single_k_');
+  get('lead').textContent=first.sample_leader?
+    first.sample_leader+' sets the primary cut-off. It has '+n(first.leader_markers)+' distinct markers. Every species needs at least '+n(first.primary_marker_floor)+' markers, even in a different genus.':
+    'No species passed the primary initial criteria. '+(single?'For single-length screens use Length control.':'See the evidence for each missing criterion.');
+  get('context').textContent=n(rows.length)+' panel species. '+(truth?n(s[0].expected)+' expected members. Additional labels fall outside the declared mixture.':'No reference list supplied. Recovery and error counts are unavailable.');
+  get('rules').replaceChildren();
+  for(const z of s){
+    const tr=get('rules').insertRow();if(z.rule===rule)tr.className='active';
+    cell(tr,labels[z.rule]);cell(tr,n(z.reported));cell(tr,n(z.recovered),'pos');cell(tr,n(z.additional));cell(tr,n(z.missed));
+    cell(tr,z.removed_genus?n(z.other_genera_gained)+' / '+n(z.other_genera_lost):'—');
+  }
+  get('notes').textContent=s[0].removed_genus?'¹ Stress test. We omitted the genus “'+s[0].removed_genus+'” from reporting and counted changes among all other genera. Their underlying evidence stayed fixed.':'¹ No eligible comparison with another genus. A dash means unavailable.';
+  for(const opt of get('filter').options) if(['miss','extra'].includes(opt.value)) opt.disabled=!truth;
+  get('other').textContent=labels[rule];
+  const term=get('search').value.trim().toLowerCase();
+  const shown=rows.filter(r=>r.species_name.toLowerCase().includes(term)&&({
+    signal:+r.n_unique_kmers>0,changed:r.lineage_aware!==r[rule],flags:!!r.review_flags,
+    genus:r.review_flags.includes('multiple_candidates'),relative:r.primary_stage==='sample_fraction',
+    miss:r.expected===1&&!r[rule],extra:r.expected===0&&r[rule],all:true
+  })[mode]).sort((a,b)=>+b.n_unique_kmers- +a.n_unique_kmers);
+  get('counts').textContent=n(shown.length)+' of '+n(rows.length)+' species shown. '+n(shown.filter(r=>!r.lineage_aware&&r[rule]).length)+' gained and '+n(shown.filter(r=>r.lineage_aware&&!r[rule]).length)+' lost in this view.';
+  get('species').replaceChildren();
+  for(const r of shown){
+    const tr=get('species').insertRow();
+    cell(tr,r.species_name);cell(tr,r.expected===''?'—':r.expected?'Yes':'No');
+    for(const field of ['n_unique_kmers','n_positive_sequences','n_k_values_positive','best_k']) cell(tr,n(r[field]));
+    for(const k of ['lineage_aware',rule]) cell(tr,r[k]?'Yes':'No',r[k]?'pos':'');
+    cell(tr,explain(r),'text'+(r.experimental_withheld?' warn':''));
+  }
+}
+function reset(){
+  get('filter').value='signal';get('search').value='';
+  get('rule').value=get('sample').value.includes('_single_k_')?'length_control':'conservative';update();
+}
+get('sample').onchange=reset;get('rule').onchange=update;get('filter').onchange=update;
+get('search').oninput=update;get('reset').onclick=reset;reset();
+</script>
+</body></html>

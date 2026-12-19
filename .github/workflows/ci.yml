@@ -9,6 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  macos-launcher:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test the mock scheduler with the system Bash and utilities
+        run: |
+          interpreter="$(command -v python)"
+          export PATH="/bin:/usr/bin:$PATH"
+          bash --version
+          "$interpreter" -m unittest discover -s benchmarks/independent/tests -p test_shell.py -v
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -25,8 +39,16 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
       - name: Static checks
         run: python -m ruff check kmersutra tests scripts KmerSutra_read_metrics kmersutra_ai_validation
-      - name: Unit tests
-        run: python -m unittest discover -s tests -v
+      - name: Unit tests with a symlinked temporary directory
+        run: |
+          scratch="$(mktemp -d "$RUNNER_TEMP/kmersutra.XXXXXXXX")"
+          mkdir "$scratch/private"
+          ln -s "$scratch/private" "$scratch/alias"
+          TMPDIR="$scratch/alias" python -m unittest discover -s tests -v
+      - name: Reporting benchmark and scheduler tests
+        run: |
+          python -m unittest discover -s benchmarks/recovery -v
+          python -m unittest discover -s benchmarks/independent/tests -v
 
   coverage-and-package:
     runs-on: ubuntu-latest

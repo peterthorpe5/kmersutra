@@ -1,0 +1,21 @@
+{
+  "design": "ks-reporting-review-1",
+  "scope": "Retrospective development comparison of reporting on saved flat exact-match tables. No changes to screening or production defaults.",
+  "controls": ["lineage_aware", "conservative", "strict", "legacy"],
+  "candidate": "genus_review",
+  "candidate_definition": "Start from conservative after ordinary same-genus consolidation at 0.05. If more than one reportable species survives for a genus, keep all those species for review and count none as reported. Resolve no ties by species name.",
+  "diagnostics": {
+    "marker_count": "At least 20 distinct species markers alone, no consolidation.",
+    "initial": "Use all conservative initial checks, before same-genus consolidation.",
+    "length_control": "Use the conservative preset except minimum one length and no longest-marker minimum. Keep the ordinary same-genus consolidation."
+  },
+  "perturbation": "Drop the genus containing the strongest initially passing marker count, breaking ties by ascending species name. Count changes to the set of reported species in all other genera while keeping their evidence fixed. This is a reporting stress test, not a change to the reference panel.",
+  "primary_outputs": ["recovered expected species per sample", "additional labels per sample", "expected species lost vs conservative", "additional labels removed vs conservative"],
+  "datasets": {
+    "v7": "Four development libraries. Preserve fixed membership labels and original methods.",
+    "SRR9328980": "Separate historical ATCC HiFi mock. Primary flat full depth. Compare against archived calls before interpreting.",
+    "depth": "1%, 5%, 10%, 25% with seeds 1001, 1002, 1003. Range and median by nominal fraction. Dependent resamples.",
+    "length": "For full and archived single-length panels use only length_control for the cross-length comparison. Report panel sizes."
+  },
+  "do_not_promote": "Do not replace a default on these data. Report any losses in known co-occurring congeners and additional labels. New mixtures are required before promotion."
+}

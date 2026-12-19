@@ -29,7 +29,10 @@ def html_table(*, rows: list[dict], columns: dict[str, str]) -> str:
         cells = [escape(str(row[k])) for k in columns]
         values = "".join(f"<td>{v}</td>" for v in cells[1:])
         lines.append(f'<tr><th scope="row">{cells[0]}</th>{values}</tr>')
-    return f'<div class="scroll"><table><thead><tr>{heads}</tr></thead><tbody>{"".join(lines)}</tbody></table></div>'
+    return (
+        f'<div class="scroll"><table><thead><tr>{heads}</tr></thead>'
+        f"<tbody>{''.join(lines)}</tbody></table></div>"
+    )
 
 
 def figure(*, summary: list[dict]) -> str:
@@ -48,7 +51,8 @@ def figure(*, summary: list[dict]) -> str:
     items = [
         (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 {height}" '
-            f'width="940" height="{height}" role="img" aria-label="Fixed reporting rules by sample">'
+            f'width="940" height="{height}" role="img" '
+            'aria-label="Fixed reporting rules by sample">'
         ),
         '<rect width="100%" height="100%" fill="white"/>',
         '<g font-family="DejaVu Sans, sans-serif" font-size="16" fill="#173648">',
@@ -107,19 +111,23 @@ def render(*, summary: list[dict], species: list[dict], fingerprint: str) -> str
         f"""<!doctype html><html lang="en-GB"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KmerSutra | {label}</title><style>{style}</style>
-<main><header><span>KmerSutra &nbsp; / &nbsp; Independent benchmark v1</span>
-<h1>{label}</h1><p>Species recovered and additional labels on the same reference collection.</p></header>
+<main><header><span>KmerSutra &nbsp; / &nbsp; Independent benchmark v1.0.1</span>
+<h1>{label}</h1><p>Species recovered and additional labels on the same reference collection.</p>
+</header>
 <p>Each method has one fixed rule. Recovery is the fraction of expected species found.
 Precision is the fraction of reported species on the list. NA means no species was reported.
 An additional label may reflect a taxonomic difference, contamination or misclassification.</p>"""
     ]
     if summary[0]["sample"] == DUMMY:
         parts.append(
-            "<aside>Random sequence strings only. These values have no biological interpretation.</aside>"
+            "<aside>Random sequence strings only. These values have no biological "
+            "interpretation.</aside>"
         )
     else:
         parts.append(
-            "<aside>SRR13128014 is the primary test. The two lower-input libraries share the same standard. ERR3152366 is a separate ONT comparison. Keep the four estimates separate.</aside>"
+            "<aside>SRR13128014 is the primary test. The two lower-input libraries share "
+            "the same standard. ERR3152366 is a separate ONT comparison. Keep the four "
+            "estimates separate.</aside>"
         )
     parts.append('<section class="chart">' + figure(summary=summary) + "</section>")
     metrics = {
@@ -144,7 +152,8 @@ An additional label may reflect a taxonomic difference, contamination or misclas
         )
         parts.append(html_table(rows=[r for r in scores if r["main_rule"]], columns=metrics))
         parts.append(
-            f"<p>KmerSutra found exact markers for <b>{hits} of {len(expected)}</b> expected species. "
+            f"<p>KmerSutra found exact markers for <b>{hits} of {len(expected)}</b> "
+            "expected species. "
             f"It reported <b>{run['recovered']}</b> under the primary rule.</p>"
         )
         view = []
@@ -172,8 +181,9 @@ An additional label may reflect a taxonomic difference, contamination or misclas
     parts.append("<h2>How the rules differ</h2><ul>")
     for method, setting in PRIMARY.items():
         parts.append(f"<li><strong>{method}</strong> &nbsp; {escape(setting)}</li>")
-    parts.append(f"""</ul><p>Read thresholds use direct species assignments. Perseus refines the original
-Kraken2 classifications. KrakenUniq estimates distinct k-mers. KmerSutra applies its own sample-level rules.
+    parts.append(f"""</ul><p>Read thresholds use direct species assignments.
+Perseus refines the original Kraken2 classifications. KrakenUniq estimates distinct k-mers.
+KmerSutra applies its own sample-level rules.
 See matched_recovery.tsv for all ties, including differences in species identity.</p>
 <footer>Frozen plan SHA-256 &nbsp; {escape(fingerprint)}</footer></main></html>""")
     return "\n".join(parts)
@@ -195,7 +205,7 @@ def collate(
         None. The operation fails closed on missing or inconsistent input.
     """
     fingerprint = digest(path=root / "plan.json")
-    summary, species, pairs, audit = [], [], [], []
+    summary, species, pairs, audit, resolution = [], [], [], [], []
     for run in runs:
         sample = run["sample"]
         place = root / sample / "checked"
@@ -205,8 +215,22 @@ def collate(
             data["plan"] != fingerprint
             or data["reads"] != int(run["reads"])
             or sum(data["ranks"].values()) != data["reads"]
+            or data["ranks"].get("species", 0) != sum(data["refined"].values())
+            or "0" in data["refined"]
         ):
             raise ValueError(f"Invalid provenance for {sample}")
+        resolved = data["ranks"].get("species", 0)
+        zeros = data["ranks"].get("species_taxid_zero", 0)
+        resolution.append(
+            {
+                "sample": sample,
+                "total_reads": data["reads"],
+                "chosen_species_rank": resolved + zeros,
+                "resolved_species_reads": resolved,
+                "species_taxid_zero": zeros,
+                "other_ranks_or_withheld": data["reads"] - resolved - zeros,
+            }
+        )
         result = compare(
             run=run,
             refs=refs,
@@ -236,11 +260,31 @@ def collate(
     table(path=folder / "species.tsv", rows=species)
     table(path=folder / "matched_recovery.tsv", rows=pairs)
     table(path=folder / "read_audit.tsv", rows=audit)
+    table(path=folder / "perseus_resolution.tsv", rows=resolution)
+    html = render(summary=summary, species=species, fingerprint=fingerprint)
+    note = (
+        "<h2>Perseus identification checks</h2><p>Perseus can select species rank "
+        "and return taxid 0. These reads remain in the total and contribute no species "
+        "assignment. The original Kraken2 ID is never substituted.</p>"
+    )
+    note += html_table(
+        rows=resolution,
+        columns={
+            "sample": "Sample",
+            "total_reads": "All reads",
+            "chosen_species_rank": "Species rank selected",
+            "resolved_species_reads": "Species ID resolved",
+            "species_taxid_zero": "Species rank with taxid 0",
+            "other_ranks_or_withheld": "Other ranks or withheld",
+        },
+    )
     (folder / "summary.html").write_text(
-        render(summary=summary, species=species, fingerprint=fingerprint), encoding="utf-8"
+        html.replace("<footer>", note + "<footer>"), encoding="utf-8"
     )
     (folder / "comparison.svg").write_text(figure(summary=summary), encoding="utf-8")
     source = [root / "plan.json", root / "shared" / "inventory.tsv", root / "shared" / "seq.map"]
+    if (root / "amendment.json").is_file():
+        source.extend(root / name for name in ("amendment.json", "original_plan.json", "resume.py"))
     for job in ["k2", "ku", "ete", "ks", "shared", *(r["sample"] for r in runs)]:
         source.extend((root / job).rglob("*.command.json"))
         source.extend((root / job).rglob("complete.json"))
@@ -299,6 +343,7 @@ def report(*, root: Path, refs: list[Row], runs: list[Row], truth: list[Row]) ->
         "species.tsv",
         "matched_recovery.tsv",
         "read_audit.tsv",
+        "perseus_resolution.tsv",
         "summary.html",
         "comparison.svg",
         "evidence.zip",

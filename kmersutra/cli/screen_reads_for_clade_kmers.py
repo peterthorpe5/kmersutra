@@ -184,8 +184,8 @@ def parse_args() -> argparse.Namespace:
         help=(
             "Species-call threshold preset. The legacy preset preserves older "
             "behaviour. Conservative and strict presets make species calls "
-            "harder to earn. The lineage_aware preset keeps weak neighbouring "
-            "species evidence visible but demotes it from reportable species calls. "
+            "harder to earn. The lineage_aware preset compares each passing species "
+            "with the strongest passing species across the whole sample, including other genera. "
             "The raw_ont_sensitive preset is intended for noisy raw long reads "
             "where fuzzy long-k evidence may be enabled with --screen_preset."
         ),
@@ -193,7 +193,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min_unique_kmers", type=int, default=None)
     parser.add_argument("--min_positive_sequences", type=int, default=None)
     parser.add_argument("--min_k_values_positive", type=int, default=None)
-    parser.add_argument("--max_conflict_ratio", type=float, default=None)
+    parser.add_argument(
+        "--max_conflict_ratio",
+        type=float,
+        default=None,
+        help="Maximum competing fraction when --disallow_mixed_species is set.",
+    )
     parser.add_argument(
         "--min_best_k",
         type=int,

@@ -1,5 +1,21 @@
 # Independent long-read comparison for KmerSutra
 
+The counting and reporting files match the amended v7 comparison.
+The first version stopped when Perseus selected species rank but supplied
+taxid zero. The amended parser records those reads as unresolved and keeps
+them in the read total. It never substitutes the parent identifier. See
+`perseus_resolution.tsv` for the reconciliation in each library. The panels,
+thresholds and expected lists were unchanged. Use a separate directory
+for a new run. Keep any existing v7 protocol and results intact.
+
+The launcher passes the application budget explicitly to each job. Build and
+analysis default to eight threads. A larger allocation for memory does not
+increase that budget. The child running Perseus uses the selected environment's
+Linux runtime libraries when available. These launcher changes give new
+submissions a different plan fingerprint. The historical installation still
+pins the original screener. For saved decisions use
+[`kmersutra-review`](../recovery/README.md) outside the benchmark environment.
+
 This benchmark asks two questions. How many members of a defined community does each method recover? How many additional species does it report?
 
 The four methods are KmerSutra, Kraken2, KrakenUniq and Perseus. They use identical reads and a common collection of 99 public reference assemblies. Every reference species is eligible for reporting. The script records results for 39 settings per sample, including one fixed rule for each method. It never selects a rule using the observed results.
@@ -22,7 +38,7 @@ The defaults follow the repository's Dundee example. Use these options to change
 
 ```bash
 bash launch.sh --mode slurm --root "$WORK" --prefix "$KS_ENV" \
-    --account barton --partition barton --threads 16 --memory 192G \
+    --account barton --partition barton --threads 8 --memory 192G \
     --time 72:00:00 --parallel 2
 ```
 
@@ -58,7 +74,7 @@ bash launch.sh --mode slurm --offline --prefix "$KS_ENV" --root "$WORK"
 ### On a Linux server without Slurm
 
 ```bash
-bash launch.sh --mode local --prefix "$KS_ENV" --root "$WORK" --threads 16
+bash launch.sh --mode local --prefix "$KS_ENV" --root "$WORK" --threads 8
 ```
 
 Local execution processes one sample at a time. Add `--offline` if every input is already present. For an installation check only, use `--mode smoke --threads 2` on a compute node. It needs no public reads. Its outputs are under `smoke/` and are excluded from the study. The real run begins only with the local or Slurm launch.

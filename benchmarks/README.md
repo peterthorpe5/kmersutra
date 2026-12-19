@@ -1,5 +1,14 @@
 # Benchmarks
 
+The [reporting comparison](recovery/README.md) separates sample-wide and
+same-genus decisions, tests the effect of an unrelated group, and compares
+saved depth and marker-length screens. It requires no FASTQ files.
+
+The [species threshold scan](rescore/README.md) uses saved per-species counts
+to compare reporting rules without reopening the reads. It accepts an independent
+benchmark archive and checks all three original KmerSutra rules before publishing
+the new results.
+
 The [paired speed benchmark](speed/README.md) reuses a completed panel and
 the four downloaded read archives from the independent comparison. It records
 screening costs separately from the other tools and checks agreement between

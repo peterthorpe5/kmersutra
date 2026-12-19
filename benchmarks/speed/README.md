@@ -28,14 +28,14 @@ Use a **new checkout** called `kmersutra-speed` for the candidate. There is no
 need to activate the environment or run pip.
 
 ```bash
-git clone --single-branch --branch quality/fast-exact \
+git clone --single-branch --branch main \
   https://github.com/peterthorpe5/kmersutra.git kmersutra-speed
 ```
 
 On subsequent visits, update only that checkout if a new revision is wanted.
 
 ```bash
-git -C kmersutra-speed pull --ff-only origin quality/fast-exact
+git -C kmersutra-speed pull --ff-only origin main
 ```
 
 For the first paired run, submit once.
@@ -93,7 +93,32 @@ samples and the final table when available. The standard output location is
 - The defaults are the Dundee barton account and partition, eight CPUs, 192 GB
   requested per task and a 72-hour limit for each pair. The request is a limit,
   not a measurement of memory consumed. Use `--parallel 2` for two concurrent
-  samples. Each pair still has eight CPUs.
+  samples. Each screen still uses eight worker threads.
+
+### Restart after a CPU allocation error
+
+An earlier driver rejected a grant larger than eight. The driver now requests
+one task on one node. It reports the task CPU count, node CPU allocation and
+process affinity. It accepts larger allocations, runs the screen with eight
+workers and refuses fewer than eight available CPUs. The array index has its
+own check. A failed run keeps its original driver snapshot.
+
+When using a fixed external driver alongside an existing checkout, select a
+new output name. The snapshot records the hash of the external driver and
+the commit of the unchanged screening package. From the project directory,
+the following example times the accelerated screen alone against the archived
+wall time.
+
+```bash
+ks_environment/bin/python -I KS_speed_v3.py --submit --checkout kmersutra-speed \
+    --mode reuse --name reuse_v3 --parallel 4
+ks_environment/bin/python -I KS_speed_v3.py --check --name reuse_v3
+```
+
+For a fresh comparison of CPU and peak memory for both versions, substitute
+`--mode paired --name paired_v3` and check with `--name paired_v3`. A comparison
+of reporting rules alone needs neither speed run. See the [saved evidence
+scan](../rescore/README.md).
 
 When the check prints **Verified speed report**, retrieve
 `benchmark_speed/paired/results/speed_evidence.zip` from the project directory.
@@ -144,9 +169,13 @@ sorting, aggregation and reporting. Queue time, verification, the other
 classifiers and the comparison report are excluded.
 
 - `cpu_s` sums user and system CPU seconds. `mean_cores` divides CPU seconds by
-  elapsed seconds. `cpu_efficiency_pct` divides that average by eight and
-  multiplies by 100. `allocated_core_hours` is eight times command hours,
-  excluding overheads outside that command.
+  elapsed seconds. `worker_utilisation_pct` divides that average by eight and
+  multiplies by 100. `worker_hours` is eight times command hours.
+- `budget_cpus` uses the node allocation reported by Slurm or the single task's
+  CPU count if the node value is missing. `budget_source` records which was used.
+  `cpu_efficiency_pct` divides mean cores by this budget and multiplies by 100.
+  `allocated_core_hours` multiplies command hours by the budget. These values
+  exclude time outside the command. For exact job billing consult Slurm accounting.
 - `peak_rss_mib` is the maximum resident set size reported by Linux for the
   timed child in MiB. It does not sum simultaneous processes. CPU time includes
   children the measured command waited for. Block I/O counters are kernel

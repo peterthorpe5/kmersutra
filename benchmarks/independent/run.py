@@ -53,9 +53,16 @@ def main(*, argv: list[str] | None = None) -> None:
         required=True,
         help="A single step, or all four public libraries",
     )
-    parser.add_argument("--threads", type=int, default=int(os.getenv("SLURM_CPUS_PER_TASK", "4")))
+    parser.add_argument("--threads", type=int)
     parser.add_argument("--sample", help="Single accession, only with --stage analyse")
     args = parser.parse_args(argv)
+    budget = os.getenv("SLURM_CPUS_PER_TASK")
+    if budget is not None and (not budget.isdecimal() or int(budget) < 1):
+        parser.error("Invalid SLURM_CPUS_PER_TASK")
+    if args.threads is None:
+        args.threads = min(8, int(budget)) if budget else 4
+    if budget and args.threads > int(budget) and args.stage != "check":
+        parser.error("Application threads exceed the Slurm allocation")
     root = args.root.expanduser().resolve()
     smoke = args.stage == "smoke"
     if args.threads < 1 or (args.sample and args.stage != "analyse"):
@@ -71,7 +78,8 @@ def main(*, argv: list[str] | None = None) -> None:
     with exclusive(path=root / ".plan.lock"):
         key = freeze(root=root, smoke=smoke)
     LOG.info("Plan SHA-256 %s", key)
-    os.environ["OMP_NUM_THREADS"] = str(min(8, args.threads))
+    os.environ["OMP_NUM_THREADS"] = str(args.threads)
+    LOG.info("Application threads %d, Slurm CPUs per task %s", args.threads, budget or "unset")
     whole = args.stage in {"all", "smoke"}
     if whole or args.stage == "fetch":
         with exclusive(path=root / ".fetch.lock"):

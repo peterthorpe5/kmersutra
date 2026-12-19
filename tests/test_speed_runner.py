@@ -122,7 +122,17 @@ class TestSpeedRun(unittest.TestCase):
         for p in [
             patch.object(speed, "REPO", self.repo),
             patch.object(speed, "reference", return_value=self.prefix),
-            patch.dict(os.environ, {"SLURM_JOB_ID": "210", "SLURM_CPUS_PER_TASK": "8"}),
+            patch.dict(
+                os.environ,
+                {
+                    "SLURM_JOB_ID": "210",
+                    "SLURM_CPUS_PER_TASK": "8",
+                    "SLURM_NTASKS": "1",
+                    "SLURM_JOB_NUM_NODES": "1",
+                    "SLURM_CPUS_ON_NODE": "8",
+                },
+            ),
+            patch.object(speed.os, "sched_getaffinity", return_value=set(range(8)), create=True),
         ]:
             p.start()
             self.addCleanup(p.stop)
@@ -234,7 +244,7 @@ class TestSpeedRun(unittest.TestCase):
         """Reject changed outputs and corrupted inputs. Preserve unsuccessful attempts."""
         plan = self.make_plan()
         first = self.work / speed.SAMPLES[0]
-        with self.assertRaisesRegex(ValueError, "CPU allocation"):
+        with self.assertRaisesRegex(ValueError, "array index 99"):
             self.trial(plan=plan, index=99)
         with self.assertRaisesRegex(RuntimeError, "Exit 1"):
             self.trial(plan=plan, index=0, exit_code=1)
@@ -320,6 +330,9 @@ class TestSpeedRun(unittest.TestCase):
         ):
             speed.submit(root=self.root, work=self.work, mode="paired", parallel=4, now=False)
             array = commands.call_args_list[1].args[0]
+            self.assertIn("--ntasks=1", array)
+            self.assertIn("--nodes=1", array)
+            self.assertIn("--cpus-per-task=8", array)
             self.assertIn("--array=0,2,3%4", array)
             self.assertIn("--dependency=afterany:723748", array)
             self.assertIn("--dependency=afterok:78", commands.call_args_list[2].args[0])
@@ -389,6 +402,66 @@ class TestSpeedRun(unittest.TestCase):
         linked.symlink_to(self.work, target_is_directory=True)
         with self.assertRaisesRegex(ValueError, "non-symlink"):
             speed.submit(root=self.root, work=linked, mode="paired", parallel=2, now=False)
+
+    def test_allocation_above_worker_count(self) -> None:
+        """Measure the scheduler grant separately from the fixed eight workers."""
+        plan = self.make_plan(mode="reuse")
+        with patch.dict(os.environ, {"SLURM_CPUS_PER_TASK": "25", "SLURM_CPUS_ON_NODE": "26"}):
+            self.trial(plan=plan, index=0)
+        saved = speed.load(path=self.work / speed.SAMPLES[0] / "pass.json")
+        fast, old = saved["results"]
+        self.assertEqual(old["method"], "v7")
+        self.assertEqual(fast["slurm_cpus_per_task"], 25)
+        self.assertEqual(fast["budget_cpus"], 26)
+        self.assertAlmostEqual(fast["allocated_core_hours"], 26 * 2 / 3600)
+        self.assertAlmostEqual(fast["cpu_efficiency_pct"], 100 / 52)
+        self.assertEqual(
+            fast["screen_arguments"][fast["screen_arguments"].index("--threads") + 1], "8"
+        )
+
+    def test_grant_boundaries(self) -> None:
+        """Reject ambiguous and undersized jobs while supporting both Slurm count fields."""
+        for bad in (
+            {},
+            {"SLURM_CPUS_PER_TASK": "4"},
+            {"SLURM_CPUS_ON_NODE": "NaN"},
+            {"SLURM_CPUS_ON_NODE": "8", "SLURM_NTASKS": "2"},
+            {"SLURM_CPUS_ON_NODE": "8", "SLURM_JOB_NUM_NODES": "2"},
+            {"SLURM_CPUS_ON_NODE": "4", "SLURM_CPUS_PER_TASK": "8"},
+        ):
+            with (
+                self.subTest(bad=bad),
+                patch.dict(os.environ, bad, clear=True),
+                self.assertRaisesRegex(ValueError, "SLURM_CPUS"),
+            ):
+                speed.allocation(index=2, count=4)
+        with (
+            patch.object(speed.os, "sched_getaffinity", return_value={0}),
+            self.assertRaisesRegex(ValueError, "affinity"),
+        ):
+            speed.allocation(index=0, count=4)
+        for field in ("SLURM_CPUS_PER_TASK", "SLURM_CPUS_ON_NODE"):
+            with patch.dict(os.environ, {field: "9"}, clear=True):
+                grant = speed.allocation(index=3, count=4)
+                self.assertEqual(grant["budget_cpus"], 9)
+                self.assertEqual(grant["budget_source"], field)
+
+    def test_external_launcher(self) -> None:
+        """Use the external script in the snapshot without modifying the checkout."""
+        plan = speed.snapshot(work=self.work, root=self.root, mode="reuse", checkout=self.repo)
+        runner = self.work / "source" / speed.SCRIPT
+        self.assertEqual(runner.read_bytes(), speed.HERE.read_bytes())
+        self.assertTrue(plan["external_launcher"])
+        self.assertEqual(speed.digest(path=runner), plan["code"][str(speed.SCRIPT)])
+        self.assertEqual((self.repo / speed.SCRIPT).read_text(), "test")
+        source = self.source / speed.SAMPLES[0] / "ks"
+        (source / "screen.command.json").write_text('{"exit":1}')
+        with (
+            patch.object(speed, "measure") as timed,
+            self.assertRaisesRegex(ValueError, "archived command"),
+        ):
+            speed.pair(work=self.work, plan=plan, index=0)
+        timed.assert_not_called()
 
     def test_dispatch(self) -> None:
         """Dispatch isolated workers and collectors with the submitted plan."""

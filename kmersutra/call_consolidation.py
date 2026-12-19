@@ -338,6 +338,9 @@ def consolidate_species_calls(
             else:
                 report_layer = "reportable_species"
                 reason = "primary_species_for_sample_genus"
+        elif is_reportable_species_call(call=original_call):
+            report_layer = "reportable_species"
+            reason = "same_genus_demotion_disabled"
         elif call in {
             "neighbour_lineage_evidence",
             "observed_below_threshold",

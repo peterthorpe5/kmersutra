@@ -247,7 +247,9 @@ class EvidenceBoundaries(unittest.TestCase):
                 atcc._resolve_fasta_path(config_path=config, value=value)
         self.assertIsNone(audit._resolve_fasta_path(genome_config=config, value=""))
         path = self.root / "a.fna.gz"
-        self.assertEqual(audit._resolve_fasta_path(genome_config=config, value=path.name), path)
+        self.assertEqual(
+            audit._resolve_fasta_path(genome_config=config, value=path.name), path.resolve()
+        )
         truth = SimpleNamespace(species_name="Alpha", truth_fasta=path, truth_fasta_sha256="a" * 64)
         with self.assertRaises(FileNotFoundError):
             audit.truth_checksums(truth_records=[truth])

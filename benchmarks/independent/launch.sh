@@ -8,7 +8,7 @@ root=
 prefix="${KS_ENV:-$HOME/.conda/envs/ks-independent-v1}"
 account=barton
 partition=barton
-threads=16
+threads=8
 memory=192G
 walltime=72:00:00
 limit=2
@@ -27,7 +27,7 @@ while (($#)); do
         --offline) offline=true; shift ;;
         --help)
             echo "bash launch.sh --root /absolute/work [--mode slurm|local|fetch|smoke|check]"
-            echo "  [--prefix DIR] [--account barton] [--partition barton] [--threads 16]"
+            echo "  [--prefix DIR] [--account barton] [--partition barton] [--threads 8]"
             echo "  [--time 72:00:00] [--memory 192G] [--parallel 2] [--offline]"
             exit 0 ;;
         *) echo "Unknown argument $1" >&2; exit 2 ;;
@@ -57,12 +57,15 @@ printf 'stage\tjob_id\n' > "$job_file"
 submit_benchmark_step() {
     local task="$1" cpu="$2" mem="$3" duration="$4" prior="$5" response
     shift 5
-    local deps=()
-    if [[ -n "$prior" ]]; then deps=(--dependency="afterok:$prior" --kill-on-invalid-dep=yes); fi
+    # Bash 3.2 treats an empty array as unbound under set -u. Use the
+    # function's argument list so the first job has no dependency argument.
+    if [[ -n "$prior" ]]; then
+        set -- "--dependency=afterok:$prior" --kill-on-invalid-dep=yes "$@"
+    fi
     response="$(sbatch --parsable --account="$account" --partition="$partition" \
         --job-name="KS_$task" --cpus-per-task="$cpu" --mem="$mem" --time="$duration" \
         --export=ALL --output="$root/logs/%x_%A_%a.out" --error="$root/logs/%x_%A_%a.err" \
-        "${deps[@]}" "$@" "$KS_CODE/job.sh" --root "$root" --stage "$task")"
+        "$@" "$KS_CODE/job.sh" --root "$root" --stage "$task" --threads "$cpu")"
     latest="${response%%;*}"
     [[ "$latest" =~ ^[0-9]+$ ]] || { echo "Unexpected sbatch reply $response" >&2; exit 1; }
     printf '%s\t%s\n' "$task" "$latest" | tee -a "$job_file"

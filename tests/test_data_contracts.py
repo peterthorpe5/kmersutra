@@ -70,7 +70,7 @@ class TestDataContracts(unittest.TestCase):
                     mock_community.load_truth_manifest(manifest_path=self.path)
         write_records_table(records=[row], output_path=self.path)
         records = mock_community.load_truth_manifest(manifest_path=self.path)
-        self.assertEqual(records[0].truth_fasta, self.root / "local.fna")
+        self.assertEqual(records[0].truth_fasta, self.root.resolve() / "local.fna")
         with self.assertRaises(ValueError):
             mock_community.truth_by_species(
                 truth_records=[*records, replace(records[0], organism_id="duplicate")]

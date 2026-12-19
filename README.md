@@ -202,8 +202,10 @@ For the `lineage_aware` preset, the initial checks require at least **20 distinc
 markers, 20 exact hits, five supporting sequences at one length, two marker
 lengths, a longest match of at least 101 bases and a signal score of 0.50**.
 When multiple species pass, the mixed-support minimum is 0.25 of the strongest
-passing count. The single-species conflict limit is 0.10. Check the log for
-overrides. The separate `--same_genus_reportable_min_fraction` applies within
+passing count even if it comes from a different genus. With mixed reporting
+enabled the conflict limit cannot remove another candidate. Multiple survivors
+are reported as mixed and a sole survivor has no reportable competitor.
+The separate `--same_genus_reportable_min_fraction` applies within
 a genus during consolidation. Its CLI default is 0.0. The manuscript’s primary
 ONT/PCR and HiFi analyses explicitly used 0.05 for this separate check.
 
@@ -225,6 +227,48 @@ does not measure organism abundance.
 | Which settings and timings were used? | `screen_reads.log` and, with profiling enabled, `profile_timing.tsv` |
 
 See the [output reference](docs/source/outputs.rst) for auxiliary files.
+
+## Revisit reporting thresholds without screening again
+
+Keep the complete `sample_species_kmer_evidence.tsv` from each screen, including
+the rows with zero hits. The evidence survives even if you disable read-level
+hit export. A second command can now rerun the species caller and consolidation
+directly on these counts.
+
+```bash
+kmersutra-rescore \
+    --evidence demo/screen/sample_species_kmer_evidence.tsv \
+    --out-dir demo/review
+```
+
+Open `demo/review/index.html`. Move the slider to see how the minimum marker
+count changes with the strongest signal in each sample. Select **Changed report
+status** to see which species enter or leave the report. The default comparison
+holds the within-genus minimum at 5%. Settings selected after inspecting results
+are exploratory.
+
+You can also supply a complete independent benchmark `evidence.zip`. The command
+checks the saved decisions before publishing an alternative report. Use
+[`--grid` for a partial parameter scan](benchmarks/rescore/README.md), including
+the minimum number of reads, distinct markers or supported lengths. A different
+panel, mismatch allowance or read subset still requires a new screen.
+
+### Find the rule that withheld a species
+
+For a complete exact screen, compare the original benchmark rule with the
+other presets and inspect the same-genus review flags in a separate folder.
+
+```bash
+kmersutra-review \
+    --evidence demo/screen/sample_species_kmer_evidence.tsv \
+    --out-dir demo/decisions
+```
+
+Open `demo/decisions/index.html` and choose **Changed report status**. A
+sample-wide cut-off can be set by an unrelated species. In contrast, a
+same-genus demotion identifies the other species in the group. The
+[reporting comparison](benchmarks/recovery/README.md) explains the fixed
+controls, optional truth table, and why review flags preserve genuine mixtures.
 
 ## Public benchmarks
 

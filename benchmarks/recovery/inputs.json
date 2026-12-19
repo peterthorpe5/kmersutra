@@ -1,0 +1,8 @@
+{
+  "atcc_names.tsv": "b9c3bf5ca19205bfcf5ad50bede4942601cc8497157b98464d3d8b49b20f568d",
+  "controls.tsv": "6631308c99a6221e4bcd9f9764b7fa316c718a249172efb48cf377eab7f6f678",
+  "evidence.tsv.gz": "9648e94a9b29002b8bb8f3a4ee8cbb5e448628358ac3cb3c71cc370bc7ed626a",
+  "original.tsv.gz": "be52e780fc9f2b47f5732ea42988b0e25880cc9b9a0d88c962494e08ab38117e",
+  "plan.json": "6dfaed4592a5efa1b3ffb1f0fbc4d52c56474e3071d9bc7e2f9053c2383a1c32",
+  "truth.tsv": "b43c55389bbc84c2285540d1f3bb12bad67c2e1496df43a514f7ea417c07e6c2"
+}

@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import re
 from collections import Counter
-from decimal import Decimal
 from pathlib import Path
 
 from support import Row, records
@@ -155,13 +154,17 @@ def refinement(
 ) -> tuple[Counter, Counter]:
     """Reconcile each final Perseus row to the Kraken2 input it refined.
 
+    A species-rank decision can lack a species identifier after the final
+    rank lookup in Perseus 1.2.0. A literal zero has its own audit category.
+    The Kraken2 identifier is checked only for parent consistency.
+
     Args:
         path: Native tab-delimited filter output.
         expected: Parent taxid and length by read ID for the current block.
         ids: Species taxids represented in the common panel.
 
     Returns:
-        Counts of final species assignments and a distribution of chosen ranks.
+        Counts of resolved species and mutually exclusive read audit categories.
     """
     fields = ["sequence_id", "length", "kraken_taxid", "perseus_taxid", "chosen_rank"]
     out, ranks = Counter(), Counter()
@@ -171,13 +174,20 @@ def refinement(
         if pending.pop(name, None) != (row["kraken_taxid"], int(row["length"])):
             raise ValueError(f"Unmatched or duplicated Perseus record {name}")
         rank = row["chosen_rank"] or "withheld"
-        ranks[rank] += 1
         if rank == "species":
-            value = Decimal(row["perseus_taxid"] or "0")
-            key = str(int(value))
-            if int(value) != value or key not in ids:
+            value = row["perseus_taxid"]
+            if not re.fullmatch(r"[0-9]{1,12}(?:\.0+)?", value):
+                raise ValueError(f"Malformed Perseus species taxid {value!r}")
+            key = str(int(value.partition(".")[0]))
+            if key == "0":
+                rank = "species_taxid_zero"
+            elif key not in ids:
                 raise ValueError(f"Invalid Perseus species taxid {value}")
-            out[key] += 1
+            else:
+                out[key] += 1
+        elif rank == "species_taxid_zero":
+            raise ValueError("Reserved Perseus audit label found in native output")
+        ranks[rank] += 1
     if pending:
         raise ValueError(f"Perseus omitted {len(pending)} reads")
     return out, ranks

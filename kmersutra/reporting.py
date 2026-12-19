@@ -248,7 +248,14 @@ def build_html_report(
             {
                 "Species": row.get("species_name", ""),
                 "Sample": row.get("sample_id", ""),
-                "Decision": str(row.get("call", "")).replace("_", " "),
+                "Decision": (
+                    "Below sample-wide relative minimum"
+                    if row.get("pre_consolidation_call", row.get("call"))
+                    == "neighbour_lineage_evidence"
+                    else "Below same-genus criteria"
+                    if row.get("call") == "neighbour_lineage_evidence"
+                    else str(row.get("call", "")).replace("_", " ")
+                ),
                 "Distinct markers": row.get("n_unique_kmers"),
                 "Reads at one length": row.get("n_positive_sequences"),
                 "Lengths": row.get("n_k_values_positive"),
