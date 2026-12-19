@@ -230,6 +230,23 @@ class ReplayTests(unittest.TestCase):
             rs.run(source=self.input, output=self.output)
         self.assertFalse(self.output.exists())
 
+    def test_nul_in_header_or_field_stops_publication(self) -> None:
+        """Reject NUL in optional headers and quoted fields on all supported Pythons."""
+        source = self.root / f"{rs.EVIDENCE}.gz"
+        for header, value in (("no\x00te", "valid"), ("note", '"bad\x00value"')):
+            body = HEADER.rstrip("\n") + "\t" + header + "\n"
+            body += "".join(f"{line}\t{value}\n" for line in BODY.splitlines())
+            data = body.encode("utf-8")
+            source.write_bytes(gzip.compress(data))
+            with self.subTest(header=header, value=value):
+                with self.assertRaises(ValueError) as caught:
+                    rs.run(source=source, output=self.output)
+                self.assertEqual(
+                    str(caught.exception),
+                    f"{rs.EVIDENCE} contains a NUL byte at offset {data.index(0)}",
+                )
+                self.assertFalse(self.output.exists())
+
     def test_do_not_replace_results(self):
         """Leave a competing report untouched if it appears during generation."""
 

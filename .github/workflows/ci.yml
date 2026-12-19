@@ -38,7 +38,7 @@ jobs:
       - name: Install
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
       - name: Static checks
-        run: python -m ruff check kmersutra tests scripts KmerSutra_read_metrics kmersutra_ai_validation
+        run: python -m ruff check kmersutra tests scripts benchmarks/paper KmerSutra_read_metrics kmersutra_ai_validation
       - name: Unit tests with a symlinked temporary directory
         run: |
           scratch="$(mktemp -d "$RUNNER_TEMP/kmersutra.XXXXXXXX")"
@@ -48,6 +48,7 @@ jobs:
       - name: Reporting benchmark and scheduler tests
         run: |
           python -m unittest discover -s benchmarks/recovery -v
+          python -m unittest discover -s benchmarks/paper -v
           python -m unittest discover -s benchmarks/independent/tests -v
 
   coverage-and-package:
@@ -68,6 +69,10 @@ jobs:
           python scripts/coverage_summary.py --report coverage.json --badge htmlcov/coverage.svg | tee -a "$GITHUB_STEP_SUMMARY"
           python -m coverage report
           python -m coverage html
+      - name: Public benchmark runner coverage
+        run: |
+          python -m coverage run --branch --source benchmarks/paper --omit='*/test_*.py' -m unittest discover -s benchmarks/paper
+          python -m coverage report --fail-under=95.01
       - uses: actions/upload-artifact@v4
         with:
           name: package-coverage

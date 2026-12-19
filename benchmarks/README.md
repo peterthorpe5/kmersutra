@@ -1,5 +1,9 @@
 # Benchmarks
 
+The [paper comparison](paper/README.md) covers the two original public mock
+libraries, the retrospective reporting analysis and the matched KrakenUniq,
+Kraken2 and Perseus runs. Each panel has its own directory and reference checks.
+
 The [reporting comparison](recovery/README.md) separates sample-wide and
 same-genus decisions, tests the effect of an unrelated group, and compares
 saved depth and marker-length screens. It requires no FASTQ files.

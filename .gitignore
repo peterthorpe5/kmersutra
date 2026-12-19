@@ -49,6 +49,9 @@ venv/
 *.tar.gz
 benchmark_runs/
 benchmark_speed/
+benchmark_paper/
+benchmark_review/
+benchmark_results*/
 stage_work/
 
 # Keep deliberately versioned small examples and benchmark specifications.

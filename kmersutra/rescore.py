@@ -88,7 +88,15 @@ def _parse(*, data: bytes, label: str, required: tuple[str, ...]) -> list[dict[s
 
     Returns:
         Non-empty rows indexed by header names.
+
+    Raises:
+        ValueError: The table contains a NUL byte or fails the column or row checks.
     """
+    # Python 3.10's CSV reader rejects NUL before returning the affected row.
+    # Check the entire input first so headers and values follow the same rule.
+    offset = data.find(b"\x00")
+    if offset >= 0:
+        raise ValueError(f"{label} contains a NUL byte at offset {offset}")
     stream = io.StringIO(data.decode("utf-8-sig"), newline="")
     reader = csv.DictReader(stream, delimiter="\t", strict=True)
     header = reader.fieldnames or []
@@ -96,7 +104,7 @@ def _parse(*, data: bytes, label: str, required: tuple[str, ...]) -> list[dict[s
         raise ValueError(f"{label} has missing or duplicate columns. Required {required}")
     result = []
     for row in reader:
-        if None in row or None in row.values() or any("\0" in v for v in row.values()):
+        if None in row or None in row.values():
             raise ValueError(f"{label} line {reader.line_num} is malformed")
         result.append(row)
     if not result:

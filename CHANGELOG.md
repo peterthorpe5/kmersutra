@@ -3,6 +3,14 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc1 (unreleased)
+
+- Automatically use the verified exact prefix filter on compatible single panels.
+  Use `--no_fast_exact` to request the standard matcher. The Python API accepts
+  `None` for automatic choice and keeps explicit booleans as overrides.
+- Add a separate archived reporting comparison and matched public mock benchmarks
+  for KrakenUniq, Kraken2 and Perseus. Preserve all existing reporting defaults.
+
 ## 0.52.0 (unreleased)
 
 - Check canonical paths in four benchmark tests and exercise a symlinked

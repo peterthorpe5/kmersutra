@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import random
+from dataclasses import replace
 from unittest import TestCase
 
 from kmersutra.fast_exact import ExactFilter, _BLOCK, _words
@@ -141,7 +143,7 @@ class TestFilter(TestCase):
 
 
 class TestIntegratedScreen(TestCase):
-    """Exercise the opt-in path and verify that no silently different mode is used."""
+    """Exercise automatic selection and the two explicit overrides."""
 
     def test_exact_modes(self) -> None:
         """Return the same hits for the release, single-thread and threaded fast path."""
@@ -168,9 +170,14 @@ class TestIntegratedScreen(TestCase):
             chunk_size=2,
             max_pending_chunks=1,
         )
-        expected = screen_records_for_species_kmers(**options)
+        logger = logging.getLogger("test.matcher")
+        expected = screen_records_for_species_kmers(**options, fast_exact=False)
         self.assertEqual(len(expected), 7)
         for threads in (1, 3):
+            with self.assertLogs(logger, level="INFO") as logs:
+                auto = screen_records_for_species_kmers(**options, threads=threads, logger=logger)
+            self.assertIn("Using exact prefix filter", " ".join(logs.output))
+            self.assertEqual(auto, expected)
             self.assertEqual(
                 screen_records_for_species_kmers(**options, threads=threads, fast_exact=True),
                 expected,
@@ -178,8 +185,17 @@ class TestIntegratedScreen(TestCase):
         with self.assertRaisesRegex(ValueError, "zero mismatches"):
             screen_records_for_species_kmers(**options, fast_exact=True, max_mismatches=1)
 
+        options["panel_index"][47] = {key[:47]: [replace(diag, k=47, kmer=key[:47])]}
+        with self.assertLogs(logger, level="INFO") as logs:
+            auto = screen_records_for_species_kmers(**options, logger=logger)
+        self.assertIn("standard exact matcher", " ".join(logs.output))
+        self.assertEqual(auto, screen_records_for_species_kmers(**options, fast_exact=False))
+        self.assertEqual({hit.k for hit in auto}, {47, 51})
+        with self.assertRaisesRegex(ValueError, "at least 48"):
+            screen_records_for_species_kmers(**options, fast_exact=True)
+
     def test_cli_restrictions(self) -> None:
-        """Accept flat exact use only and keep the original default."""
+        """Auto-select on single panels and protect incompatible workflows."""
         import sys
         from contextlib import redirect_stderr
         from io import StringIO
@@ -202,18 +218,27 @@ class TestIntegratedScreen(TestCase):
             "p",
         ]
         with patch.object(sys, "argv", base):
-            self.assertFalse(parse_args().fast_exact)
+            self.assertIsNone(parse_args().fast_exact)
+        with patch.object(sys, "argv", base[:-4] + ["--panel", "p"]):
+            self.assertIsNone(parse_args().fast_exact)
+        with patch.object(sys, "argv", base + ["--no-fast-exact"]):
+            self.assertIs(parse_args().fast_exact, False)
         with patch.object(sys, "argv", base + ["--fast_exact"]):
             self.assertTrue(parse_args().fast_exact)
         for option in (
-            ["--screen_mode", "hierarchical"],
+            ["--screen_mode", "hierarchical", "--module_manifest", "modules.tsv"],
             ["--screen_preset", "raw_ont_sensitive"],
             ["--max_mismatches", "1"],
             ["--module_manifest", "other"],
         ):
+            with patch.object(sys, "argv", base + option):
+                self.assertIs(parse_args().fast_exact, False)
             with (
                 patch.object(sys, "argv", base + ["--fast_exact", *option]),
                 redirect_stderr(StringIO()),
             ):
                 with self.assertRaises(SystemExit):
                     parse_args()
+        with patch.object(sys, "argv", base + ["--fast_exact", "--no_fast_exact"]):
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                parse_args()

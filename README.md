@@ -272,11 +272,18 @@ controls, optional truth table, and why review flags preserve genuine mixtures.
 
 ## Public benchmarks
 
-The [exact screening benchmark](benchmarks/speed/README.md) compares the standard
-screen with an optional NumPy filter. For a flat exact panel with all marker
-lengths at least 48, add `--fast_exact` to try it. The filter rules out positions
-where a full match is impossible. Each remaining candidate still undergoes a
-full-length lookup. The default matcher and reporting thresholds are unchanged.
+**Accelerated exact screening is automatic from 0.53.0rc1** for a single
+exact panel when every marker is at least 48 bases long. This includes a
+plain `--panel` command with no module manifest. A shared 16 MiB NumPy table
+rejects impossible positions. Every candidate still has to match the full
+marker. Check `screen_reads.log` for “Using exact prefix filter”. Mixed panels
+containing a shorter marker, hierarchical cascades and fuzzy rescue keep the
+standard paths. Use `--no_fast_exact` for the original matcher or `--fast_exact`
+to require acceleration. Reporting presets and thresholds are unchanged.
+
+The [speed comparison](benchmarks/speed/README.md) checks saved table agreement.
+The [paper benchmarks](benchmarks/paper/README.md) compare reporting rules and
+run KrakenUniq and Perseus alongside Kraken2 on the original public mock panels.
 
 The [public benchmark directory](benchmarks/public/README.md) contains archived
 tables, expected organisms, checksums, accession links and instructions for

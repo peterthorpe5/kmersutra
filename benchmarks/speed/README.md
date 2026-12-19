@@ -144,14 +144,16 @@ Original goes first for SRR13128014 and SRR13128013. The candidate goes first
 for ERR3152366 and SRR13128012. Different pairs can share a node. Cluster
 traffic and filesystem caching remain sources of variation.
 
-Adding `--fast_exact` to a compatible command enables the candidate. It
+As of 0.53.0rc1 compatible commands automatically use this matcher. The
+benchmark still passes `--fast_exact` to require it. The filter
 uses NumPy to check four 12-base words at offsets 0, 12, 24 and 36 against
 a 16 MiB membership table shared by the worker threads. Every complete match
 must pass all four checks. Different keys can satisfy those checks, so the
 matcher always verifies each candidate against the full original key and
 checks the sequence boundaries and alphabet. The filter supports single-panel
-flat exact screens with all k values at least 48. The original path remains
-the default. No changes were made to the independent study design.
+flat exact screens with all k values at least 48. Use `--no_fast_exact` to
+force the standard implementation in the new release. The original comparison
+still uses the checked historical installation for the baseline.
 
 ## How to read the results
 

@@ -17,12 +17,12 @@ import numpy as np
 from kmersutra.build_panel import DiagnosticKmer
 from kmersutra.fasta import SequenceRecord
 from kmersutra.kmers import VALID_BASES
-from kmersutra.screen_reads import KmerHit
+from kmersutra.screen_reads import EXACT_FILTER_MIN_K, KmerHit
 
 # One byte per 12-mer, one membership bit per offset. Other characters
 # deliberately collide with A. An exact lookup and alphabet check are final.
 _CODES = bytes({65: 0, 67: 1, 71: 2, 84: 3}.get(i, 0) for i in range(256))
-_WIDTH = 48
+_WIDTH = EXACT_FILTER_MIN_K
 _BLOCK = 262_144
 Panel = dict[int, dict[str, list[DiagnosticKmer]]]
 

@@ -105,11 +105,22 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--max_mismatches", type=int, default=None)
-    parser.add_argument(
+    matching = parser.add_mutually_exclusive_group()
+    matching.add_argument(
         "--fast_exact",
+        "--fast-exact",
         action="store_true",
-        help="Use the experimental exact prefix filter (flat, exact, all k >= 48).",
+        help="Require accelerated exact screening. Automatic for a single exact panel "
+        "with all marker lengths >= 48, including the default single-panel fallback.",
     )
+    matching.add_argument(
+        "--no_fast_exact",
+        "--no-fast-exact",
+        dest="fast_exact",
+        action="store_false",
+        help="Use the standard matcher, for example to check agreement.",
+    )
+    parser.set_defaults(fast_exact=None)
     parser.add_argument("--fuzzy_min_k", type=int, default=None)
     parser.add_argument(
         "--fuzzy_rescue_max_species",
@@ -376,13 +387,14 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
-    if args.fast_exact and (
-        args.screen_mode != "flat"
-        or args.screen_preset != "exact"
+    if (
+        args.screen_preset != "exact"
         or args.max_mismatches not in (None, 0)
         or args.module_manifest
     ):
-        parser.error("--fast_exact requires a flat, single-panel exact screen with zero mismatches")
+        if args.fast_exact:
+            parser.error("--fast_exact requires a single-panel exact screen with zero mismatches")
+        args.fast_exact = False
     return args
 
 
@@ -569,7 +581,7 @@ def screen_single_panel_with_optional_two_stage_rescue(
         return screen_file_for_species_kmers(
             input_path=args.input,
             panel_path=args.panel,
-            fast_exact=getattr(args, "fast_exact", False),
+            fast_exact=getattr(args, "fast_exact", None),
             sample_id=args.sample_id,
             input_format=args.input_format,
             decompressor=args.decompressor,

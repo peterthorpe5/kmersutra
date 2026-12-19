@@ -17,6 +17,7 @@ from kmersutra.panel_cache import load_panel_with_cache
 
 _GLOBAL_PANEL_INDEX: dict[int, dict[str, list[DiagnosticKmer]]] | None = None
 _GLOBAL_SAMPLE_ID = ""
+EXACT_FILTER_MIN_K = 48
 _GLOBAL_SEQUENCE_TYPE = ""
 _GLOBAL_MAX_MISMATCHES = 0
 _GLOBAL_FUZZY_MIN_K = 71
@@ -670,7 +671,7 @@ def screen_records_for_species_kmers(
     chunk_size: int = 1000,
     max_pending_chunks: int | None = None,
     logger: logging.Logger | None = None,
-    fast_exact: bool = False,
+    fast_exact: bool | None = None,
 ) -> list[KmerHit]:
     """Screen query records for species or clade diagnostic k-mers.
 
@@ -682,7 +683,8 @@ def screen_records_for_species_kmers(
         max_mismatches: Maximum mismatches for fuzzy matching.
         fuzzy_min_k: Minimum k value eligible for fuzzy matching.
         threads: Number of worker threads.
-        fast_exact: Use the optional exact prefix filter for k >= 48.
+        fast_exact: Auto-select the filter for exact matching when all k >= 48
+            (None), require it (True), or use the standard matcher (False).
         chunk_size: Number of records submitted per worker task.
         max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
             omitted, twice the worker count is used. This avoids materialising all chunks in memory
@@ -700,6 +702,12 @@ def screen_records_for_species_kmers(
         raise ValueError("Fast exact matching requires zero mismatches")
 
     use_exact_orientation_index = max_mismatches == 0
+    if fast_exact is None:
+        fast_exact = (
+            use_exact_orientation_index
+            and bool(panel_index)
+            and min(panel_index) >= EXACT_FILTER_MIN_K
+        )
     screening_panel_index = (
         build_orientation_aware_exact_index(panel_index=panel_index)
         if use_exact_orientation_index
@@ -752,6 +760,8 @@ def screen_records_for_species_kmers(
         if logger:
             logger.info("Using exact prefix filter with full marker verification")
     else:
+        if logger and use_exact_orientation_index:
+            logger.info("Using standard exact matcher for the entire panel")
         scan = partial(
             _screen_chunk,
             panel_index=screening_panel_index,
@@ -917,6 +927,8 @@ def screen_file_for_panel_index(
         threads=threads,
         chunk_size=chunk_size,
         max_pending_chunks=max_pending_chunks,
+        # Preloaded subpanels are used by the cascade and fuzzy rescue.
+        fast_exact=False,
         logger=logger,
     )
     screen_seconds = time.perf_counter() - screen_start
@@ -948,7 +960,7 @@ def screen_file_for_species_kmers(
     write_panel_cache: bool = False,
     profile_records: list[dict[str, object]] | None = None,
     logger: logging.Logger | None = None,
-    fast_exact: bool = False,
+    fast_exact: bool | None = None,
 ) -> list[KmerHit]:
     """Screen a FASTA or FASTQ file against a diagnostic panel.
 
@@ -963,7 +975,8 @@ def screen_file_for_species_kmers(
         max_mismatches: Maximum mismatches for fuzzy matching.
         fuzzy_min_k: Minimum k value eligible for fuzzy matching.
         threads: Number of worker threads.
-        fast_exact: Use the optional exact prefix filter for k >= 48.
+        fast_exact: Auto-select the filter for exact matching when all k >= 48
+            (None), require it (True), or use the standard matcher (False).
         chunk_size: Number of records submitted per worker task.
         max_pending_chunks: Maximum number of submitted chunks kept in the worker queue. If
             omitted, twice the worker count is used. This avoids materialising all chunks in memory

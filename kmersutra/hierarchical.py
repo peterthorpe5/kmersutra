@@ -440,6 +440,7 @@ def _screen_panel(
         Hit records for the requested module panel.
     """
     return screen_file_for_species_kmers(
+        fast_exact=False,
         input_path=input_path,
         panel_path=panel_path,
         sample_id=sample_id,
