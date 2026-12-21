@@ -1322,6 +1322,11 @@ def main() -> None:
             data={
                 "genome_config": str(args.genome_config),
                 "k_values": args.k_values,
+                "marker_profile": args.marker_profile,
+                "candidate_k_order": candidate_k_order,
+                "max_per_genome_bin_by_k": format_max_per_genome_bin_by_k(
+                    quotas=max_per_genome_bin_by_k
+                ),
                 "target_clade": args.target_clade,
                 "target_taxid": args.target_taxid,
                 "taxonomy_dir": args.taxonomy_dir,

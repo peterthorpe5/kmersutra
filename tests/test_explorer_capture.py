@@ -123,6 +123,44 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(fresh["markers"][0][3]), 64)
         self.assertEqual(len(fresh["tracks"][0]["spans"][0]), 4)
 
+    def test_spooled_source_order(self) -> None:
+        """Keep each word once per source in insertion order, even across interleaved rows."""
+        header = "panel_type\tk\tkmer\tclade\tspecies_name\tsource_genomes\n"
+        body = (
+            "species_unique\t3\tTTT\tc\ts\tb;a\n"
+            "species_unique\t3\tACC\tc\ts\ta\n"
+            "species_unique\t3\tTTT\tc\ts\ta\n"
+        )
+        path = self.root / "tiny.tsv.gz"
+        ids = {n: GenomeConfig(genome_fasta=self.reads, species_name=n) for n in "ab"}
+        path.write_bytes(gzip.compress((header + body).encode()))
+        groups = dict(cap._marker_groups(panel=path, sources=ids))
+        self.assertEqual(list(groups), [("s", "c", "a"), ("s", "c", "b")])
+        self.assertEqual(groups["s", "c", "a"], {"TTT": [1, 0, 0], "ACC": [2, 0, 0]})
+        self.assertEqual(groups["s", "c", "b"], {"TTT": [1, 0, 0]})
+        self.assertRaises(ValueError, list, cap._marker_groups(panel=path, sources={}))
+        path.write_bytes(gzip.compress((header + body.replace("ACC", "ANN")).encode()))
+        self.assertRaises(ValueError, list, cap._marker_groups(panel=path, sources=ids))
+
+    def test_portable_lengths_without_companions(self) -> None:
+        """Keep flanking bases in the display extent after losing every optional input."""
+        self.screen()
+        self.support.unlink()
+        self.reads.unlink()
+        self.archive.unlink()
+        records = gzip.decompress(self.hits.read_bytes()).decode().splitlines()
+        self.assertTrue(records[0].endswith("\tquery_length"))
+        self.assertTrue(all(row.endswith(f"\t{self.length}") for row in records[1:]))
+        item = self.replay(name="standalone")["samples"][0]["rows"][0]
+        self.assertEqual(item["tracks"][0]["length"], self.length)
+        # A file with the old layout has no implicit flanking sequence.
+        legacy = "\n".join(row.rsplit("\t", 1)[0] for row in records) + "\n"
+        self.hits.write_bytes(gzip.compress(legacy.encode()))
+        old = self.replay(name="legacy")["samples"][0]["rows"][0]
+        self.assertNotIn("length", old["tracks"][0])
+        self.assertEqual(old["n_hits"], item["n_hits"])
+        self.assertEqual(old["tracks"][0]["spans"], item["tracks"][0]["spans"])
+
     def test_no_read_output_retains_only_marker_support(self) -> None:
         """Retain the genome view without retaining any query-level information."""
         d = self.screen(extra=["--no_read_level_hits"])
@@ -185,7 +223,7 @@ class CaptureTests(unittest.TestCase):
         report = self.replay(name="missing-support")
         self.assertEqual(report["audit"]["kind"], "table")
         basic = report["samples"][0]["rows"][0]
-        self.assertNotIn("length", basic["tracks"][0])
+        self.assertEqual(basic["tracks"][0]["length"], self.length)
         self.assertNotIn("assemblies", basic)
         self.assertEqual(basic["n_hits"], expected["n_hits"])
         self.assertEqual(report["reference"], explorer.DEFAULTS)
@@ -330,7 +368,7 @@ class CaptureTests(unittest.TestCase):
             browser = engine.chromium.launch(executable_path=os.environ["KMERSUTRA_CHROMIUM"])
             page = browser.new_page(offline=True)
             page.set_default_timeout(5000)
-            page.on("pageerror", errors.append)
+            page.on("pageerror", lambda error: errors.append(error))
             page.goto((self.run_dir / "evidence_explorer.html").as_uri())
             self.assertIn("Panel source", page.inner_text("#coordinates"))
             self.assertTrue(page.is_visible("#circle"))

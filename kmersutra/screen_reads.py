@@ -44,7 +44,7 @@ class KmerHit:
         evidence_taxid (str): Taxid represented by this evidence level, when available.
         evidence_name (str): Taxonomic name represented by this evidence level, when available.
         evidence_rank (str): Taxonomic rank represented by this evidence level, when available.
-        query_length: Optional input length in bases for in-memory display only.
+        query_length: Full input length in bases, or zero for an unknown length.
     """
 
     sample_id: str
@@ -84,6 +84,7 @@ class KmerHit:
             "evidence_taxid": self.evidence_taxid,
             "evidence_name": self.evidence_name,
             "evidence_rank": self.evidence_rank,
+            "query_length": self.query_length,
         }
 
 

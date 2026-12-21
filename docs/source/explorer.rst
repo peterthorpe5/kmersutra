@@ -68,9 +68,10 @@ large databases. For timing comparisons record this setting. Use
 ``--no-marker-loci`` to skip capture. Use ``--require-marker-loci`` to
 fail explicitly if a complete companion cannot be produced. By default
 the builder logs a warning and keeps the panel on a capture failure.
-Use unique assembly IDs and a fresh output directory. Limits are two
-million marker-to-source associations overall and two million positions
-and one million contigs per source and label, with 64 MiB per JSON member.
+Use unique assembly IDs and a fresh output directory. A temporary SQLite file groups associations by source and label. Reserve
+local space for these links and their index. A single source and label may
+hold up to two million distinct markers, two million positions and one
+million contigs, subject to the 64 MiB limit per JSON member.
 
 The default flat screen looks for this file beside its panel. If moved,
 pass ``--panel-loci`` with the full path. A different panel digest disables
@@ -144,7 +145,12 @@ Paging through the table lets you access every retained interval.
 
 Query positions start at one and include both endpoints. A native start
 of 10 and k of 21 occupy bases 11 to 31. A new screen records the query
-length in memory for display. When replaying an older hit table, use
+length in the final column, ``query_length``, of the compressed hits TSV.
+It also records the lengths in the companion as a consistency check.
+The overview shows a lane for each retained read. Select a lane to inspect
+overlaps. Compare absolute base pairs or scale complete reads to 100%.
+The overview widens narrow bars for legibility. For exact endpoints use
+the interval table. When replaying an older hit table, use
 ``--reads reads.fastq.gz --read-format fastq`` to check previewed words
 and show the whole length. FASTA is also supported. Without a known
 length the axis stops at the last hit and no percentage is given.
@@ -326,3 +332,38 @@ Separate very large runs by whole samples. Use fresh output paths on a file
 system supporting hard links. Large position tables require extra I/O.
 Exploratory decisions must remain separate from predeclared benchmark
 results. Assess any rule chosen with a known answer key on new material.
+
+Interpreting a decision
+-----------------------
+
+Use the question mark beside a decision for an explanation with current
+observed and required values. A reported name passes the current rules.
+A neighbour passed the first checks but a relative rule kept it out. The
+strongest row in the sample can be from another genus. Below minimum
+indicates some matches and a failed initial check. No hits means zero
+observed matches. These are reporting decisions on fixed observations.
+
+The threshold map changes just the sample fraction. Select a cell to apply
+the displayed value. The rule breakdown shows losses at each stage and
+separates single from multiple failures. When the initial checks leave one
+name, the sample fraction has no effect. The full-range option extends
+count sliders to the observed maxima.
+
+PCR comparison
+--------------
+
+To explore a positive-only comparison, use a complete evidence TSV for
+all libraries and a separate UTF-8 tab-separated assessment file.
+
+.. code-block:: bash
+
+    kmersutra-explore --evidence cohort.tsv --pcr assessment.tsv --output cohort.html
+
+Provide one row per sample with exact ``sample_id``, ``pcr_status``,
+``pcr_species_canonical`` and ``include_in_primary_comparison`` columns.
+For positives, use ``positive``, semicolon-separated canonical names, and
+``true``. For an unassessed sample, use ``unknown``, an empty name and
+``false``. No negatives are inferred. Every listed name contributes one
+sample–species pair, even if missing from the panel. Calls outside these
+records are unconfirmed. Assessment data enter after calling. No labels
+are used to fit thresholds. This view does not estimate specificity.

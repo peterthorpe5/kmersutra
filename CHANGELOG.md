@@ -3,6 +3,16 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc4 (unreleased)
+
+- Save query length in the hits table. Stream records to the writer and retain
+  existing read-level opt-outs and support for earlier files.
+- Add aligned read schematics, threshold maps, rule breakdowns, explanatory
+  buttons and an optional PCR comparison to the offline explorer.
+- Keep resolved marker profile, sampling order and quotas with the database.
+  Use temporary SQLite storage for marker associations across assemblies.
+- Keep the existing marker matching and species reporting rules.
+
 ## 0.53.0rc3 (unreleased)
 
 - Record verified source positions in `species_kmer_panel.loci.zip` at panel

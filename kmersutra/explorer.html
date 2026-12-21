@@ -631,6 +631,55 @@
         padding: 0;
         overflow-wrap: anywhere;
       }
+      button.decision-help,
+      #evidence td button.decision-help {
+        font:
+          bold 12px/1 Arial,
+          sans-serif;
+        display: inline-grid;
+        vertical-align: middle;
+        place-items: center;
+        margin-left: 4px;
+        color: #204962;
+        background: #f1f6f9;
+        border: 1px solid #b9cfdc;
+        border-radius: 50%;
+        width: 20px;
+        min-width: 20px;
+        padding: 0;
+        height: 20px;
+        min-height: 20px;
+      }
+      .decision-help::before {
+        content: "?";
+      }
+      button.decision-help:hover,
+      #evidence td button.decision-help:hover {
+        background: #193c52;
+        color: white;
+      }
+      #plot {
+        overflow-x: auto;
+      }
+      #definitions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 12px;
+      }
+      #definitions > span {
+        white-space: nowrap;
+      }
+      #definitions .tag {
+        display: inline-block;
+      }
+      @media print {
+        .decision-help,
+        #definitions {
+          display: none !important;
+        }
+      }
       #evidence td small {
         display: block;
         font-size: 11px;
@@ -949,6 +998,51 @@
           font-size: 12px;
         }
       }
+      #views {
+        flex-wrap: wrap;
+        gap: 0 16px;
+      }
+      #views button {
+        white-space: nowrap;
+      }
+      .control input[type="number"] {
+        width: 80px;
+      }
+      #deltaNote {
+        padding: 8px 12px;
+        margin-top: 8px;
+        background: #e5f5ef;
+        color: #10544f;
+        border-radius: 7px;
+        font-size: 12px;
+      }
+      #plot [data-apply] {
+        cursor: pointer;
+      }
+      #plot [data-apply]:hover rect,
+      #plot [data-apply]:focus rect {
+        stroke: #122f47;
+        stroke-width: 2px;
+      }
+      #allCounts {
+        accent-color: #007b72;
+      }
+      .range-option {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: #536b7b;
+        margin-top: 9px;
+      }
+      @media (max-width: 520px) {
+        #views {
+          gap: 0 5px;
+        }
+        .control input[type="number"] {
+          width: 87px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -997,6 +1091,9 @@
         </div>
         <div>
           <div class="kicker">Minimum evidence</div>
+          <label class="range-option"
+            ><input type="checkbox" id="allCounts" /> Extend sliders to observed counts</label
+          >
           <div class="controls" id="absolute"></div>
         </div>
         <details id="advanced">
@@ -1026,6 +1123,7 @@
         </div>
         <div id="warn" class="note alert" hidden></div>
         <div class="card stats" id="stats" aria-live="polite"></div>
+        <div id="deltaNote" aria-live="polite" hidden></div>
         <nav class="card between" id="navigation">
           <div id="tools" class="wrap">
             <button data-browser="overview">Overview</button>
@@ -1037,11 +1135,15 @@
             <button id="pdf">Save PDF</button>
           </div>
         </nav>
+        <div id="definitions" aria-label="Decision guide"></div>
         <section id="coordinates" hidden></section>
         <div class="plots" id="overview">
           <section class="card chart">
             <div class="tabs" id="views">
               <button data-view="rank" aria-pressed="true">Ranked evidence</button>
+              <button data-view="organisms" aria-pressed="false">Threshold map</button>
+              <button data-view="path" aria-pressed="false">Rule breakdown</button>
+              <button data-view="pcr" aria-pressed="false" hidden>PCR comparison</button>
               <button data-view="map" aria-pressed="false">Evidence map</button>
               <button data-view="sweep" aria-pressed="false">Sensitivity</button>
               <button data-view="compare" aria-pressed="false">Across samples</button>
@@ -1301,10 +1403,110 @@
         if (!r.eligible && r.raw === "ambiguous_conflicting_signal") return "ambiguous";
         return "context";
       }
+      const definitions = new Map([
+        [
+          "Reported",
+          "This name passed the current reporting rules. It is included in the results list. A match alone cannot confirm that the organism was in the sample.",
+        ],
+        [
+          "Neighbour",
+          "There are enough matches to pass the first checks, but a stronger signal kept this name off the report. That comparison may be with the strongest name in the whole sample, even from a different genus, or with a name in the same genus. It does not measure genetic distance.",
+        ],
+        [
+          "Below minimum",
+          "Some markers matched, but this row failed one or more initial checks. For example, many matches can come from too few positive reads. See the observed and required values below.",
+        ],
+        [
+          "No hits",
+          "No matching markers were recorded for this label. A screen can miss an organism even if it is present.",
+        ],
+        [
+          "Background",
+          "This label was flagged as possible background in the supplied information. It is kept for review.",
+        ],
+        [
+          "Ambiguous",
+          "Competing evidence exceeded the allowed limit while mixed calls were disabled.",
+        ],
+        [
+          "Withheld",
+          "This name passed the first checks. A later rule kept it out of the report. Choose a cell to see which rule applied.",
+        ],
+        [
+          "Hits only",
+          "One or more markers matched. The name did not meet all reporting rules. Choose the cell for the exact reason.",
+        ],
+        [
+          "Zero hits",
+          "No marker matched for this name. Changing a reporting threshold cannot create new matches.",
+        ],
+        [
+          "Unconfirmed",
+          "The name was reported outside the supplied PCR list. The list may be incomplete, so this alone does not establish a false positive.",
+        ],
+        [
+          "Unscored",
+          "No PCR result was provided for this sample. Its calls are still shown and never count towards PCR recovery.",
+        ],
+        [
+          "Expected recovered",
+          "The number of different names on the supplied list that reached the report. Repeated rows count once.",
+        ],
+        ["Additional", "Reported names outside the expected set. These merit review."],
+        [
+          "Fails several",
+          "This row failed this check and at least one other. Changing just one limit may leave its decision unchanged.",
+        ],
+        [
+          "Fails only this",
+          "This is the only initial check this row failed. Further rules may still keep it out of the report.",
+        ],
+        [
+          "Reported rows",
+          "Each passing panel label and clade is counted separately. Several rows can refer to one species.",
+        ],
+      ]);
+      const decisionHelp = (name, index = "") =>
+        definitions.has(name)
+          ? `<button type="button" class="decision-help" data-def="${esc(name)}" data-for="${index}" aria-label="Explain ${esc(name)}" title="Explain ${esc(name)}"></button>`
+          : "";
+      function showDecision(e) {
+        const b = e.target.closest(".decision-help");
+        if (!b) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const name = b.dataset.def;
+        const r =
+          b.dataset.for !== ""
+            ? result.rows[Number(b.dataset.for)]
+            : result.rows.find((x) => colours[category(x)][0] === name && x.i === focus) ||
+              result.rows.filter((x) => colours[category(x)][0] === name).sort(rankOrder)[0];
+        let body = `<p>${esc(definitions.get(name))}</p>`;
+        if (r) {
+          body += `<h3>${esc(r.name)}</h3><p class="note">${esc(s.id)} · ${esc(r.clade)} · ${fmt(r.n_unique_kmers)} different markers · ${fmt(r.n_positive_sequences)} positive sequences</p>`;
+          if (r.failed.length && r.n_hits)
+            body += r.failed
+              .map((key) =>
+                checks[key]
+                  ? `<div class="gate"><b>${esc(metrics[key])}</b><span>${fmt(r[key])} observed · ${fmt(p[checks[key]])} required</span></div>`
+                  : "<p>The signal was too close to the next name.</p>",
+              )
+              .join("");
+          if (name === "Neighbour" && !r.primary && result.gate) {
+            const best = result.rows.find((x) => x.passed && x.n_unique_kmers === result.strongest);
+            body += `<p>The strongest row, <i>${esc(best.name)}</i>, had ${fmt(result.strongest)} markers. With the slider at ${pct(p[globalKey])}, a name needs at least <b>${fmt(result.floor)}</b>. This row had ${fmt(r.n_unique_kmers)}.</p>`;
+          }
+          body += why(r);
+        } else if (name === "Below minimum") {
+          body += `<p>The first checks currently require at least ${fmt(p.min_unique_kmers)} distinct markers and ${fmt(p.min_positive_sequences)} positive sequences, among other checks.</p>`;
+        }
+        modal(name, body);
+      }
+      document.addEventListener("click", showDecision, true);
       const tone = (r) => colours[category(r)][1];
       const badge = (r) => {
         const [label, , wash, ink] = colours[category(r)];
-        return `<span class="tag" style="--wash:${wash};--text:${ink}">${label}</span>`;
+        return `<span style="white-space:nowrap"><span class="tag" style="--wash:${wash};--text:${ink}">${label}</span>${decisionHelp(label, r.i)}</span>`;
       };
       let s = samples[0],
         p = { ...reference },
@@ -1436,7 +1638,380 @@
               ? !p.consolidate
               : (k === genusKey || k.startsWith("dominant_")) &&
                 (!p.consolidate || !p.demote_same_genus_neighbours);
+      // Each map column is an independent replay. The scoring key is used only after calling.
+      const extraViews = data.views || {};
+      const coal = "#14374b",
+        sea = "#047e73",
+        sand = "#d98a33",
+        pale = "#e4edf1";
+      const strongText = 'font-weight="700"';
+      const itemText = (w) => Math.max(9, Math.floor((w - 8) / 6.1));
+      const rect = (x, y, w, h, colour, r = 3) =>
+        `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" fill="${colour}" rx="${r}"/>`;
+      const bestBySpecies = (rows) => {
+        const map = new Map();
+        for (const r of rows) {
+          const prev = map.get(r.species);
+          if (
+            !prev ||
+            (r.report && !prev.report) ||
+            (prev.report === r.report && rankOrder(r, prev) < 0)
+          )
+            map.set(r.species, r);
+        }
+        return map;
+      };
+      function organismMap(rows, w) {
+        const now = Number((p[globalKey] * 100).toPrecision(12));
+        const ticks =
+          w < 480 ? [0, 1, 5, 10, 25, 50, 100] : [0, 0.5, 1, 2, 5, 10, 15, 20, 25, 30, 50, 75, 100];
+        const levels = [...new Set([...ticks, now])].sort((a, b) => a - b);
+        const current = levels.indexOf(now);
+        const group = bestBySpecies(rows);
+        const selected = rows[focus].species;
+        const ordered = [...group.keys()]
+          .filter((n) => group.get(n).n_hits || expected?.has(n) || n === selected)
+          .sort(
+            (a, b) =>
+              Number(!!expected?.has(b)) - Number(!!expected?.has(a)) ||
+              rankOrder(group.get(a), group.get(b)),
+          );
+        const shown = ordered.slice(0, 13);
+        if (!shown.includes(selected)) shown[shown.length - 1] = selected;
+        const L = Math.min(w * 0.41, 192),
+          step = (w - L - 4) / levels.length,
+          dy = 24,
+          T = 48;
+        const end = T + dy * shown.length;
+        let out =
+          label(1, 14, "Species", "start", 11, muted, strongText) +
+          label(
+            L,
+            14,
+            "Minimum share of sample leader (%)",
+            "start",
+            w < 430 ? 9 : 11,
+            muted,
+            strongText,
+          );
+        html(
+          "legend",
+          keyDot("Reported", sea) +
+            keyDot("Withheld", "#c2b1e3") +
+            keyDot("Below minimum", "#efbe83") +
+            keyDot("No hits", pale),
+        );
+        shown.forEach((n, j) => {
+          const r = group.get(n),
+            y = T + j * dy;
+          if (n === selected) out += rect(0, y - 2, w, dy, "#ebf3f7");
+          out +=
+            `<g ${target(r)}>` +
+            rect(0, y, L - 3, dy - 3, "transparent") +
+            label(
+              3,
+              y + 14,
+              trim(n, itemText(L)),
+              "start",
+              w < 450 ? 10 : 11,
+              ink,
+              `font-style="italic" font-weight="${n === selected ? 700 : 400}"`,
+            ) +
+            "</g>";
+        });
+        const passed = rows.filter((r) => r.passed);
+        levels.forEach((value, i) => {
+          const tested =
+            i === current ? rows : replay(passed, { ...p, [globalKey]: value / 100 }).rows;
+          const byName = bestBySpecies(tested);
+          const x = L + i * step,
+            mid = x + (step - 2) / 2;
+          out += label(
+            mid,
+            36,
+            value === now && String(value).length > 4 ? "●" : fmt(value),
+            "middle",
+            step < 26 ? 9 : 11,
+            i === current ? sea : muted,
+            i === current ? strongText : "",
+          );
+          shown.forEach((n, j) => {
+            const r = byName.get(n) || group.get(n),
+              y = T + j * dy;
+            const fill = r.report ? sea : !r.n_hits ? pale : !r.passed ? "#efbe83" : "#c2b1e3";
+            const info = esc(
+              `${n}\n${fmt(value)}% · ${r.report ? "Reported" : !r.n_hits ? "No hits" : !r.passed ? "Below a minimum" : "Withheld"}\n${fmt(r.n_unique_kmers)} markers · ${r.name} · ${r.clade}`,
+            );
+            out +=
+              `<g data-apply="${value}" data-focus="${r.i}" data-tip="${info}" aria-label="${info}" tabindex="0" role="button">` +
+              rect(x, y, step - 2, dy - 4, fill) +
+              (r.report && step >= 16
+                ? `<path d="M${mid - 4},${y + 10} l3,3 l5,-6" fill="none" stroke="white" stroke-width="1.7"/>`
+                : "") +
+              "</g>";
+          });
+          out += label(
+            mid,
+            end + 17,
+            new Set(tested.filter((r) => r.report).map((r) => r.species)).size,
+            "middle",
+            10,
+            ink,
+            strongText,
+          );
+        });
+        out += `<rect x="${L + current * step - 0.5}" y="${T - 3}" width="${step - 1}" height="${dy * shown.length + 2}" fill="none" stroke="${coal}" stroke-width="1.8" rx="4" pointer-events="none"/>`;
+        out += label(3, end + 17, "All reported", "start", 11, ink, strongText);
+        text(
+          "caption",
+          `Choose a cell to apply its percentage and inspect the label. Showing ${shown.length} of ${group.size} species${expected ? ", expected species first" : ""}. Totals include all species, counting each once. Columns are discrete settings.`,
+        );
+        return svg(w, end + 27, "Species reported at different sample thresholds", out);
+      }
+      function rulePath(rows, w) {
+        const hit = rows.filter((r) => r.n_hits > 0);
+        const named = totals(rows).names;
+        const stages = [
+          ["Panel rows", rows.length],
+          ["Any hits", hit.length],
+          ["Initial checks", result.passing],
+          [
+            p.allow_mixed_species ? "Sample rule" : "Conflict check",
+            rows.filter((r) => r.eligible).length,
+          ],
+          ["Reported rows", rows.filter((r) => r.report).length],
+        ];
+        const L = Math.min(151, w * 0.39),
+          W = w - L - 43;
+        let out = "";
+        stages.forEach(([name, n], i) => {
+          const y = 9 + i * 27;
+          const loss = i ? stages[i - 1][1] - n : 0;
+          const hint = esc(
+            `${name} · ${fmt(n)} rows${i ? "\n" + fmt(loss) + " excluded at this stage" : ""}`,
+          );
+          out +=
+            `<g data-tip="${hint}">` +
+            label(1, y + 12, name, "start", 11, ink) +
+            rect(L, y, W, 16, pale) +
+            rect(L, y, (W * n) / rows.length, 16, i === 4 ? sea : "#447997") +
+            label(w - 2, y + 12, fmt(n), "end", 11, ink, strongText) +
+            "</g>";
+        });
+        out += label(
+          1,
+          165,
+          `${fmt(named)} distinct species after grouping reported rows`,
+          "start",
+          w < 400 ? 11 : 12,
+          sea,
+          strongText,
+        );
+        out +=
+          line(0, 180, w, 180) +
+          label(1, 201, "Initial checks failed by rows with hits", "start", 12, ink, strongText);
+        const failures = Object.keys(checks);
+        if (rows.some((r) => r.failed.includes("relative"))) failures.push("relative");
+        failures.forEach((k, i) => {
+          const missed = hit.filter((r) => r.failed.includes(k));
+          const only = missed.filter((r) => r.failed.length === 1);
+          const y = 216 + 24 * i;
+          const r = (only.length ? only : missed).sort(rankOrder)[0];
+          const info = esc(
+            `${metrics[k] || "Separation"} · ${missed.length} fail\n${only.length} fail only this check${r ? "\nInspect " + r.name : ""}`,
+          );
+          out +=
+            `<g data-tip="${info}" ${r ? `role="button" tabindex="0" aria-label="${info}" data-i="${r.i}"` : ""}>` +
+            label(1, y + 12, metrics[k] || "Separation", "start", w < 430 ? 10 : 11, ink) +
+            rect(L, y, W, 14, pale) +
+            rect(L, y, (W * missed.length) / (hit.length || 1), 14, "#e4b1a0") +
+            rect(L, y, (W * only.length) / (hit.length || 1), 14, "#af4e34") +
+            label(w - 2, y + 12, fmt(missed.length), "end", 11, ink, strongText) +
+            "</g>";
+        });
+        html(
+          "legend",
+          keyDot("Rows retained", "#447997") +
+            keyDot("Fails several", "#e4b1a0") +
+            keyDot("Fails only this", "#af4e34"),
+        );
+        text(
+          "caption",
+          "The upper bars follow the decision order. Lower bars can overlap across checks. Select a non-zero failure bar to inspect an affected row. Other rules still apply.",
+        );
+        return svg(w, 224 + 24 * failures.length, "Where rows leave the report", out);
+      }
+      function pcrGrid(rows, w) {
+        const keys = extraViews.pcr;
+        const species = [...new Set(Object.values(keys).flat().filter(Boolean))].sort().reverse();
+        w = Math.max(w, 155 + 112 * species.length);
+        const left = Math.min(155, w * 0.4),
+          delta = (w - left - 1) / species.length;
+        let out = "",
+          found = 0,
+          n = 0,
+          matched = 0,
+          unknown = 0,
+          unconfirmed = 0;
+        const T = 74,
+          dy = 26;
+        html(
+          "legend",
+          keyDot("Reported", sea) +
+            keyDot("Hits only", sand) +
+            keyDot("Zero hits", "#c9dae4") +
+            keyDot("Unconfirmed", "#8664b5") +
+            keyDot("Unscored", "#eef2f4"),
+        );
+        species.forEach((v, index) => {
+          out += label(
+            left + delta * (index + 0.5),
+            T - 10,
+            trim(v, Math.floor(delta / 6.7)),
+            "middle",
+            w < 410 ? 9 : 11,
+            ink,
+            'font-style="italic" font-weight="bold"',
+          );
+        });
+        samples.forEach((block, j) => {
+          const calls = replay(initial(block.rows, p, checks), p).rows;
+          const map = bestBySpecies(calls);
+          const support = keys[block.id];
+          const y = T + j * dy;
+          if (!support) unknown++;
+          else
+            unconfirmed += [...map.values()].filter(
+              (r) => r.report && !support.includes(r.species),
+            ).length;
+          out += label(
+            2,
+            y + 15,
+            trim(block.id, Math.floor(left / 6.6)),
+            "start",
+            w < 410 ? 10 : 11,
+            block === s ? sea : ink,
+            block === s ? strongText : "",
+          );
+          species.forEach((name, index) => {
+            const r = map.get(name);
+            const scored = !!support && support.includes(name);
+            const x = left + index * delta;
+            if (scored) {
+              n++;
+              if (r?.report) found++;
+              if (r?.n_hits) matched++;
+            }
+            const fill = !support
+              ? "#eef2f4"
+              : !scored
+                ? r?.report
+                  ? "#8664b5"
+                  : "#f7f9fa"
+                : !r
+                  ? "#f5f7f9"
+                  : r.report
+                    ? sea
+                    : r.n_hits
+                      ? sand
+                      : "#c9dae4";
+            const word = !support
+              ? "Unscored"
+              : !scored
+                ? r?.report
+                  ? "Other call"
+                  : "—"
+                : !r
+                  ? "Off panel"
+                  : r.report
+                    ? "Reported"
+                    : r.n_hits
+                      ? "Hits only"
+                      : "Zero hits";
+            const message = esc(
+              `${block.id} · ${name}\n${support ? (scored ? "PCR supported" : "Outside the supported set") : "No PCR assessment"}\n${r ? fmt(r.n_unique_kmers) + " markers · " + (r.report ? "Reported" : "Withheld") : "No panel row"}`,
+            );
+            out +=
+              `<g data-tip="${message}" ${r ? `data-cell="${j}" data-row="${r.i}" aria-label="${message}" tabindex="0" role="button"` : ""}>` +
+              rect(x, y, delta - 3, dy - 4, fill) +
+              label(
+                x + (delta - 3) / 2,
+                y + 15,
+                word,
+                "middle",
+                w < 410 ? 9 : 10.5,
+                [sea, "#8664b5"].includes(fill) ? "white" : ink,
+                strongText,
+              ) +
+              "</g>";
+          });
+        });
+        out +=
+          label(
+            2,
+            17,
+            `${found} of ${n} PCR-supported pairs reported`,
+            "start",
+            w < 410 ? 13 : 15,
+            sea,
+            strongText,
+          ) +
+          label(
+            2,
+            37,
+            `${matched} with hits · ${unconfirmed} other calls · ${unknown} unscored sample${unknown === 1 ? "" : "s"}`,
+            "start",
+            w < 410 ? 10 : 12,
+          );
+        text(
+          "caption",
+          "Select a cell to inspect the sample. A dash means no listed PCR support or report. Other calls include all species in assessed samples. PCR status is used only for comparison.",
+        );
+        return svg(
+          w,
+          T + samples.length * dy + 5,
+          "Empirical samples against the PCR record",
+          out,
+        ).replace("<svg ", `<svg style="min-width:${w}px" `);
+      }
+      function chooseLevel(cell) {
+        const key = cell.getAttribute("data-apply");
+        const row = Number(cell.dataset.focus);
+        focus = row;
+        trackIndex = page = 0;
+        change(globalKey, Number(key) / 100);
+        $("plot")
+          .querySelector(`[data-apply="${key}"][data-focus="${row}"]`)
+          ?.focus({ preventScroll: true });
+      }
+      function reportImpact(key, before) {
+        const advanced = fields[key] ? fields[key][0] : switches[key];
+        const start = totals(before.rows).species,
+          end = totals(result.rows).species;
+        const added = [...end].filter((n) => !start.has(n)),
+          lost = [...start].filter((n) => !end.has(n));
+        const moved = result.rows.filter((r, i) => r.report !== before.rows[i].report).length;
+        let message = `${advanced} · ${before.passing} → ${result.passing} rows pass initial checks. `;
+        message +=
+          added.length || lost.length
+            ? `${added.length} species added, ${lost.length} removed.`
+            : moved
+              ? `${moved} row decisions changed. Same species reported.`
+              : "Same species reported.";
+        if (key === globalKey && !result.gate && result.passing < 2)
+          message += " Fewer than two rows pass.";
+        else if (
+          [genusKey, "dominant_species_min_margin", "dominant_species_min_ratio"].includes(key) &&
+          !result.rows.some((r) => r.primary)
+        )
+          message += " No eligible same-genus pair.";
+        text("deltaNote", message);
+        $("deltaNote").hidden = false;
+      }
+
       function controls() {
+        $("allCounts").onchange = sync;
+        document.querySelector('[data-view="pcr"]').hidden = !extraViews.pcr;
         for (const [key, [, group, min, max, step, help]] of Object.entries(fields)) {
           const box = document.createElement("div");
           box.className = "control";
@@ -1514,7 +2089,19 @@
             range = $("r_" + key);
           const value = Number((p[key] * factor(key)).toPrecision(13));
           num.value = value;
-          range.max = Math.max(max, value);
+          const k = Object.keys(checks).find((name) => checks[name] === key);
+          const extend =
+            $("allCounts").checked &&
+            ["n_hits", "n_exact_hits", "n_unique_kmers", "n_positive_sequences"].includes(k);
+          const ceiling = extend ? Math.min(Number.MAX_SAFE_INTEGER, maxOf(s.rows, k) + 1) : 0;
+          range.max = Math.max(max, value, ceiling);
+          range.step =
+            Math.abs(
+              (value - Number(range.min)) / fields[key][4] -
+                Math.round((value - Number(range.min)) / fields[key][4]),
+            ) < 1e-8
+              ? fields[key][4]
+              : "any";
           range.value = value;
           range.style.setProperty(
             "--progress",
@@ -1528,12 +2115,15 @@
           $("c_" + key).checked = p[key];
           $("c_" + key).disabled = disabled(key);
         }
-        if (!p.allow_mixed_species && view === "sweep") view = "rank";
+        if (!p.allow_mixed_species && ["sweep", "organisms"].includes(view)) view = "path";
+        document.querySelector('[data-view="organisms"]').disabled = !p.allow_mixed_species;
         document.querySelector('[data-view="sweep"]').disabled = !p.allow_mixed_species;
       }
       function change(key, value) {
+        const prior = result;
         p[key] = value;
         refresh();
+        reportImpact(key, prior);
       }
       function chooseSample(index, row = null) {
         s = samples[index];
@@ -1570,6 +2160,12 @@
         if (!maxMarkers) $("filter").value = "all";
         $("search").value = "";
         const warnings = [];
+        if (extraViews.pcr)
+          warnings.push(
+            extraViews.pcr[s.id]
+              ? "PCR support · " + extraViews.pcr[s.id].join(" and ")
+              : "No PCR result supplied. Excluded from the agreement totals.",
+          );
         if (new Set(s.rows.map((r) => r.name)).size !== s.rows.length)
           warnings.push(
             "Repeated panel names have separate clade rows. The mixed-call rule groups passing rows by name.",
@@ -1649,6 +2245,7 @@
         );
       }
       function refresh() {
+        $("deltaNote").hidden = true;
         sync();
         result = replay(initial(s.rows, p, checks), p);
         for (const r of result.rows) r.share = r.n_unique_kmers / (maxMarkers || 1);
@@ -1699,7 +2296,7 @@
       const target = (r) =>
         `data-i="${r.i}" tabindex="0" role="button" aria-label="${tip(r)}" data-tip="${tip(r)}"`;
       const keyDot = (name, ink) =>
-        `<span><i class="dot" style="--tone:${ink}"></i>${esc(name)}</span>`;
+        `<span><i class="dot" style="--tone:${ink}"></i>${esc(name)}${decisionHelp(name)}</span>`;
       function ranked(rows, w) {
         const k = $("metric").value;
         const ordered = rows.filter((r) => r.n_hits).sort((a, b) => b[k] - a[k] || rankOrder(a, b));
@@ -2029,6 +2626,9 @@
           "plotTitle",
           {
             rank: "Support by label",
+            organisms: "Species across thresholds",
+            path: "What limits the report?",
+            pcr: "PCR agreement across samples",
             map: "Marker support",
             sweep: "Calls across thresholds",
             compare: "Status across samples",
@@ -2046,17 +2646,31 @@
                 .join("");
         html("legend", legend);
         const width = Math.max(305, Math.floor($("plot").getBoundingClientRect().width));
-        html("plot", { rank: ranked, map: scatter, sweep, compare }[view](result.rows, width));
+        html(
+          "plot",
+          {
+            rank: ranked,
+            map: scatter,
+            sweep,
+            compare,
+            organisms: organismMap,
+            path: rulePath,
+            pcr: pcrGrid,
+          }[view](result.rows, width),
+        );
         $("tooltip").hidden = true;
       }
       function why(r) {
         const { floor, strongest, gate } = result;
         const reasons = {
-          reported: r.primary
-            ? "Remains reportable alongside its genus leader."
-            : p.consolidate && p.demote_same_genus_neighbours
-              ? "Leads its genus among eligible names."
-              : "Passes the active reporting rules.",
+          reported:
+            gate && r.n_unique_kmers < floor
+              ? "Another passing row with this species name clears the sample minimum. The caller groups passing rows by name."
+              : r.primary
+                ? "Remains reportable alongside its genus leader."
+                : p.consolidate && p.demote_same_genus_neighbours
+                  ? "Leads its genus among eligible names."
+                  : "Passes the active reporting rules.",
           none: "No diagnostic markers matched in this screen.",
           weak:
             "Below the required minimum for " +
@@ -2415,7 +3029,7 @@
       // kmersutra-rescore accepts named scenarios only for its supported protocol.
       function gridCompatible() {
         return (
-          ["table", "v7", "screen","recovered"].includes(audit.kind) &&
+          ["table", "v7", "screen", "recovered"].includes(audit.kind) &&
           p.allow_mixed_species &&
           p.consolidate &&
           p.demote_same_genus_neighbours &&
@@ -2507,6 +3121,7 @@
             "How to read this report",
             `
       <h3>Start with a label</h3><p>Choose a bar, a dot or a table row. The decision panel separates initial evidence, support relative to the sample leader and review within a genus. The Across samples view compares matching names and clades. The table percentage uses the maximum distinct marker count over all rows, including those failing checks. Switch to By k or Read positions for any saved details.</p>
+      <h3>See which rules matter</h3><p>Threshold map shows each biological species once. Select a tile to apply its sample threshold. Rule breakdown shows exclusions at each stage and which checks a row fails. Extend the count sliders to test the range in the active sample. The number boxes allow precise values. The PCR comparison, when present, updates every library from the same settings.</p>
       <h3>Test a reporting rule</h3><p>Adjust a slider or type a precise value. The sensitivity plot tests the sample-wide fraction in one percentage point steps. Select a point to apply it. Choose Added or removed in the table to find affected rows. Reset restores the starting rules.</p>
       <h3>What the numbers mean</h3><p>One row represents a panel name and clade. Distinct markers sum across lengths. Positive sequences are the maximum distinct IDs at any one length. Hits include repeats. None of these measures is relative abundance. Scores are heuristic, not probabilities.</p>
       <p>Relative support uses the strongest row passing the initial checks. A same-genus neighbour can still be suppressed by both the dominance gap and ratio, even at a genus minimum of zero. A genus is approximated by the first name token.</p>
@@ -2558,13 +3173,17 @@
           }
         };
         $("plot").onclick = (e) => {
-          if (e.target.closest("[data-cell]")) pickCell(e.target.closest("[data-cell]"));
+          if (e.target.closest("[data-apply]")) chooseLevel(e.target.closest("[data-apply]"));
+          else if (e.target.closest("[data-cell]")) pickCell(e.target.closest("[data-cell]"));
           else if (e.target.closest("[data-sweep]")) change(globalKey, sweepPosition(e).i / 100);
           else if (e.target.closest("[data-i]"))
             pick(Number(e.target.closest("[data-i]").dataset.i), true);
         };
         $("plot").onkeydown = (e) => {
-          if (["Enter", " "].includes(e.key) && e.target.matches("[data-cell]")) {
+          if (["Enter", " "].includes(e.key) && e.target.matches("[data-apply]")) {
+            e.preventDefault();
+            chooseLevel(e.target);
+          } else if (["Enter", " "].includes(e.key) && e.target.matches("[data-cell]")) {
             e.preventDefault();
             pickCell(e.target);
           } else if (["Enter", " "].includes(e.key) && e.target.matches("[data-i]")) {
@@ -2646,7 +3265,20 @@
           )
             throw Error("Reporting rules do not reproduce Python for " + sample.id);
         }
+        if (extraViews.pcr) view = "pcr";
+        else if (samples[0].expected && reference.allow_mixed_species) view = "organisms";
         controls();
+        html(
+          "definitions",
+          "<b>What does it mean?</b>" +
+            Object.values(colours)
+              .slice(0, 3)
+              .map(
+                ([n, , wash, ink]) =>
+                  `<span><span class="tag" style="--wash:${wash};--text:${ink}">${esc(n)}</span>${decisionHelp(n)}</span>`,
+              )
+              .join(""),
+        );
         wire();
         text("heading", data.title || "Species evidence");
         text("status", "Offline · " + audit.version);
@@ -2661,16 +3293,23 @@
             "zymo-expanded": "Zymo expanded · Archived calls checked",
             "zymo-labels": "Zymo labels · Archived calls checked",
           }[audit.kind] +
+            (extraViews.caption ? " · " + extraViews.caption : "") +
             " · " +
             fmt(samples.length) +
             (samples.length === 1 ? " sample" : " samples"),
         );
-        mode = samples[0].rows.some((r) => r.assemblies?.length) ? "genome" : "overview";
+        mode = samples[0].rows.some((r) => r.tracks?.length)
+          ? "read"
+          : samples[0].rows.some((r) => r.assemblies?.length)
+            ? "genome"
+            : "overview";
         chooseSample(
           0,
-          mode === "genome"
-            ? samples[0].rows.filter((r) => r.assemblies?.length).sort(rankOrder)[0].i
-            : null,
+          mode === "read"
+            ? samples[0].rows.filter((r) => r.tracks?.length).sort(rankOrder)[0].i
+            : mode === "genome"
+              ? samples[0].rows.filter((r) => r.assemblies?.length).sort(rankOrder)[0].i
+              : null,
         );
       }
       try {

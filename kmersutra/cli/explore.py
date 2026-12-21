@@ -32,6 +32,9 @@ def main(*, argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--output", required=True, type=Path, help="New .html file")
     parser.add_argument("--truth", type=Path, help="Optional sample_id and species_name truth TSV")
+    parser.add_argument(
+        "--pcr", type=Path, help="Positive and unassessed PCR records for cohort comparison"
+    )
     parser.add_argument("--by-k", type=Path, help="Matching sample_species_kmer_hits.tsv")
     parser.add_argument(
         "--read-hits", type=Path, help="Complete read-level hit TSV[.gz] for tracks"

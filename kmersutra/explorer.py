@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import gzip
 import json
 import logging
@@ -344,11 +345,61 @@ def _validated_samples(
     ]
 
 
+def pcr_comparison(*, path: Path, samples: set[str]) -> dict[str, list[str] | None]:
+    """Read a positive-only PCR comparison after computing the calls.
+
+    Args:
+        path: UTF-8 TSV with one assessment per library.
+        samples: Exact IDs of all screened libraries.
+
+    Returns:
+        Canonical names by sample, with None for samples without an assessment.
+
+    Raises:
+        ValueError: Ambiguous records, missing samples or no assessed pair.
+    """
+    required = {"sample_id", "pcr_status", "pcr_species_canonical", "include_in_primary_comparison"}
+    result: dict[str, list[str] | None] = {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        parser = csv.DictReader(stream, delimiter="\t", strict=True)
+        fields = parser.fieldnames or []
+        if not required <= set(fields) or len(set(fields)) != len(fields):
+            raise ValueError("Check PCR comparison headers")
+        for row in parser:
+            if None in row or None in row.values():
+                raise ValueError(f"Malformed PCR record on line {parser.line_num}")
+            sample = row["sample_id"]
+            status = row["pcr_status"].strip().lower()
+            flag = row["include_in_primary_comparison"].strip().lower()
+            text = row["pcr_species_canonical"].strip()
+            if sample in result or sample not in samples or not sample.strip():
+                raise ValueError(f"Unexpected or repeated PCR sample {sample}")
+            if status == "unknown" and flag == "false" and not text:
+                result[sample] = None
+                continue
+            names = [name.strip() for name in text.split(";")]
+            if (
+                status != "positive"
+                or flag != "true"
+                or not all(names)
+                or len(set(names)) != len(names)
+            ):
+                raise ValueError(
+                    f"Expected listed, unique positives or an unassessed row for {sample}"
+                )
+            result[sample] = names
+    if set(result) != samples or not any(result.values()):
+        raise ValueError("Include each sample once and at least one assessed pair")
+    LOG.info("PCR comparison includes %d assessed samples", sum(bool(v) for v in result.values()))
+    return result
+
+
 def build(
     *,
     evidence: Path,
     output: Path,
     truth: Path | None = None,
+    pcr: Path | None = None,
     by_k: Path | None = None,
     read_hits: Path | None = None,
     include_ids: bool = False,
@@ -373,6 +424,7 @@ def build(
         evidence: Complete native species table, optionally gzipped, or benchmark archive.
         output: New HTML file. Existing files and symlinks are protected.
         truth: Optional full exact-name answer key for standalone TSVs.
+        pcr: Optional PCR comparison for a complete cohort, used after calling only.
         by_k: Optional per-length summary from the same screen.
         read_hits: Optional complete hit table. Scanned once for intervals, never for calls.
         include_ids: Explicit permission to embed original read identifiers.
@@ -418,6 +470,7 @@ def build(
     sources = dict(
         evidence=evidence,
         truth=truth,
+        pcr=pcr,
         by_k=by_k,
         read_hits=read_hits,
         calls=screen_calls,
@@ -428,6 +481,10 @@ def build(
     blocks, aliases, kind = _source(path=evidence)
     if reads and len(blocks) != 1:
         raise ValueError("Supply reads for one sample at a time")
+    if pcr and (truth or kind != "table"):
+        raise ValueError(
+            "Supply PCR records only with a standalone evidence table and no truth set"
+        )
     if kind != "table" and (truth or settings or background or screen_calls):
         raise ValueError("Benchmark archives use their own fixed reference profile and labels")
     size = sum(len(b.evidence) for b in blocks)
@@ -503,6 +560,9 @@ def build(
             max_total=MAX_TRACK_SPANS,
             join_support=bool(support and not references),
         )
+    views = {}
+    if pcr:
+        views["pcr"] = pcr_comparison(path=pcr, samples={s["id"] for s in samples})
     if any(rescore._hash(path=src) != hashes[key] for key, src in sources.items() if src):
         raise ValueError("An input changed while building the report")
     if native_hits is not None and screen_calls is not None:
@@ -537,6 +597,7 @@ def build(
     )
     content = dict(
         audit=audit,
+        views=views,
         title=title,
         samples=samples,
         profiles=PROFILES,

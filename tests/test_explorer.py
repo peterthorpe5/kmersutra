@@ -58,6 +58,46 @@ class ExplorerTests(unittest.TestCase):
         self.truth = self.root / "truth.tsv"
         self.truth.write_text("sample_id\tspecies_name\nA\tGroup top\n", encoding="utf-8")
 
+    def test_pcr_comparison_does_not_change_calls(self) -> None:
+        """Ignore an unknown in the denominator without manufacturing a negative."""
+        header = "sample_id\tpcr_status\tpcr_species_canonical\tinclude_in_primary_comparison\n"
+        row = "A\tpositive\tGroup top; Missing species\ttrue\n"
+        unknown = "B\tunknown\t\tfalse\n"
+        pcr = self.root / "pcr.tsv"
+        pcr.write_text(header + row + unknown)
+        self.assertEqual(
+            ex.pcr_comparison(path=pcr, samples={"A", "B"}),
+            {"A": ["Group top", "Missing species"], "B": None},
+        )
+        for bad in (
+            row,
+            header + row * 2,
+            header + unknown,
+            header + row.replace("true", "false"),
+            header + row.replace("Missing species", "Group top"),
+            header + row + "B\tunknown\n",
+            header + row.replace("positive", "negative"),
+            header + row.replace("top;", "top;;"),
+        ):
+            pcr.write_text(bad)
+            with self.assertRaises(ValueError):
+                ex.pcr_comparison(path=pcr, samples={"A"})
+        pcr.write_text(header + row)
+        ex.build(evidence=self.input, output=self.page)
+        snapshot = payload(path=self.page)
+        other = self.root / "tested.html"
+        explore.main(
+            argv=["--pcr", str(pcr), "--evidence", str(self.input), "--output", str(other)]
+        )
+        compared = payload(path=other)
+        self.assertEqual(snapshot["samples"], compared["samples"])
+        self.assertEqual(compared["views"]["pcr"]["A"], ["Group top", "Missing species"])
+        self.assertEqual(
+            compared["audit"]["sha256"]["pcr"], hashlib.sha256(pcr.read_bytes()).hexdigest()
+        )
+        with self.assertRaises(ValueError):
+            ex.build(evidence=self.input, output=self.root / "x.html", pcr=pcr, truth=self.truth)
+
     def test_cli_gzip_truth_zero_and_escaping(self) -> None:
         """Retain zeros and hostile names as inert text with unchanged input bytes."""
         source = self.root / "sample.tsv.gz"
@@ -333,9 +373,13 @@ class ExplorerTests(unittest.TestCase):
             )
             page = browser.new_page(offline=True)
             page.set_default_timeout(5000)
-            page.on("pageerror", errors.append)
+            page.on("pageerror", lambda error: errors.append(error))
             page.on("request", lambda req: requests.append(req.url))
             page.goto(self.page.as_uri())
+            for name in ("Neighbour", "Below minimum", "Reported"):
+                page.locator(f'#definitions [data-def="{name}"]').press("Enter")
+                self.assertEqual(page.inner_text("#topic"), name)
+                page.keyboard.press("Escape")
             page.locator("#r_min_mixed_species_fraction").press("Home")
             page.select_option("#filter", "changed")
             self.assertIn("1 of 4", page.inner_text("#rowCount"))
@@ -343,7 +387,7 @@ class ExplorerTests(unittest.TestCase):
             self.assertIn("Other small", page.inner_text("#identity"))
             page.click("[data-pane=reads]")
             self.assertIn("Positions unavailable", page.inner_text("#detail"))
-            for view in ("map", "sweep", "compare", "rank"):
+            for view in ("map", "sweep", "compare", "organisms", "path", "rank"):
                 page.click(f"[data-view={view}]")
                 self.assertTrue(page.locator("#plot svg").is_visible())
             page.click("#export")

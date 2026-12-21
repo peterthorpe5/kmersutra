@@ -232,6 +232,15 @@ See the [output reference](docs/source/outputs.rst) for auxiliary files.
 
 ## Explore the evidence
 
+Click **?** by a decision for its meaning and the selected row's measurements.
+**Threshold map** shows which species pass as the sample percentage changes.
+**Rule breakdown** separates rows failing one check from those failing several.
+Choose a lane in **Read browser** for stacked intervals at full resolution.
+The hit table now includes `query_length` as a final column so the browser
+can show unmatched flanks after the query file is removed. Read the
+[guide](docs/source/explorer.rst) for legacy data, limits and optional
+positive-only `--pcr` cohort comparisons.
+
 New screens write **`evidence_explorer.html`** by default. Open this file locally.
 Use **Read browser** for overlapping marker hits and **Overview** for the reporting
 controls. Use `--explorer summary` for counts only or `--no-explorer` to skip this

@@ -8,12 +8,13 @@ import hashlib
 import json
 import logging
 import os
+import sqlite3
 import tempfile
 import zipfile
 import zlib
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from contextlib import contextmanager
+from collections.abc import Iterator, Sequence
+from contextlib import closing, contextmanager
 from itertools import groupby
 from pathlib import Path
 
@@ -40,6 +41,7 @@ OPTIONAL_ERRORS = (
     KeyError,
     IndexError,
     csv.Error,
+    sqlite3.Error,
     EOFError,
     zipfile.BadZipFile,
     RuntimeError,
@@ -129,6 +131,51 @@ def _load(*, archive: zipfile.ZipFile, name: str, digest: str = "") -> dict:
     return data
 
 
+def _marker_groups(
+    *, panel: Path, sources: dict[str, GenomeConfig]
+) -> Iterator[tuple[Key, dict[str, list[int]]]]:
+    """Stage associations on local temporary storage, keeping one source group in memory.
+
+    Args:
+        panel: Final gzipped marker table.
+        sources: Genome identities available to this build.
+
+    Yields:
+        Source key and marker numbers in their original first-occurrence order.
+
+    Raises:
+        ValueError: A word, source identity or group cannot be represented.
+    """
+    with closing(sqlite3.connect("")) as db:
+        db.execute("CREATE TABLE links (name TEXT, clade TEXT, genome TEXT, word TEXT)")
+        with gzip.open(panel, "rt", encoding="utf-8", newline="") as stream:
+            for row in csv.DictReader(stream, delimiter="\t", strict=True):
+                if row["panel_type"] != "species_unique":
+                    continue
+                word = row["kmer"]
+                if len(word) != int(row["k"]) or not is_valid_kmer(kmer=word):
+                    raise ValueError("Invalid retained panel marker")
+                name = row["species_name"] or row["clade"]
+                for assembly in sorted(set(row["source_genomes"].split(";"))):
+                    if assembly not in sources:
+                        raise ValueError("Panel source ID absent from this build configuration")
+                    db.execute(
+                        "INSERT INTO links VALUES (?, ?, ?, ?)",
+                        (name, row["clade"], assembly, word),
+                    )
+        db.execute("CREATE INDEX by_source ON links (name, clade, genome)")
+        ordered = db.execute(
+            "SELECT name, clade, genome, word FROM links ORDER BY name, clade, genome, rowid"
+        )
+        for key, records in groupby(ordered, key=lambda record: record[:3]):
+            group: dict[str, list[int]] = {}
+            for *_, word in records:
+                group.setdefault(word, [len(group) + 1, 0, 0])
+                if len(group) > 2_000_000:
+                    raise ValueError("One source group exceeds two million distinct markers")
+            yield key, group
+
+
 def build_loci(
     *,
     panel: Path,
@@ -158,28 +205,13 @@ def build_loci(
     if len(sources) != len(configs) or any(not g or ";" in g for g in sources):
         raise ValueError("Marker provenance requires unique, non-empty assembly IDs without ';'")
     hashes = [rescore._hash(path=p) for p in (panel, parquet) if p]
-    groups = defaultdict(dict)
-    associations = 0
-    with gzip.open(panel, "rt", encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream, delimiter="\t", strict=True):
-            if row["panel_type"] != "species_unique":
-                continue
-            word = row["kmer"]
-            if len(word) != int(row["k"]) or not is_valid_kmer(kmer=word):
-                raise ValueError("Invalid retained panel marker")
-            name = row["species_name"] or row["clade"]
-            for assembly in sorted(set(row["source_genomes"].split(";"))):
-                if assembly not in sources:
-                    raise ValueError("Panel source ID absent from this build configuration")
-                group = groups[name, row["clade"], assembly]
-                associations += 1
-                if associations > 2_000_000:
-                    raise ValueError("Panel exceeds two million marker-source associations")
-                group.setdefault(word, [len(group) + 1, 0, 0])
     destination = panel.parent / LOCI
     records = []
-    with _archive(path=destination) as archive:
-        for i, ((name, clade, assembly), words) in enumerate(sorted(groups.items())):
+    with (
+        closing(_marker_groups(panel=panel, sources=sources)) as groups,
+        _archive(path=destination) as archive,
+    ):
+        for i, ((name, clade, assembly), words) in enumerate(groups):
             cfg = sources[assembly]
             src = place_markers(
                 path=cfg.genome_fasta,

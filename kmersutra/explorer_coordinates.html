@@ -841,6 +841,74 @@
         .join(""),
     );
   }
+  // Draw one selectable lane per retained query. Reuse the same interval arrays as the detail track.
+  let relativeLanes = false;
+  function readOverview(r, count) {
+    const tracks = r.tracks;
+    if (!tracks.length) return "";
+    const known = tracks.every((t) => t.length > 0);
+    const normal = relativeLanes && known;
+    const max = Math.max(...tracks.map((t) => t.length || t.end));
+    const step = 34,
+      left = 94,
+      right = 840,
+      height = step * tracks.length + 49;
+    let out = "";
+    for (let i = 0; i <= 4; i++) {
+      const x = left + (i * (right - left)) / 4;
+      out +=
+        line(x, 31, x, height - 8) +
+        label(
+          x,
+          19,
+          normal ? 25 * i + "%" : fmt(Math.round((max * i) / 4)) + " bp",
+          "middle",
+          12,
+          muted,
+        );
+    }
+    tracks.forEach((t, i) => {
+      const y = 47 + step * i,
+        extent = t.length || t.end;
+      const scale = (right - left) / (normal ? extent : max);
+      const end = left + extent * scale;
+      const title = `${t.id} · ${fmt(extent)} bp${t.length ? "" : " to last match"} · ${fmt(t.spans.length)} of ${fmt(t.total)} hits shown`;
+      out +=
+        `<g ${control("lane", i, title)} style="cursor:pointer">` +
+        rect(0, y - 15, 1024, 30, i === trackIndex ? "#dff3ef" : "transparent", 5) +
+        label(9, y + 4, "Read " + (i + 1), "start", 13, i === trackIndex ? sea : ink, strongText) +
+        rect(left, y - 2, end - left, 4, "#aac2ce", 2);
+      const sizes = [...new Set(t.spans.map((sp) => sp[1]))].sort((a, b) => a - b);
+      const band = 22 / sizes.length;
+      for (const [start, k] of t.spans) {
+        const v = left + start * scale,
+          width = Math.max(k * scale, 1.25);
+        out += `<rect x="${Math.min(v, end - width)}" y="${y - 11 + sizes.indexOf(k) * band}" width="${width}" height="${Math.max(1, band - 0.5)}" fill="${sizeKey(r, k)}" data-tip="${esc(t.id + " · " + coords(start, k) + " · k " + k)}"/>`;
+      }
+      out +=
+        label(
+          1015,
+          y + 4,
+          fmt(extent) +
+            " bp  ·  " +
+            fmt(t.spans.length) +
+            (t.spans.length === t.total ? "" : "/" + fmt(t.total)) +
+            " hits",
+          "end",
+          12,
+          ink,
+        ) + "</g>";
+    });
+    const sizes = [...new Set(tracks.flatMap((t) => t.spans.map((a) => a[1])))].sort(
+      (a, b) => a - b,
+    );
+    return `<section class="card coordBody" style="margin-bottom:14px">
+      <div class="coordHeading"><h2>Marker positions along positive reads</h2>
+       <div class="row">${known ? button("laneScale", normal ? "Show base pairs" : "Align to 100%") : ""}${button("lanesSvg", "SVG ↓")}</div></div>
+      <div class="legend">${sizes.map((k) => keyDot("k " + k, sizeKey(r, k))).join("")}</div>
+      <div class="scroll" id="lanes"><div style="min-width:725px">${svg(1024, height, "Marker positions · " + (normal ? "relative read length" : known ? "base pairs" : "to last hit only"), out)}</div></div>
+      <p class="note">Select a read for the stacked intervals below. Showing ${fmt(tracks.length)} of ${fmt(count)} positive IDs. ${known ? (normal ? "Each line spans its own full read." : "A common scale preserves differences in read length.") : "Lengths unavailable. Each line ends at its last hit."} Short marks are widened for visibility. Overlaps of the same length can merge in this overview.${tracks.some((t) => t.spans.length < t.total) ? " Some intervals are omitted. Counts show displayed / total." : ""}</p></section>`;
+  }
   function readBrowser(r) {
     const t = currentTrack(),
       count = r.distribution.reduce((sum, pair) => sum + pair[1], 0);
@@ -864,14 +932,17 @@
           ${linear(t.spans, t.length || t.end, false)}
           ${markerPanel(r, span, false)}${intervalTable(t.spans, false)}`;
     }
-    return `<div class="selectGrid"><section class="card coordBody"><div class="coordHeading"><h2>Read intervals</h2><span class="tag">${fmt(r.tracks.length)} of ${fmt(count)} IDs</span></div>
+    return (
+      readOverview(r, count) +
+      `<div class="selectGrid"><section class="card coordBody"><div class="coordHeading"><h2>Read intervals</h2><span class="tag">${fmt(r.tracks.length)} of ${fmt(count)} IDs</span></div>
        ${trackBody}<p class="note">${audit.ids_requested ? "Requested positive IDs." : "First positive IDs in hit order, for inspection only."} ${audit.read_ids ? "Original IDs included." : "Sequence numbers are local to this label."} ${audit.query_bases ? "This file contains query bases." : "Bases omitted for privacy."}</p></section>
        <div class="coordCol"><section class="card coordBody"><div class="coordHeading"><h2>Hits per positive ID</h2>${button("violinSvg", "SVG ↓")}</div>
        <div id="violin">${violin(r)}</div><div class="legend">${keyDot("Observed", marine)}${keyDot("Selected", amber)}</div>
        <p class="note">All ${fmt(count)} positive IDs for this label, including those outside the preview. Width shows smoothed frequency on a log scale. Dots mark observed counts. A constant count has no spread.</p>
        <p class="note">The caller uses the largest positive-ID count for any single k. The distribution combines k values and counts each ID once.</p></section>
        <section class="card coordBody"><div class="coordHeading"><h2>Hits by marker length</h2>${button("sizesSvg", "SVG ↓")}</div><div id="sizes">${sizeChart(r)}</div>
-       <p class="note">Each hit contributes once, including overlapping and repeated matches. Hover over a bar to see exact and fuzzy counts.</p></section></div></div>`;
+       <p class="note">Each hit contributes once, including overlapping and repeated matches. Hover over a bar to see exact and fuzzy counts.</p></section></div></div>`
+    );
   }
   function downloadSVG(id) {
     const graph = $(id)?.querySelector("svg");
@@ -880,7 +951,13 @@
     const row = selectedRow(),
       { width, height } = graph.viewBox.baseVal;
     const w = Math.max(464, width + 32),
-      name = genomic ? assembly().id : id === "linear" ? currentTrack().id : "All positive IDs";
+      name = genomic
+        ? assembly().id
+        : id === "linear"
+          ? currentTrack().id
+          : id === "lanes"
+            ? "Preview reads"
+            : "All positive IDs";
     const legend = genomic
       ? [
           ["Unique", marine],
@@ -981,12 +1058,28 @@
       const target = g ? contig() : currentTrack(),
         length = target?.length || target?.end;
       const saveIds = {
+        lanesSvg: "lanes",
         ringSvg: "circle",
         linearSvg: "linear",
         violinSvg: "violin",
         sizesSvg: "sizes",
       };
       if (saveIds[act]) return downloadSVG(saveIds[act]);
+      if (act === "laneScale" || act === "lane") {
+        if (act === "laneScale") relativeLanes = !relativeLanes;
+        else {
+          trackIndex = n;
+          selectedHit = 0;
+          resetRegion();
+        }
+        renderBrowser();
+        const point =
+          act === "lane"
+            ? document.querySelector('#lanes [data-index="' + n + '"]')
+            : document.querySelector('[data-act="laneScale"]');
+        point?.focus({ preventScroll: true });
+        return;
+      }
       if (act === "other") {
         $("contigChoice").focus();
         return;

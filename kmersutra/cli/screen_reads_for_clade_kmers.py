@@ -19,7 +19,7 @@ from kmersutra.hierarchical import (
     load_module_manifest,
     screen_file_hierarchical,
 )
-from kmersutra.io import write_tsv
+from kmersutra.io import write_tsv, write_tsv_stream
 from kmersutra.lineage_interpretation import (
     LINEAGE_INTERPRETATION_FIELDNAMES,
     interpret_lineage_evidence,
@@ -1032,6 +1032,7 @@ def main() -> None:
         "evidence_taxid",
         "evidence_name",
         "evidence_rank",
+        "query_length",
     ]
     if args.no_read_level_hits:
         logger.info("Skipping read-level hit output by user request")
@@ -1051,8 +1052,8 @@ def main() -> None:
             if profiler
             else nullcontext()
         ):
-            write_tsv(
-                records=[hit.to_record() for hit in hits],
+            write_tsv_stream(
+                records=(hit.to_record() for hit in hits),
                 output_path=out_dir / "read_level_species_kmer_hits.tsv.gz",
                 fieldnames=read_level_fieldnames,
             )
