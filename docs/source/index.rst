@@ -17,6 +17,7 @@ Start here
 * :doc:`concepts` — understand marker ranks, raw evidence and reportable calls.
 * :doc:`panel_building` — construct an outgroup-aware multi-k panel.
 * :doc:`screening` — screen reads and interpret the output tables.
+* :doc:`explorer` — change reporting thresholds and inspect the evidence for each label.
 * :doc:`hpc` — run reproducibly on Slurm.
 * :doc:`benchmarks/index` — inspect the Zymo and ATCC datasets and run a new comparison.
 
@@ -35,6 +36,7 @@ Start here
    installation
    panel_building
    screening
+   explorer
    outputs
    hpc
    reproducibility

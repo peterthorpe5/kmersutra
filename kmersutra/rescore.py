@@ -78,13 +78,16 @@ class Sample:
     controls: dict | None = None
 
 
-def _parse(*, data: bytes, label: str, required: tuple[str, ...]) -> list[dict[str, str]]:
+def _parse(
+    *, data: bytes, label: str, required: tuple[str, ...], allow_empty: bool = False
+) -> list[dict[str, str]]:
     """Read a strict rectangular UTF-8 TSV without silently replacing fields.
 
     Args:
         data: Uncompressed bytes.
         label: Table name for diagnostics.
         required: Fields needed for this table.
+        allow_empty: Accept a header alone for optional per-length hit data.
 
     Returns:
         Non-empty rows indexed by header names.
@@ -107,7 +110,7 @@ def _parse(*, data: bytes, label: str, required: tuple[str, ...]) -> list[dict[s
         if None in row or None in row.values():
             raise ValueError(f"{label} line {reader.line_num} is malformed")
         result.append(row)
-    if not result:
+    if not result and not allow_empty:
         raise ValueError(f"{label} has no data")
     return result
 
@@ -128,11 +131,12 @@ def _index(*, rows: list[dict], field: str) -> dict[str, dict]:
     return items
 
 
-def _evidence(*, data: bytes) -> dict[str, list[dict]]:
+def _evidence(*, data: bytes, split_clades: bool = False) -> dict[str, list[dict]]:
     """Check count invariants before processing a complete set of species per sample.
 
     Args:
         data: Original species evidence as TSV bytes.
+        split_clades: Permit distinct clades for a name in row-preserving viewers only.
 
     Returns:
         Measurements grouped by sample without carrying any derived calls forward.
@@ -164,7 +168,12 @@ def _evidence(*, data: bytes) -> dict[str, list[dict]]:
             raise ValueError(f"Inconsistent counts for {sample} {row['species_name']}")
         grouped.setdefault(sample, []).append(row)
     for group in grouped.values():
-        _index(rows=group, field="species_name")
+        if split_clades:
+            keys = {(r["species_name"], r["clade"]) for r in group}
+            if len(keys) != len(group) or any(not n or n.strip() != n for n, _ in keys):
+                raise ValueError("Empty, padded or duplicate species and clade key")
+        else:
+            _index(rows=group, field="species_name")
     return grouped
 
 

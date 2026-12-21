@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kmersutra.cli import build_clade_kmer_panel as build
+from kmersutra.cli import explore
 from kmersutra.cli import rescore
 from kmersutra.cli import review as explain
 from kmersutra.cli import screen_reads_for_clade_kmers as screen
@@ -27,10 +28,18 @@ class TestReadmeExample(unittest.TestCase):
         commands = [shlex.split(block.replace("\\\n", " ")) for block in blocks if "demo/" in block]
         self.assertEqual(
             [cmd[0] for cmd in commands],
-            ["kmersutra-build-panel", "kmersutra-screen", "kmersutra-rescore", "kmersutra-review"],
+            [
+                "kmersutra-build-panel",
+                "kmersutra-screen",
+                "kmersutra-explore",
+                "kmersutra-rescore",
+                "kmersutra-review",
+            ],
         )
         with tempfile.TemporaryDirectory() as directory:
-            for module, command in zip((build, screen, rescore, explain), commands, strict=True):
+            for module, command in zip(
+                (build, screen, explore, rescore, explain), commands, strict=True
+            ):
                 argv = [
                     str(Path(directory) / arg) if arg.startswith("demo/") else arg
                     for arg in command
@@ -38,6 +47,14 @@ class TestReadmeExample(unittest.TestCase):
                 with patch("sys.argv", argv):
                     self.assertIn(module.main(), (None, 0))
             folder = Path(directory) / "demo/screen"
+            self.assertTrue((folder / "evidence_explorer.html").is_file())
+            explorer = (folder.parent / "explorer.html").read_text(encoding="utf-8")
+            self.assertIn('"id":"ASM_ALPHA"', explorer)
+            self.assertIn('"query_bases":true', explorer)
+            self.assertIn('"origin":"panel"', explorer)
+            self.assertIn('"kind":"recovered"', explorer)
+            self.assertIn("Read positions", explorer)
+            self.assertIn('"total":19', explorer)
             comparison = folder.parent / "decisions"
             self.assertTrue((comparison / "index.html").is_file())
             with (comparison / "decisions.tsv").open(encoding="utf-8") as handle:

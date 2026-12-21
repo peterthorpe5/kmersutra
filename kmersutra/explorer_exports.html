@@ -1,0 +1,750 @@
+<script>
+  "use strict";
+  // A stored ZIP container for offline OOXML export. No external scripts or formula cells.
+  const xmlStart = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const mainNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const relNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const crcLookup = Array.from({ length: 256 }, (_, n) => {
+    for (let j = 0; j < 8; j++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
+    return n;
+  });
+  function packFiles(records) {
+    const encoder = new TextEncoder(),
+      parts = [],
+      index = [];
+    const u16 = (n) => [n & 255, (n >>> 8) & 255],
+      u32 = (n) => [...u16(n), ...u16(n >>> 16)];
+    let offset = 0,
+      clen = 0;
+    for (const [name, strings] of records) {
+      const filename = encoder.encode(name),
+        blocks = [];
+      let crc = -1,
+        len = 0;
+      for (const chunk of strings) {
+        const bytes = encoder.encode(chunk);
+        for (const b of bytes) crc = (crc >>> 8) ^ crcLookup[(crc ^ b) & 255];
+        len += bytes.length;
+        blocks.push(bytes);
+      }
+      if (offset + len > 512 * 1024 * 1024)
+        throw Error("This export exceeds 512 MiB. Use a smaller report.");
+      const fields = [
+        ...u16(20),
+        ...u16(2048),
+        ...u16(0),
+        ...u16(0),
+        ...u16(33),
+        ...u32(~crc),
+        ...u32(len),
+        ...u32(len),
+        ...u16(filename.length),
+        ...u16(0),
+      ];
+      const head = new Uint8Array([...u32(0x04034b50), ...fields, ...filename]);
+      const idx = new Uint8Array([
+        ...u32(0x02014b50),
+        ...u16(20),
+        ...fields,
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(offset),
+        ...filename,
+      ]);
+      parts.push(head, ...blocks);
+      index.push(idx);
+      offset += head.length + len;
+      clen += idx.length;
+    }
+    const end = new Uint8Array([
+      ...u32(0x06054b50),
+      ...u32(0),
+      ...u16(index.length),
+      ...u16(index.length),
+      ...u32(clen),
+      ...u32(offset),
+      ...u16(0),
+    ]);
+    return new Blob([...parts, ...index, end]);
+  }
+  function xStyles() {
+    const fonts = [
+      ["17394C", 10, false],
+      ["FFFFFF", 15, true],
+      ["D9F3ED", 10, false],
+      ["FFFFFF", 10, true],
+      ["006C63", 10, true],
+    ];
+    const fills = ["", "", "11344A", "10766F", "EAF5F6", "D5F4E9"];
+    const styles = [
+      [0, 0, 0],
+      [1, 2, 0],
+      [2, 2, 0],
+      [3, 3, 0],
+      [0, 4, 0],
+      [0, 0, 3],
+      [0, 4, 3],
+      [0, 0, 10],
+      [0, 4, 10],
+      [4, 5, 0],
+    ];
+    return (
+      xmlStart +
+      `<styleSheet xmlns="${mainNS}"><fonts count="${fonts.length}">${fonts.map(([c, s, b]) => `<font>${b ? "<b/>" : ""}<sz val="${s}"/><color rgb="FF${c}"/><name val="Calibri"/></font>`).join("")}</fonts>
+    <fills count="${fills.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills
+      .slice(2)
+      .map(
+        (col) =>
+          `<fill><patternFill patternType="solid"><fgColor rgb="FF${col}"/><bgColor indexed="64"/></patternFill></fill>`,
+      )
+      .join("")}</fills>
+    <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+    <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+    <cellXfs count="${styles.length}">${styles.map(([f, b, n], i) => `<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" ${i === 3 ? 'wrapText="1"' : 'shrinkToFit="1"'}/></xf>`).join("")}</cellXfs>
+    <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+    );
+  }
+  function xCell(x, ref, style) {
+    if (typeof x === "number" && Number.isFinite(x))
+      return `<c r="${ref}" s="${style}"><v>${x}</v></c>`;
+    const t = String(x ?? "");
+    if (t.length > 32767)
+      throw Error("A label exceeds the Excel text limit. Export the TSV instead.");
+    const v = esc(
+      t
+        .replace(/_x[\da-f]{4}_/gi, (m) => "_x005F_" + m.slice(1))
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "�"),
+    );
+    return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${v}</t></is></c>`;
+  }
+  function* xSheet({ name, note, cols, widths, rows, percent = [], bars = [] }) {
+    const col = (n) => String.fromCharCode(65 + n),
+      last = col(cols.length - 1);
+    const top = [["KmerSutra    /    " + name], [s.id + "    ·    " + note], cols];
+    const rowXML = (values, i, h, style) =>
+      `<row r="${i}" ht="${h}" customHeight="1">${values.map((v, j) => xCell(v, col(j) + i, style(v, j))).join("")}</row>`;
+    yield (
+      xmlStart +
+      `<worksheet xmlns="${mainNS}"><sheetPr><tabColor rgb="FF10766F"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${top.map((v, i) => rowXML(v, i + 1, [32, 23, 32][i], () => i + 1)).join("")}`
+    );
+    let i = 3,
+      block = "";
+    for (const row of rows) {
+      if (++i > 1048576) throw Error("Too many rows for Excel. Split by sample.");
+      const band = i % 2;
+      block += rowXML(row, i, 20, (v, j) =>
+        v === "Reported"
+          ? 9
+          : percent.includes(j)
+            ? 7 + band
+            : typeof v === "number" && Number.isInteger(v)
+              ? 5 + band
+              : band
+                ? 4
+                : 0,
+      );
+      if (block.length > 200000) {
+        yield block;
+        block = "";
+      }
+    }
+    yield (
+      block +
+      `</sheetData><autoFilter ref="A3:${last}${i}"/><mergeCells count="2"><mergeCell ref="A1:${last}1"/><mergeCell ref="A2:${last}2"/></mergeCells>`
+    );
+    if (i > 3)
+      for (const [k, n] of bars.entries()) {
+        yield `<conditionalFormatting sqref="${col(n)}4:${col(n)}${i}"><cfRule type="dataBar" priority="${k + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FF8FD5C9"/></dataBar></cfRule></conditionalFormatting>`;
+      }
+    yield '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.5" header="0.15" footer="0.2"/><pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  }
+  function sheetsForSample() {
+    const sheets = [],
+      r = selectedRow(),
+      a = assembly(),
+      total = totals(result.rows);
+    const add = (name, note, cols, widths, rows, percent = [], bars = []) =>
+      sheets.push({ name, note, cols, widths, rows, percent, bars });
+    const all = [...result.rows].sort(rankOrder);
+    add(
+      "Summary",
+      "Exploratory replay    ·    " + audit.version,
+      ["Measure", "Value", "Interpretation"],
+      [30, 38, 94],
+      [
+        [
+          "Source",
+          audit.kind,
+          "Original evidence remains unchanged. Reporting rules apply to all rows.",
+        ],
+        [
+          "Labels",
+          all.length,
+          "All rows for the selected sample, including labels with zero hits.",
+        ],
+        ["Reported rows", total.count, "Labels retained by the active reporting rules."],
+        ["Reported names", total.names, "Distinct mapped names among the reported rows."],
+        ["Selected label", r.name, r.clade],
+        ["Selected call", r.call, r.reason],
+        [
+          "Coordinates",
+          "1-based, inclusive",
+          "Read tracks are previews. Counts and distributions use all available observations.",
+        ],
+        [
+          "Read identifiers",
+          audit.read_ids ? "Included" : "Omitted",
+          "Sequence numbers are local to one panel row. Base strings are omitted.",
+        ],
+        [
+          "Positive IDs",
+          "Per k and pooled",
+          "Caller uses the maximum per k. Hit distribution pools IDs across lengths.",
+        ],
+        ["Reference", a?.id || "Unavailable", audit.coordinates],
+        ...(a
+          ? [
+              ["Assembly length (bp)", a.length, "Includes contigs with no marker placements."],
+              [
+                "Unique footprint (bp)",
+                a.unique,
+                "Union of reference bases in markers with exactly one position.",
+              ],
+              [
+                "Possible footprint (bp)",
+                a.covered,
+                "Union including all repeated loci. Marker breadth cannot measure sequencing depth.",
+              ],
+              [
+                "Unplaced markers",
+                a.unplaced,
+                "A repeated marker cannot assign a read to a particular copy.",
+              ],
+            ]
+          : []),
+      ],
+    );
+    add(
+      "Evidence",
+      "All panel rows at active settings",
+      [
+        "Panel label",
+        "Clade",
+        "Mapped name",
+        "Status",
+        "Distinct markers",
+        "Positive IDs (max per k)",
+        "Total hits",
+        "Exact hits",
+        "Fuzzy hits",
+        "Best k",
+        "k values",
+        "Signal score",
+        "Share of maximum",
+        "Active call",
+        "Layer",
+        "Reason",
+        "Initial call",
+        "Initial layer",
+        "Change",
+        "Failed checks",
+        "Expected",
+        "Genus leader",
+      ],
+      [37, 21, 34, 23, 19, 18, 16, 15, 15, 12, 12, 14, 15, 37, 33, 48, 37, 31, 14, 40, 13, 30],
+      all.map((x) => [
+        x.name,
+        x.clade,
+        x.species,
+        colours[category(x)][0],
+        x.n_unique_kmers,
+        x.n_positive_sequences,
+        x.n_hits,
+        x.n_exact_hits,
+        x.n_fuzzy_hits,
+        x.best_k,
+        x.n_k_values_positive,
+        x.signal_confidence_score,
+        maxMarkers ? x.share : "",
+        x.call,
+        x.layer,
+        x.reason,
+        x.baseline[0],
+        x.baseline[1],
+        x.change,
+        x.failed.join(" | "),
+        expected ? (expected.has(x.species) ? "Yes" : "No") : "",
+        x.primary?.name,
+      ]),
+      [12],
+      [4, 6],
+    );
+    add(
+      "Rules",
+      "Fractional rules are stored as proportions",
+      ["Reporting parameter", "Initial", "Active", "Setting"],
+      [48, 34, 34, 24],
+      Object.keys(p).map((key) => [
+        key,
+        reference[key],
+        p[key],
+        p[key] === reference[key] ? "Unchanged" : "Changed",
+      ]),
+    );
+    const sizes = all.flatMap((x) =>
+      (x.lengths.length
+        ? x.lengths
+        : (x.sizes || []).map(([k, e, f]) => [k, null, null, e + f, e, f])
+      ).map((row) => [x.name, x.clade, ...row]),
+    );
+    if (sizes.length)
+      add(
+        "Marker lengths",
+        "Blank cells indicate unavailable counts",
+        ["Panel label", "Clade", "k", "Markers", "Positive IDs", "Hits", "Exact", "Fuzzy"],
+        [39, 23, 12, 18, 17, 18, 18, 18],
+        sizes,
+        [],
+        [5],
+      );
+    if (audit.tracks) {
+      add(
+        "Hit distribution",
+        "All positive sequence IDs, pooled across lengths",
+        ["Panel label", "Clade", "Hits per ID", "Number of IDs"],
+        [42, 32, 24, 25],
+        all.flatMap((x) => x.distribution.map((pair) => [x.name, x.clade, ...pair])),
+        [],
+        [3],
+      );
+      add(
+        "Read preview",
+        r.name + "    ·    retained intervals only",
+        [
+          "Sequence",
+          "Length (bp)",
+          "Hits on ID",
+          "Shown",
+          "Start",
+          "End",
+          "k",
+          "Mismatches",
+          "Marker",
+        ],
+        [38, 17, 16, 14, 14, 14, 12, 17, 15],
+        r.tracks.flatMap((t) =>
+          t.spans.map(([pos, k, err, id]) => [
+            t.id,
+            t.length,
+            t.total,
+            t.spans.length,
+            pos + 1,
+            pos + k,
+            k,
+            err,
+            id ? "M" + id : "",
+          ]),
+        ),
+      );
+    }
+    if (a) {
+      const note = r.name + "    ·    " + a.id;
+      add(
+        "Contigs",
+        note,
+        [
+          "Rank",
+          "Contig",
+          "Length (bp)",
+          "Placements",
+          "Unique bp",
+          "All loci bp",
+          "Unique breadth",
+          "Possible breadth",
+        ],
+        [11, 38, 20, 18, 16, 16, 18, 20],
+        a.contigs.map((c, i) => [
+          i + 1,
+          c.name,
+          c.length,
+          c.spans.length,
+          c.unique,
+          c.covered,
+          c.unique / c.length,
+          c.covered / c.length,
+        ]),
+        [6, 7],
+        [7],
+      );
+      const copies = new Map();
+      function* positions() {
+        for (const c of a.contigs)
+          for (const [pos, k, id, strand, n] of c.spans)
+            yield [
+              c.name,
+              "M" + id,
+              pos + 1,
+              pos + k,
+              k,
+              strand,
+              n,
+              n === 1 ? "Unique" : "Repeated",
+            ];
+      }
+      for (const c of a.contigs) for (const [, , id, , n] of c.spans) copies.set(id, n);
+      add(
+        "Markers",
+        note,
+        ["Marker", "k", "Exact query hits", "Fuzzy query hits", "Possible positions", "Placement","Panel word SHA-256"],
+        [18, 12, 22, 22, 22, 25,77],
+        r.markers.map((v, i) => [
+          "M" + (i + 1),
+          ...v.slice(0,3),
+          copies.get(i + 1) || 0,
+          !copies.has(i + 1) ? "Unplaced" : copies.get(i + 1) === 1 ? "Unique" : "Repeated",
+          v[3]||"",
+        ]),
+      );
+      add(
+        "Positions",
+        note,
+        ["Contig", "Marker", "Start", "End", "k", "Strand", "Copies", "Placement"],
+        [42, 17, 17, 17, 12, 12, 14, 20],
+        positions(),
+      );
+    }
+    add(
+      "Provenance",
+      "SHA-256 of the input files",
+      ["Input", "SHA-256"],
+      [35, 87],
+      [...Object.entries(audit.sha256), ...(a ? [["Selected reference · " + a.id, a.sha256]] : [])],
+    );
+    return sheets;
+  }
+  function exportWorkbook() {
+    try {
+      const sheets = sheetsForSample(),
+        mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+      const relationships = (items) =>
+        xmlStart +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        items
+          .map(
+            ([type, target], j) =>
+              `<Relationship Id="rId${j + 1}" Type="${relNS}/${type}" Target="${target}"/>`,
+          )
+          .join("") +
+        "</Relationships>";
+      const records = [
+        [
+          "[Content_Types].xml",
+          [
+            xmlStart +
+              `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${mime}.worksheet+xml"/>`).join("")}</Types>`,
+          ],
+        ],
+        ["_rels/.rels", [relationships([["officeDocument", "xl/workbook.xml"]])]],
+        ["xl/styles.xml", [xStyles()]],
+        [
+          "xl/workbook.xml",
+          [
+            xmlStart +
+              `<workbook xmlns="${mainNS}" xmlns:r="${relNS}"><sheets>${sheets.map(({ name }, i) => `<sheet name="${esc(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`,
+          ],
+        ],
+        [
+          "xl/_rels/workbook.xml.rels",
+          [
+            relationships([
+              ...sheets.map((_, i) => ["worksheet", "worksheets/sheet" + (i + 1) + ".xml"]),
+              ["styles", "styles.xml"],
+            ]),
+          ],
+        ],
+        ...sheets.map((sheet, i) => ["xl/worksheets/sheet" + (i + 1) + ".xml", xSheet(sheet)]),
+      ];
+      save("evidence.xlsx", packFiles(records), mime + ".sheet");
+    } catch (e) {
+      modal("Workbook unavailable", "<p>" + esc(e.message) + "</p>");
+    }
+  }
+
+  function reportPages() {
+    const r = selectedRow(),
+      t = totals(result.rows),
+      a = assembly(),
+      q = currentTrack(),
+      c = contig();
+    const head = (
+      title,
+      idx,
+    ) => `<div class="rphead"><strong>KmerSutra</strong><span>${esc(title)}</span><b>${esc(audit.version)}　 /　0${idx}</b></div>
+        <h2>${esc(s.id)}</h2><div class="rpsub">${esc(data.title || "Species evidence")}　 /　${esc(audit.kind)}　 /　Exploratory replay</div>`;
+    const foot = `<div class="rpfoot">Evidence SHA-256　 ${esc(audit.sha256.evidence)}<br>Original files unchanged. Settings apply to all panel rows for this sample.</div>`;
+    const top = [...result.rows].sort(rankOrder).slice(0, 10);
+    const table = `<table><thead><tr><th style="width:33%">Panel label</th><th style="width:16%">Distinct markers</th><th style="width:12%">IDs¹</th><th style="width:14%">Hits</th><th style="width:8%">Best k</th><th style="width:17%">Decision</th></tr></thead>
+        <tbody>${top.map((x) => `<tr><td>${esc(trim(x.name, 26))}</td><td><span class="rpbar" style="width:${100 * x.share}%;background:${tone(x)}"></span><b style="position:relative">${fmt(x.n_unique_kmers)}</b></td><td>${fmt(x.n_positive_sequences)}</td><td>${fmt(x.n_hits)}</td><td>${fmt(x.best_k)}</td><td style="color:${colours[category(x)][3]}">${esc(colours[category(x)][0])}</td></tr>`).join("")}</tbody></table>`;
+    const settingsGrid = Object.entries(p)
+      .map(([k, v]) => `<div><span>${esc(k)}</span> <b>${esc(v)}</b></div>`)
+      .join("");
+    let out = `<article>${head("Evidence summary", 1)}
+        <div class="rpstats">${triple([
+          [fmt(t.count) + " / " + fmt(result.rows.length), "Reported rows"],
+          [fmt(t.names), "Reported names"],
+          [fmt(r.n_unique_kmers), "Selected markers"],
+        ])}</div>
+        ${expected ? "<p>Expected names recovered　" + fmt(t.recovered) + " / " + fmt(expected.size) + "　 ·　 Additional names　" + fmt(t.extra) + "</p>" : ""}
+        <h3>Strongest panel rows　·　${top.length} of ${fmt(result.rows.length)}</h3>${table}
+        <p>¹ Maximum positive identifiers for any single k. Bar lengths are relative to the largest marker count in this sample. See the workbook for every row, including those with zero hits.</p>
+        <h3>Selected label　 /　${esc(r.name)}</h3>
+        <p>${esc(r.clade)}　 ·　 ${esc(r.call)}　 ·　 ${esc(r.layer)}<br>${esc(r.reason.replaceAll("_", " "))}${r.failed.length ? "　 ·　 Failed checks　 " + esc(r.failed.join(", ")) : ""}</p>
+        <h3>Active rules　 /　fractions as proportions</h3><div class="rpgrid">${settingsGrid}</div>${foot}</article>`;
+    if (a) {
+      const m = c.spans[selectedPlacement];
+      out += `<article>${head("Genome browser", 2)}<h3>${esc(r.name)}　 /　${esc(a.id)}</h3>
+            <div class="rpstats">${triple([
+              [fmt(a.length), "Assembly bp"],
+              [fmt(a.contigs.length), "Contigs"],
+              [precisePct(a.covered, a.length), "Possible marker breadth"],
+            ])}</div>
+            <div class="rpcols"><div>${ring(a)}</div><div><h3>Observed markers</h3>
+            <p><b style="color:${marine}">${fmt(a.single)} uniquely placed</b><br><b style="color:${purple}">${fmt(a.multi)} with repeated loci</b><br>${fmt(a.unplaced)} unplaced</p>
+            <p>${fmt(a.unique)} bp (${precisePct(a.unique, a.length)}) overlap markers with one location. All possible placements together cover ${fmt(a.covered)} bp.</p>
+            <p>Blue arcs represent separate contigs ranked by length. Orange marks the selection. ${a.contigs.length > 22 ? "Grey pools " + fmt(a.contigs.length - 22) + " further contigs." : ""}</p></div></div>
+            <h3>${esc(c.name)}　 /　${fmt(c.length)} bp　 /　${fmt(c.spans.length)} placements</h3>
+            ${printTrace(c, true)}
+            <p>${m ? "M" + m[2] + "　 ·　 " + coords(m[0], m[1]) + "　 ·　 k " + m[1] + "　 ·　 " + m[4] + " possible position(s)" : "No placement on this contig."}</p>
+            <p>${a.origin === "panel" ? "Recorded panel source." : "External comparison only."} Positions refer to the panel word. Repeated markers cannot resolve which copy supported a read. The breadth calculation merges overlapping intervals, includes contigs without hits and measures marker footprint only.</p>
+            <div class="rpfoot">Assembly SHA-256　 ${esc(a.sha256)}</div>${foot}</article>`;
+    }
+    if (r.distribution?.length) {
+      out += `<article>${head("Read browser", a ? 3 : 2)}<h3>${esc(r.name)}　 /　${fmt(r.n_hits)} query hits</h3>
+        <div class="rpstats">${triple([
+          [fmt(r.distribution.reduce((n, b) => n + b[1], 0)), "Positive IDs across k"],
+          [fmt(r.n_exact_hits), "Exact hits"],
+          [fmt(r.n_fuzzy_hits), "Fuzzy hits"],
+        ])}</div>
+        <h3>Hits per positive ID　 /　log scale</h3><div class="rpviolin">${violin(r)}</div>
+        <p>Dots show observed hit counts. Width represents smoothed frequency across all positive sequence IDs. Orange marks the selected example where available.</p>
+        <h3>Hits by marker length</h3><div class="rpchart">${sizeChart(r)}</div>
+        ${
+          q
+            ? `<h3>${esc(q.id)}　 /　${q.length ? fmt(q.length) + " bp" : "length unknown"}　 /　${fmt(q.spans.length)} of ${fmt(q.total)} intervals</h3>
+        ${printTrace(q, false)}<p>Selected hit　 ${coords(q.spans[selectedHit][0], q.spans[selectedHit][1])}　 ·　 k ${q.spans[selectedHit][1]}　 ·　 ${q.spans[selectedHit][2]} mismatch(es).</p>`
+            : ""
+        }
+        <p>Examples are bounded previews. Coordinates are 1-based and inclusive. When length is unknown the axis ends at the last known hit. Nucleotide strings are excluded from this report.</p>${foot}</article>`;
+    }
+    return out;
+  }
+  function printTrace(group, genomic) {
+    const saved = region;
+    if ((mode === "genome") !== genomic || mode === "overview") region = null;
+    try {
+      const box = document.createElement("div");
+      box.innerHTML = linear(group.spans, group.length || group.end, genomic);
+      const graph = box.querySelector("svg");
+      // Bound the printed height while keeping the full horizontal scale legible.
+      const parts = graph.getAttribute("viewBox").split(" ").map(Number);
+      const cut = parts[3] > (genomic ? 156 : 200);
+      if (cut) {
+        parts[3] = genomic ? 156 : 200;
+        graph.setAttribute("viewBox", parts.join(" "));
+      }
+      return (
+        '<div class="rptrace">' +
+        graph.outerHTML +
+        "</div>" +
+        (cut
+          ? "<p>Upper lanes shown. The workbook contains the complete retained interval table.</p>"
+          : "")
+      );
+    } finally {
+      region = saved;
+    }
+  }
+  function preparePrint() {
+    if (!result) return;
+    if (!$("printout"))
+      document.body.insertAdjacentHTML("beforeend", '<section id="printout"></section>');
+    html("printout", reportPages());
+  }
+  function printReport() {
+    if ($("modal").open) $("modal").close();
+    preparePrint();
+    window.print();
+  }
+  function wireExports() {
+    $("excel").onclick = exportWorkbook;
+    $("pdf").onclick = printReport;
+    window.addEventListener("beforeprint", preparePrint);
+    window.addEventListener("afterprint", () => $("printout")?.remove());
+  }
+</script>
+<style>
+  #printout {
+    display: none;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 14mm 15mm;
+  }
+  @media print {
+    body > :not(#printout) {
+      display: none !important;
+    }
+    body,
+    html {
+      background: white !important;
+      font-family: Arial, sans-serif !important;
+      margin: 0;
+      padding: 0;
+    }
+    #printout {
+      display: block;
+      color: #123247;
+      font-size: 10pt;
+      line-height: 1.45;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    #printout article {
+      break-after: page;
+      overflow-wrap: anywhere;
+    }
+    #printout article:last-child {
+      break-after: auto;
+    }
+    .rphead {
+      display: flex;
+      align-items: baseline;
+      gap: 6mm;
+      background: #11344a;
+      color: white;
+      padding: 3mm 5mm;
+      border-bottom: 1.1mm solid #159787;
+    }
+    .rphead strong {
+      font-size: 16pt;
+    }
+    .rphead b {
+      margin-left: auto;
+      font-size: 9pt;
+    }
+    #printout h2 {
+      margin: 3.6mm 0 0;
+      font-size: 15pt;
+    }
+    #printout h3 {
+      font-size: 11pt;
+      color: #006f67;
+      margin: 3mm 0 1.4mm;
+    }
+    .rpsub,
+    #printout p {
+      font-size: 9pt;
+      color: #416076;
+      line-height: 1.35;
+      margin: 1.5mm 0;
+    }
+    .rpstats {
+      padding: 2.1mm 4mm;
+      background: #eaf5f5;
+      margin: 2mm 0;
+    }
+    .rpstats .pairs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 0;
+    }
+    .rpstats .pairs b {
+      font-size: 16pt;
+      display: block;
+    }
+    .rpstats .pairs small {
+      font-size: 9pt;
+    }
+    #printout table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 0;
+      table-layout: fixed;
+    }
+    #printout td,
+    #printout th {
+      position: relative;
+      font-size: 8.5pt;
+      text-align: right;
+      padding: 1.1mm;
+      white-space: normal;
+      line-height: 1.28;
+    }
+    #printout th {
+      background: #eaf2f6;
+      color: #17384a;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    #printout td:nth-child(n + 2):nth-child(-n + 5) {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #printout td:first-child,
+    #printout th:first-child {
+      text-align: left;
+    }
+    .rpbar {
+      position: absolute;
+      left: 0;
+      top: 1.1mm;
+      bottom: 1.1mm;
+      opacity: 0.22;
+    }
+    .rpgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1mm 5mm;
+      font-size: 8.2pt;
+    }
+    .rpgrid div {
+      background: #edf4f6;
+      display: flex;
+      justify-content: space-between;
+      gap: 2mm;
+      padding: 0.8mm 1.4mm;
+    }
+    .rpfoot {
+      margin-top: 3mm;
+      padding-top: 1.9mm;
+      border-top: 1px solid #adcace;
+      font-size: 8pt;
+      color: #4f6978;
+      overflow-wrap: anywhere;
+    }
+    .rpcols {
+      display: grid;
+      grid-template-columns: 51% 1fr;
+      gap: 6mm;
+      align-items: center;
+    }
+    .rpcols svg {
+      width: 100%;
+    }
+    .rptrace svg {
+      display: block;
+      width: 100%;
+      max-height: 42mm;
+      overflow: hidden;
+    }
+    .rpchart svg,
+    .rpviolin svg {
+      display: block;
+      margin: auto;
+      width: 96mm;
+      max-height: 42mm;
+    }
+  }
+</style>

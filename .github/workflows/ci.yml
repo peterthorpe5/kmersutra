@@ -41,6 +41,7 @@ jobs:
         run: python -m ruff check kmersutra tests scripts benchmarks/paper KmerSutra_read_metrics kmersutra_ai_validation
       - name: Unit tests with a symlinked temporary directory
         run: |
+          node --version
           scratch="$(mktemp -d "$RUNNER_TEMP/kmersutra.XXXXXXXX")"
           mkdir "$scratch/private"
           ln -s "$scratch/private" "$scratch/alias"

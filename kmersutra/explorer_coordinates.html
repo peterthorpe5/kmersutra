@@ -1,0 +1,1045 @@
+<style>
+  #navigation {
+    padding: 9px 13px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #tools {
+    gap: 5px;
+  }
+  #tools button {
+    background: transparent;
+    border: 0;
+    color: #4e677c;
+    padding: 8px 12px;
+  }
+  #tools button[aria-pressed="true"] {
+    background: #12374e;
+    color: white;
+  }
+  #tools button:hover {
+    background: #e3f6f4;
+    color: #036c64;
+  }
+  #excel {
+    border-color: #c1dfd9;
+    color: #00665b;
+    background: #effbf8;
+  }
+  #coordinates,
+  .coordCol {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .coordHead {
+    padding: 12px 18px;
+    flex-wrap: wrap;
+  }
+  .coordHead h2 {
+    font-size: 18px;
+    font-style: italic;
+    overflow-wrap: anywhere;
+  }
+  .coordHead label,
+  .coordHeading label {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .coordHead select {
+    max-width: min(340px, 70vw);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .coordGrid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .coordBody {
+    padding: 17px 19px;
+    min-width: 0;
+  }
+  .coordBody .note {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .coordHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .coordHeading h2 {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .coordHeading select {
+    max-width: min(245px, 64vw);
+  }
+  .coordBody .pairs {
+    gap: 10px 16px;
+    padding: 8px 0;
+  }
+  .coordBody .pairs b {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  .coordBody .pairs small {
+    font-size: 12px;
+    display: block;
+  }
+  #circle {
+    max-width: 510px;
+    margin: auto;
+  }
+  [data-act],
+  [data-tip].active {
+    cursor: pointer;
+  }
+  svg [data-act]:hover,
+  svg [data-act]:focus-visible {
+    filter: brightness(0.82);
+    outline: 0;
+  }
+  svg [data-act]:focus-visible path,
+  svg [data-act]:focus-visible rect {
+    stroke: #132d41;
+    stroke-width: 1.6;
+  }
+  #coordinates select {
+    min-width: 0;
+  }
+  #coordinates button {
+    font-size: 12px;
+  }
+  #coordinates .legend {
+    margin: 8px 0;
+  }
+  .coordBody .scroll {
+    max-height: 315px;
+    border: 1px solid #e5ecf0;
+    border-radius: 8px;
+  }
+  .coordBody td,
+  .coordBody th {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .coordBody tr[data-act]:hover,
+  .coordBody tr.marked {
+    background: #e3f5f3;
+  }
+  .coordBody .scroll.stacks {
+    max-height: 325px;
+    border: 0;
+  }
+  .coordBody .strip {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .strip button {
+    padding: 5px 8px;
+  }
+  .strip input[type="range"] {
+    flex: 1;
+    width: 90px;
+    min-width: 60px;
+  }
+  .pillrow {
+    border: 1px solid #dce9ee;
+    border-radius: 9px;
+    background: #f5f9fb;
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    margin-top: 8px;
+  }
+  .pillrow .note {
+    margin: 3px 0 0;
+  }
+  .pillrow .between {
+    flex-wrap: wrap;
+  }
+  .track-base {
+    font:
+      13px/1.75 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+    background: #fff;
+    padding: 8px 10px;
+    border-radius: 7px;
+    margin-top: 7px;
+  }
+  .track-base mark {
+    background: #ffdbba;
+    color: #8e3806;
+    font-weight: bold;
+  }
+  #coordinates .axisValue {
+    font-size: 11px;
+    font-weight: 600;
+    color: #486278;
+  }
+  .trackNote {
+    padding: 20px 23px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .trackNote p {
+    margin-top: 7px;
+  }
+  .selectGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(230px, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .rowLink {
+    color: var(--accent);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0 !important;
+    max-width: 225px;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  tr.marked .rowLink {
+    color: #a7420e;
+  }
+  #coordinates svg {
+    touch-action: pan-y;
+  }
+  #coordinates table {
+    min-width: 0;
+    width: 100%;
+  }
+  #coordinates th {
+    position: sticky;
+    top: 0;
+  }
+  #coordinates details summary {
+    font-size: 12px;
+    color: #25495e;
+    padding: 6px 0;
+  }
+  .coordBody .track-base.scroll {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 218px;
+  }
+  .coordBody .axisValue,
+  .coordBody .note {
+    overflow-wrap: anywhere;
+  }
+  .coordBody .pairs {
+    margin: 0 0 5px;
+  }
+  #coordinates svg {
+    display: block;
+    width: 100%;
+  }
+  #coordinates .strip button {
+    min-width: 30px;
+  }
+  @media (max-width: 1190px) {
+    .coordGrid,
+    .selectGrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .coordBody {
+      padding: 15px;
+    }
+    .coordHead {
+      gap: 9px;
+    }
+    .coordHeading {
+      gap: 6px;
+    }
+    #circle {
+      max-width: 450px;
+    }
+    .coordBody svg.chartD {
+      max-width: 540px;
+      margin: auto;
+    }
+  }
+  @media (max-width: 740px) {
+    #navigation {
+      padding: 9px 10px;
+    }
+    #tools {
+      justify-content: space-between;
+      flex: 1;
+      gap: 4px;
+    }
+    #tools button {
+      font-size: 12px;
+      white-space: nowrap;
+      padding: 8px;
+    }
+    #navigation > .row {
+      margin-left: auto;
+    }
+    .coordBody,
+    .coordHead {
+      padding: 12px;
+    }
+    .coordBody .pairs b {
+      font-size: 16px;
+    }
+    .coordBody .pairs small {
+      font-size: 11px;
+    }
+    .coordHead label {
+      display: grid;
+      gap: 5px;
+      width: 100%;
+    }
+    .coordHead select {
+      max-width: 100%;
+      width: 100%;
+    }
+    .coordGrid {
+      gap: 12px;
+    }
+    .coordBody .note {
+      font-size: 11.5px;
+    }
+  }
+</style>
+<script>
+  "use strict";
+  let mode = "overview",
+    lastRow,
+    assemblyIndex = 0,
+    contigIndex = 0,
+    selectedHit = 0,
+    selectedPlacement = 0;
+  let region = null,
+    locationPage = 0,
+    readPage = 0;
+  const marine = "#007f75",
+    purple = "#795bb5",
+    amber = "#ce5e19",
+    navy = "#15364d";
+  const ksColours = ["#008477", "#3571b6", "#7858b2", "#b26218", "#a14276", "#4d7b40"];
+  const triple = (pairs) =>
+    '<div class="pairs">' +
+    pairs.map(([v, n]) => `<div><b>${esc(v)}</b><small>${esc(n)}</small></div>`).join("") +
+    "</div>";
+  const button = (act, title, other = "") =>
+    `<button type="button" data-act="${act}" ${other}>${esc(title)}</button>`;
+  const control = (action, n, title) =>
+    `data-act="${action}" data-index="${n}" tabindex="0" role="button" aria-label="${esc(title)}" data-tip="${esc(title)}"`;
+  const selectedRow = () => result.rows[focus];
+  const assembly = () => selectedRow().assemblies?.[assemblyIndex];
+  const contig = () => assembly()?.contigs[contigIndex];
+  const currentTrack = () => selectedRow().tracks[trackIndex];
+  const precisePct = (n, d) =>
+    d === 0
+      ? "—"
+      : n > 0 && n / d < 0.00001
+        ? "<0.001%"
+        : fmt(Math.round((n / d) * 100000) / 1000) + "%";
+  const coords = (start, k) => fmt(start + 1) + "–" + fmt(start + k) + " bp";
+  const sizeKey = (r, k) =>
+    ksColours[r.sizes.findIndex((a) => a[0] === k) % ksColours.length] || marine;
+  function selectLinkedLocus(r) {
+    contigIndex = selectedPlacement = 0;
+    const a = assembly();
+    if (!a) return;
+    const observed = new Set(r.tracks.flatMap((t) => t.spans.map((sp) => sp[3])));
+    const first = a.contigs.findIndex((c) => c.spans.length);
+    for (const [i, c] of a.contigs.entries()) {
+      const j = c.spans.findIndex((sp) => observed.has(sp[2]));
+      if (j >= 0) {
+        contigIndex = i;
+        selectedPlacement = j;
+        return;
+      }
+    }
+    contigIndex = Math.max(0, first);
+  }
+  function resetRegion() {
+    region = null;
+    locationPage = Math.floor(selectedPlacement / 8);
+    readPage = Math.floor(selectedHit / 8);
+  }
+  function switchBrowser(next) {
+    mode = next;
+    resetRegion();
+    renderBrowser();
+    if (mode === "overview") {
+      draw();
+      details();
+    }
+    $("navigation").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderBrowser() {
+    if (!result) return;
+    const r = selectedRow();
+    if (lastRow !== s.rows[r.i]) {
+      lastRow = s.rows[r.i];
+      assemblyIndex = selectedHit = 0;
+      selectLinkedLocus(r);
+      resetRegion();
+    }
+    tabs("tools", "browser", mode);
+    $("overview").hidden = mode !== "overview";
+    $("coordinates").hidden = mode === "overview";
+    if (mode === "overview") return;
+    const available = result.rows
+      .filter((row) => row.n_hits || row.assemblies?.length || row.i === focus)
+      .sort(rankOrder);
+    const choose = available
+      .map((row) =>
+        option(row.i, row.name + " · " + row.clade + (row.assemblies?.length ? " · Ref" : "")),
+      )
+      .join("");
+    const msg =
+      mode === "genome"
+        ? esc(audit.coordinates) +
+          " Use matching --support and --panel-loci files for a recorded source, or --read-hits and --references for a separate comparison."
+        : "Read positions require the complete hit file. Aggregate counts alone cannot reconstruct query IDs or coordinates. Use --read-hits with kmersutra-explore.";
+    const head = `<section class="card coordHead between"><div><div class="row"><h2>${esc(r.name)}</h2>${badge(r)}</div><p class="note">${esc(r.clade)} · ${fmt(r.n_unique_kmers)} distinct markers · ${fmt(r.n_hits)} hits</p></div>
+    <label>Panel label<select id="selectLabel">${choose}</select></label></section>`;
+    let content;
+    if (mode === "genome" && r.assemblies?.length) content = genomeBrowser(r);
+    else if (mode === "read" && r.n_hits && r.distribution?.length) content = readBrowser(r);
+    else
+      content = `<section class="card trackNote"><h2>${mode === "read" ? "Read positions" : "Reference coordinates"} unavailable</h2><p>${r.n_hits ? msg : "No matches were observed for this panel label."}</p>
+        <p class="note">${available.some((a) => a.assemblies?.length) ? "Select a label marked Ref to see a supplied assembly." : ""}</p></section>`;
+    html("coordinates", head + content);
+    $("selectLabel").value = focus;
+    if ($("assemblyChoice")) $("assemblyChoice").value = assemblyIndex;
+    if ($("contigChoice")) $("contigChoice").value = contigIndex;
+    if ($("readChoice")) $("readChoice").value = trackIndex;
+    $("tooltip").hidden = true;
+  }
+
+  // Arc lengths reflect contig length. The collapsed sector has no invented coordinates.
+  function polar(angle, radius) {
+    return [230 + Math.sin(angle) * radius, 230 - Math.cos(angle) * radius];
+  }
+  function arc(from, to, radius) {
+    const [x, y] = polar(from, radius),
+      [u, v] = polar(to, radius);
+    return `M${x.toFixed(3)} ${y.toFixed(3)} A${radius} ${radius} 0 ${to - from > Math.PI ? 1 : 0} 1 ${u.toFixed(3)} ${v.toFixed(3)}`;
+  }
+  function band(a, b, radius, width, colour, extra = "") {
+    return `<path d="${arc(a, b, radius)}" fill="none" stroke="${colour}" stroke-width="${width}" ${extra}/>`;
+  }
+  function ring(a) {
+    const show = Math.min(22, a.contigs.length);
+    const indices = Array.from({ length: show }, (_, i) => i);
+    if (contigIndex >= show) indices[show - 1] = contigIndex;
+    const parts = indices.map((i) => ({ ...a.contigs[i], index: i }));
+    if (show < a.contigs.length) {
+      const remaining = a.length - parts.reduce((n, c) => n + c.length, 0);
+      parts.push({ name: "Other contigs", length: remaining, index: -1, spans: [] });
+    }
+    const gap = Math.min(0.014, 1 / parts.length),
+      circle = Math.PI * 2 - parts.length * gap;
+    let start = gap / 2,
+      out = "",
+      pin = "";
+    for (const c of parts) {
+      const finish = start + (circle * c.length) / a.length,
+        mid = (start + finish) / 2;
+      const active = c.index === contigIndex,
+        rest = c.index === -1;
+      const desc = rest
+        ? `${a.contigs.length - show} further contigs · choose from the contig list`
+        : `${c.name} · ${fmt(c.length)} bp\n${fmt(c.spans.length)} placements · ${precisePct(c.covered, c.length)} marker breadth`;
+      const tone = active ? amber : rest ? "#c5d2db" : c.index % 2 ? "#85aab8" : "#426c82";
+      out +=
+        `<g ${control(rest ? "other" : "contig", c.index, desc)}>` +
+        band(start, finish, 170, 57, "transparent") +
+        band(start, finish, 195, 14, tone) +
+        band(start, finish, 170, 22, rest ? "#edf1f3" : "#e1f4f0") +
+        band(start, finish, 141, 20, rest ? "#f4f6f7" : "#f1eef9");
+      const tickCount = Math.floor((finish - start) * 25);
+      for (let t = 1; t < tickCount; t++) {
+        const angle = start + ((finish - start) * t) / tickCount;
+        out += line(...polar(angle, 202), ...polar(angle, t % 5 === 0 ? 195 : 198), "#fff");
+      }
+      if (finish - start > 0.096) {
+        const [x, y] = polar(mid, 217);
+        out += label(
+          x,
+          y + 4,
+          rest ? "…" : String(c.index + 1),
+          "middle",
+          12,
+          active ? amber : ink,
+          'font-weight="700"',
+        );
+      }
+      // Merge overlapping arcs for drawing only. The underlying interval list is complete.
+      for (const unique of [true, false]) {
+        let ranges = [];
+        for (const [pos, k, , , copies] of c.spans) {
+          if ((copies === 1) !== unique) continue;
+          // Keep short intervals visible on large chromosomes without changing numeric breadth.
+          const half = Math.max(k / 2, (0.0024 * c.length) / (finish - start));
+          const lo = Math.max(0, pos + k / 2 - half),
+            hi = Math.min(c.length, pos + k / 2 + half);
+          const previous = ranges[ranges.length - 1];
+          if (previous && lo <= previous[1]) previous[1] = Math.max(previous[1], hi);
+          else ranges.push([lo, hi]);
+        }
+        for (const [l, r] of ranges) {
+          out += band(
+            start + ((finish - start) * l) / c.length,
+            start + ((finish - start) * r) / c.length,
+            unique ? 170 : 141,
+            unique ? 22 : 20,
+            unique ? marine : purple,
+          );
+        }
+      }
+      if (active) {
+        const marker = c.spans[selectedPlacement];
+        const direction = marker
+          ? start + ((finish - start) * (marker[0] + marker[1] / 2)) / c.length
+          : mid;
+        const [x, y] = polar(direction, 119);
+        pin =
+          `<g pointer-events="none">` +
+          line(...polar(direction, 117), ...polar(direction, 205), "white") +
+          `<path d="M${x} ${y} L${polar(direction, 205).join(" ")}" stroke="${amber}" stroke-width="2.6" fill="none"/><circle cx="${x}" cy="${y}" r="5.5" fill="${amber}" stroke="white" stroke-width="2"/></g>`;
+      }
+      out += "</g>";
+      start = finish + gap;
+    }
+    const c = contig();
+    out +=
+      label(
+        230,
+        181,
+        `CONTIG ${contigIndex + 1} OF ${a.contigs.length}`,
+        "middle",
+        11,
+        amber,
+        'font-weight="700" letter-spacing=".7"',
+      ) +
+      label(230, 211, trim(c.name, 17), "middle", 20, navy, 'font-weight="bold"') +
+      label(230, 233, fmt(c.length) + " bp", "middle", 14) +
+      label(230, 266, precisePct(c.covered, c.length), "middle", 26, marine, 'font-weight="bold"') +
+      label(230, 283, "marker breadth", "middle", 12);
+    return svg(460, 460, "Contigs with unique and repeated marker intervals", out + pin);
+  }
+  function genomeBrowser(r) {
+    const a = assembly(),
+      c = contig(),
+      marker = c.spans[selectedPlacement];
+    const opt = r.assemblies.map((b, i) => option(i, b.id)).join("");
+    let choices = a.contigs
+      .map((v, i) =>
+        option(i, `${i + 1} · ${v.name} · ${fmt(v.length)} bp · ${fmt(v.spans.length)} loci`),
+      )
+      .join("");
+    const left = `<section class="card coordBody"><div class="coordHeading"><h2>${a.origin === "panel" ? "Panel source" : "External reference"}</h2>
+        <select aria-label="Reference assembly" id="assemblyChoice">${opt}</select></div>
+        ${triple([
+          [fmt(a.length), "Assembly bp"],
+          [fmt(a.contigs.length), "Contigs"],
+          [precisePct(a.covered, a.length), "Marker breadth"],
+        ])}
+        <div id="circle">${ring(a)}</div>
+        <div class="legend">${keyDot("Contigs", "#426c82")}${keyDot("Unique locus", marine)}${keyDot("Repeated loci", purple)}${keyDot("Selection", amber)}</div>
+        <p class="note"><b>${esc(audit.coordinates)}</b> Select a sector to inspect the contig. Contigs are ranked by length. Very short hits are widened for display. Gaps separate records and imply no physical order. ${a.contigs.length > 22 ? "The grey sector pools " + fmt(a.contigs.length - 22) + " unshown contigs. Pick any from the list." : ""}</p>
+        <div class="pillrow"><b>${fmt(a.covered)} of ${fmt(a.length)} bp</b> overlap at least one marker position.
+        <p class="note">${fmt(a.unique)} bp (${precisePct(a.unique, a.length)}) remain using uniquely placed markers alone. Marker breadth measures the union of possible marker positions. Sequencing depth and genome recovery require separate evidence.</p></div></section>`;
+    let right = `<div class="coordCol"><section class="card coordBody">
+        <div class="coordHeading"><h2>Contig detail</h2>${button("ringSvg", "Circle SVG ↓")}</div>
+        <select aria-label="Select any contig" style="width:100%" id="contigChoice">${choices}</select>
+        ${triple([
+          [fmt(c.length), "Contig bp"],
+          [fmt(c.spans.length), "Placements"],
+          [fmt(c.covered), "Covered bp"],
+        ])}
+        ${linear(c.spans, c.length, true)}
+        ${marker ? markerPanel(r, marker, true) : '<p class="reason">No marker from this row was placed on this contig. Its length still contributes to the assembly total.</p>'}
+        </section>
+        <section class="card coordBody"><div class="coordHeading"><h2>Marker placement</h2><span class="tag">${fmt(a.placements)} loci</span></div>
+        ${triple([
+          [fmt(a.single), "Unique"],
+          [fmt(a.multi), "Repeated"],
+          [fmt(a.unplaced), "Unplaced"],
+        ])}
+        <div style="display:flex;overflow:hidden;height:10px;border-radius:5px">${[
+          [a.single, marine],
+          [a.multi, purple],
+          [a.unplaced, "#c7d4db"],
+        ]
+          .map(
+            ([n, color]) =>
+              `<i style="width:${(100 * n) / (r.n_unique_kmers || 1)}%;background:${color}"></i>`,
+          )
+          .join("")}</div>
+        <p class="note">Counts refer to distinct panel markers with hits. ${a.origin === "panel" ? "Unplaced means no source locus was recorded in this particular assembly." : "Both strands were checked for the stored panel word."} Repeated markers show all possible positions. Reads cannot be assigned to individual copies from this evidence.</p>
+        ${intervalTable(c.spans, true)}</section></div>`;
+    return `<div class="coordGrid">${left}${right}</div>`;
+  }
+  function matchSummary(spans) {
+    const changes = new Map();
+    for (const [start, k] of spans) {
+      changes.set(start, (changes.get(start) || 0) + 1);
+      changes.set(start + k, (changes.get(start + k) || 0) - 1);
+    }
+    let last = 0,
+      depth = 0,
+      max = 0,
+      covered = 0;
+    const steps = [];
+    for (const point of [...changes.keys()].sort((a, b) => a - b)) {
+      if (depth > 0) {
+        steps.push([last, point, depth]);
+        covered += point - last;
+      }
+      depth += changes.get(point);
+      max = Math.max(max, depth);
+      last = point;
+    }
+    return { steps, max, covered };
+  }
+  function linear(spans, length, genomic) {
+    const w = genomic ? 460 : 705,
+      L = 17,
+      R = w - 17;
+    if (!region) region = [0, length];
+    const [lo, hi] = region,
+      scale = (v) => L + ((Math.max(lo, Math.min(hi, v)) - lo) * (R - L)) / (hi - lo);
+    const selected = genomic ? selectedPlacement : selectedHit;
+    const summary = matchSummary(spans);
+    const visible = spans
+      .map((span, i) => ({ span, i }))
+      .filter(({ span: [p, k] }) => p < hi && p + k > lo)
+      .sort((a, b) => a.span[0] - b.span[0] || a.span[1] - b.span[1]);
+    let out = line(L, 66, R, 66, "#acc6d0"),
+      lanes = [];
+    // Peak overlap per display bin for dense loci; never discard data from the tables.
+    const dense = summary.steps.length > 1400;
+    let trace = summary.steps;
+    if (dense) {
+      const bins = Array(w).fill(0);
+      const dx = (hi - lo) / w;
+      for (const [l, r, n] of summary.steps) {
+        const first = Math.max(0, Math.floor((l - lo) / dx)),
+          last = Math.min(w, Math.ceil((r - lo) / dx));
+        for (let x = first; x < last; x++) bins[x] = Math.max(bins[x], n);
+      }
+      trace = bins.flatMap((v, i) =>
+        v ? [[Math.floor(lo + i * dx), Math.ceil(lo + (i + 1) * dx), v]] : [],
+      );
+    }
+    for (const [a, b, n] of trace) {
+      if (a >= hi || b <= lo) continue;
+      const h = (39 * n) / summary.max;
+      out += `<rect x="${scale(a)}" y="${66 - h}" width="${Math.max(0.25, scale(b) - scale(a))}" height="${h}" fill="#71c4bd" data-tip="${fmt(a + 1)}–${fmt(b)} bp · ${n} overlapping intervals"/>`;
+    }
+    const ticks = Math.min(4, hi - lo - 1);
+    for (let j = 0; j <= ticks; j++) {
+      const value = lo + 1 + Math.round(((hi - lo - 1) * j) / (ticks || 1)),
+        x = L + (j * (R - L)) / (ticks || 1);
+      out +=
+        label(x, 15, fmt(value), j === 0 ? "start" : j === ticks ? "end" : "middle", 12) +
+        line(x, 20, x, 66, "#c4d7df", "2 3");
+    }
+    let highlighted = "";
+    const denseStack = visible.length > 700;
+    const startAt = Math.max(
+      0,
+      Math.min(visible.findIndex((v) => v.i === selected) - 350, visible.length - 700),
+    );
+    for (const { span, i } of visible.slice(startAt, startAt + 700)) {
+      const [a, k, m, strand, copies] = span;
+      const x = scale(a),
+        end = scale(a + k);
+      let lane = lanes.findIndex((v) => v + 1 <= x);
+      if (lane === -1) lane = lanes.length;
+      lanes[lane] = Math.max(end, x + 1);
+      const y = 76 + lane * 15;
+      const color = genomic ? (copies === 1 ? marine : purple) : sizeKey(selectedRow(), k);
+      const t =
+        coords(a, k) +
+        " · k " +
+        k +
+        (genomic ? ` · M${m} · ${strand} · ${copies} placement(s)` : ` · ${m} mismatch(es)`);
+      const mark = `<g ${control(genomic ? "placement" : "hit", i, t)}><rect x="${x}" y="${y}" width="${Math.max(1, end - x)}" height="11" rx="2" fill="${color}" stroke="${i === selected ? amber : !genomic && m ? "#921944" : "white"}" stroke-width="${i === selected ? 2.3 : 1}" ${!genomic && m ? 'stroke-dasharray="3 2"' : ""}/></g>`;
+      if (i === selected) highlighted = mark;
+      else out += mark;
+    }
+    const axis = svg(
+      w,
+      Math.max(103, 81 + 15 * lanes.length),
+      "Interval stack and local overlap",
+      out + highlighted,
+    );
+    return `<div class="between"><span class="axisValue">${fmt(visible.length)} in view · peak overlap ${fmt(summary.max)} across track</span>
+        ${button("linearSvg", "Track SVG ↓", 'class="plain"')}</div>
+        <div class="scroll stacks" id="linear">${axis}</div>
+        <div class="strip">${button("zoomIn", "＋", 'aria-label="Zoom in"')}${button("zoomOut", "−", 'aria-label="Zoom out"')}${button("resetZoom", "Full")}
+        <input id="pan" aria-label="Pan across sequence" type="range" step="1" min="0" max="${length - (hi - lo)}" value="${lo}" ${hi - lo === length ? "disabled" : ""}></div>
+        <div class="legend">${
+          genomic
+            ? keyDot("Unique", marine) + keyDot("Repeated", purple)
+            : selectedRow()
+                .sizes.map(([k]) => keyDot("k " + k, sizeKey(selectedRow(), k)))
+                .join("")
+        }${keyDot("Selected", amber)}</div>
+        <p class="note">${genomic ? "Overlapping marker loci" : "Overlapping query hits"} stack vertically. ${dense ? "The upper trace shows peak overlap per display bin." : "The upper trace counts intervals at each base."} ${denseStack ? "700 intervals drawn. Zoom or use the interval table to inspect the rest." : "Select a bar to inspect it."}</p>`;
+  }
+
+  function linksFor(r, id, genomic) {
+    const targets = [];
+    (genomic ? r.tracks : assembly().contigs).forEach((group, n) => {
+      group.spans.forEach((item, i) => {
+        if (item[genomic ? 3 : 2] === id)
+          targets.push({
+            n,
+            i,
+            label: (genomic ? group.id : group.name) + " · " + coords(item[0], item[1]),
+          });
+      });
+    });
+    return targets;
+  }
+  function markerPanel(r, span, genomic) {
+    const [pos, k] = span,
+      id = span[genomic ? 2 : 3];
+    const t = currentTrack();
+    let body = `<div class="pillrow"><div class="between"><b>${id ? "M" + id + " · " : ""}${coords(pos, k)}</b><b style="color:${amber}">k = ${k}</b></div>`;
+    if (genomic) {
+      const [, exact, fuzzy] = r.markers[id - 1];
+      body += `<p class="note">Strand ${span[3]} · ${fmt(span[4])} possible position(s) · ${fmt(exact)} exact and ${fmt(fuzzy)} fuzzy query hits across this label</p>`;
+    } else {
+      body += `<p class="note">${span[2] ? span[2] + " mismatch(es)" : "Exact hit"} · forward query coordinates · 1-based, inclusive</p>`;
+      if (t.bases) {
+        const l = Math.max(0, pos - 22),
+          h = Math.min(pos + k + 22, t.length);
+        body += `<div class="track-base">${l ? "…" : ""}${esc(t.bases.slice(l, pos))}<mark>${esc(t.bases.slice(pos, pos + k))}</mark>${esc(t.bases.slice(pos + k, h))}${h < t.length ? "…" : ""}</div>
+                <details><summary>Full sequence · ${fmt(t.length)} bp</summary><div class="track-base scroll">${esc(t.bases.slice(0, pos))}<mark>${esc(t.bases.slice(pos, pos + k))}</mark>${esc(t.bases.slice(pos + k))}</div></details>`;
+      }
+    }
+    if (id) {
+      const all = linksFor(r, id, genomic);
+      const title = genomic ? "Show on read" : "Show on genome";
+      if (all.length) {
+        body += `<div class="coordHeading" style="margin:9px 0 0"><select id="crossChoice" aria-label="Matching intervals" style="max-width:100%">${all.map(({ n, i, label }) => option([n, i].join("."), label)).join("")}</select>${button("cross", title + " →")}</div>
+            <p class="note">${fmt(all.length)} ${genomic ? "matching interval(s) in the read preview" : "possible marker position(s) in " + esc(assembly().id)}. ${!genomic && span[2] ? "Reference lookup uses the panel word for this fuzzy hit." : ""}</p>`;
+      } else
+        body +=
+          '<p class="note">' +
+          (genomic
+            ? "No matching interval in the read preview. Read data may be unavailable or outside the preview."
+            : "No placement in " + esc(assembly().id) + ".") +
+          "</p>";
+    }
+    return body + "</div>";
+  }
+  function intervalTable(spans, genomic) {
+    if (!spans.length) return "";
+    const page = genomic ? locationPage : readPage,
+      selected = genomic ? selectedPlacement : selectedHit;
+    const start = 8 * page,
+      end = Math.min(spans.length, start + 8);
+    const rows = spans
+      .slice(start, end)
+      .map((sp, j) => {
+        const i = start + j,
+          id = sp[genomic ? 2 : 3];
+        return `<tr class="${i === selected ? "marked" : ""}" data-act="${genomic ? "placement" : "hit"}" data-index="${i}"><td>${button(genomic ? "placement" : "hit", id ? "M" + id : "Hit " + (i + 1), 'class="rowLink" data-index="' + i + '"')}</td><td>${fmt(sp[0] + 1)}</td><td>${fmt(sp[0] + sp[1])}</td><td>${sp[1]}</td>${genomic ? "<td>" + sp[3] + "</td><td>" + fmt(sp[4]) + "</td>" : "<td>" + sp[2] + "</td>"}</tr>`;
+      })
+      .join("");
+    return `<div class="between" style="margin:12px 0 6px"><b style="font-size:12px">${genomic ? "Loci" : "Query hits"} · ${fmt(start + 1)}–${fmt(end)} of ${fmt(spans.length)}</b><div class="strip">${button("prevPage", "‹", "aria-label='Previous intervals' " + (start ? "" : "disabled"))}${button("nextPage", "›", "aria-label='Next intervals' " + (end === spans.length ? "disabled" : ""))}</div></div>
+      <div class="scroll"><table><thead><tr><th>${genomic ? "Marker" : "Hit"}</th><th>Start</th><th>End</th><th>k</th>${genomic ? "<th>Strand</th><th>Copies</th>" : "<th>Errors</th>"}</tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="note">1-based, inclusive positions. ${genomic ? "Strand is relative to the stored marker. ± denotes a palindrome." : "Errors count substitutions."}</p>`;
+  }
+  // Smooth the frequency table on the log scale without expanding it into one row per ID.
+  function violin(r) {
+    const bins = r.distribution,
+      count = bins.reduce((sum, pair) => sum + pair[1], 0);
+    const lo = Math.log10(bins[0][0]),
+      hi = Math.log10(bins[bins.length - 1][0]),
+      spread = hi - lo;
+    const valueAt = (index) => {
+      let total = 0;
+      for (const [n, f] of bins) {
+        total += f;
+        if (total > index) return n;
+      }
+    };
+    const median = (valueAt(Math.floor((count - 1) / 2)) + valueAt(Math.floor(count / 2))) / 2;
+    const scale = (n) => (spread ? 30 + ((Math.log10(n) - lo) * 280) / spread : 170);
+    let out = "",
+      h = 0.06 * Math.max(spread, 0.1),
+      density = [],
+      peak = 0;
+    for (let j = 0; j <= 100; j++) {
+      const y = lo + (spread * j) / 100,
+        v = bins.reduce((a, [n, f]) => a + f * Math.exp(-0.5 * ((Math.log10(n) - y) / h) ** 2), 0);
+      density.push(v);
+      peak = Math.max(peak, v);
+    }
+    if (spread) {
+      const edge = (sign) =>
+        density.map((d, i) => [30 + 2.8 * i, 64 + (sign * 44 * d) / peak].join(","));
+      out += `<polygon fill="#a2ddd5" stroke="#218e83" points="${edge(1).concat(edge(-1).reverse()).join(" ")}"/>`;
+    } else out += '<circle cx="170" cy="64" r="14" fill="#91dbcc"/>';
+    out += line(30, 64, 310, 64, "#588c88");
+    for (const [n, f] of bins)
+      out += `<circle cx="${scale(n)}" cy="64" r="${2 + 4 * Math.sqrt(f / count)}" fill="${marine}" data-tip="${fmt(f)} IDs · ${fmt(n)} hit(s) each"/>`;
+    const track = currentTrack();
+    if (track)
+      out +=
+        line(scale(track.total), 12, scale(track.total), 113, amber) +
+        `<circle cx="${scale(track.total)}" cy="64" r="5" fill="${amber}" stroke="white" data-tip="Selected · ${fmt(track.total)} hit(s)"/>`;
+    out += label(170, 133, "Median " + fmt(median), "middle", 12, navy, 'font-weight="bold"');
+    if (spread)
+      out +=
+        label(30, 133, fmt(bins[0][0])) + label(310, 133, fmt(bins[bins.length - 1][0]), "end");
+    return svg(
+      340,
+      147,
+      "Hit frequency across all positive sequence identifiers, logarithmic axis",
+      out,
+    );
+  }
+  function sizeChart(r) {
+    const peak = r.sizes.reduce((m, [k, e, f]) => Math.max(m, e + f), 1);
+    return svg(
+      340,
+      8 + 32 * r.sizes.length,
+      "Hit count by marker length",
+      r.sizes
+        .map(([k, e, f], i) => {
+          const y = 8 + 32 * i;
+          return (
+            label(42, y + 12, "k " + k, "end", 12, navy) +
+            `<g data-tip="k ${k} · ${fmt(e)} exact · ${fmt(f)} fuzzy">
+        <rect x="49" y="${y}" height="15" rx="3" width="218" fill="#ecf2f5"/><rect x="49" y="${y}" height="15" rx="2" width="${(218 * (e + f)) / peak}" fill="${sizeKey(r, k)}"/></g>` +
+            label(335, y + 12, fmt(e + f), "end", 12, ink, 'font-weight="bold"')
+          );
+        })
+        .join(""),
+    );
+  }
+  function readBrowser(r) {
+    const t = currentTrack(),
+      count = r.distribution.reduce((sum, pair) => sum + pair[1], 0);
+    let trackBody =
+      '<p class="reason">No retained interval for this label. The hit distribution still uses the full file.</p>';
+    if (t) {
+      const known = t.length !== undefined,
+        complete = t.total === t.spans.length;
+      const covered = matchSummary(t.spans).covered,
+        span = t.spans[selectedHit];
+      trackBody = `<select aria-label="Select a positive read" id="readChoice" style="width:100%">${r.tracks.map((v, i) => option(i, v.id + " · " + fmt(v.total) + " hits" + (v.length ? " · " + fmt(v.length) + " bp" : ""))).join("")}</select>
+          ${triple([
+            [known ? fmt(t.length) : fmt(t.end), known ? "Read bp" : "Last hit end"],
+            [fmt(t.spans.length) + " / " + fmt(t.total), "Hits shown"],
+            [
+              known ? (complete ? "" : "≥ ") + precisePct(covered, t.length) : fmt(covered),
+              known ? "Read footprint" : "Matched bp shown",
+            ],
+          ])}
+          ${!known || !complete ? '<p class="reason">' + (!known ? "Read length unavailable. Axis ends at last hit. " : "") + (!complete ? "Preview truncated. Footprint and overlap use displayed intervals only." : "") + "</p>" : ""}
+          ${linear(t.spans, t.length || t.end, false)}
+          ${markerPanel(r, span, false)}${intervalTable(t.spans, false)}`;
+    }
+    return `<div class="selectGrid"><section class="card coordBody"><div class="coordHeading"><h2>Read intervals</h2><span class="tag">${fmt(r.tracks.length)} of ${fmt(count)} IDs</span></div>
+       ${trackBody}<p class="note">${audit.ids_requested ? "Requested positive IDs." : "First positive IDs in hit order, for inspection only."} ${audit.read_ids ? "Original IDs included." : "Sequence numbers are local to this label."} ${audit.query_bases ? "This file contains query bases." : "Bases omitted for privacy."}</p></section>
+       <div class="coordCol"><section class="card coordBody"><div class="coordHeading"><h2>Hits per positive ID</h2>${button("violinSvg", "SVG ↓")}</div>
+       <div id="violin">${violin(r)}</div><div class="legend">${keyDot("Observed", marine)}${keyDot("Selected", amber)}</div>
+       <p class="note">All ${fmt(count)} positive IDs for this label, including those outside the preview. Width shows smoothed frequency on a log scale. Dots mark observed counts. A constant count has no spread.</p>
+       <p class="note">The caller uses the largest positive-ID count for any single k. The distribution combines k values and counts each ID once.</p></section>
+       <section class="card coordBody"><div class="coordHeading"><h2>Hits by marker length</h2>${button("sizesSvg", "SVG ↓")}</div><div id="sizes">${sizeChart(r)}</div>
+       <p class="note">Each hit contributes once, including overlapping and repeated matches. Hover over a bar to see exact and fuzzy counts.</p></section></div></div>`;
+  }
+  function downloadSVG(id) {
+    const graph = $(id)?.querySelector("svg");
+    if (!graph) return;
+    const genomic = id === "circle" || (id === "linear" && mode === "genome");
+    const row = selectedRow(),
+      { width, height } = graph.viewBox.baseVal;
+    const w = Math.max(464, width + 32),
+      name = genomic ? assembly().id : id === "linear" ? currentTrack().id : "All positive IDs";
+    const legend = genomic
+      ? [
+          ["Unique", marine],
+          ["Repeated", purple],
+          ["Selection", amber],
+        ]
+      : id === "violin"
+        ? [
+            ["Observed", marine],
+            ["Selected", amber],
+          ]
+        : row.sizes.map(([k]) => ["k " + k, sizeKey(row, k)]);
+    const size = Math.min(5, legend.length);
+    const key = legend
+      .map(([title, colour], j) => {
+        const x = 18 + ((j % size) * (w - 30)) / size,
+          y = 88 + height + 18 * Math.floor(j / size);
+        return (
+          `<rect x="${x}" y="${y - 10}" width="10" height="10" rx="2" fill="${colour}"/>` +
+          label(x + 15, y, title, "start", 12, navy)
+        );
+      })
+      .join("");
+    const h = height + 120 + Math.ceil(legend.length / (size || 1)) * 18;
+    const title = graph.getAttribute("aria-label");
+    const detail = genomic ? contig().name : row.clade;
+    const el = graph.cloneNode(true);
+    for (const n of el.querySelectorAll("[data-act]"))
+      for (const key of ["data-act", "data-index", "tabindex", "role"]) n.removeAttribute(key);
+    el.setAttribute("width", width);
+    el.setAttribute("height", height);
+    const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Arial,sans-serif">
+       <title>${esc(title)}</title><desc>${esc(s.id + " / " + row.name + " / " + name + " / " + detail)}</desc><rect width="${w}" height="${h}" fill="white"/>
+       ${label(18, 22, trim(row.name, 42), "start", 16, navy, 'font-weight="bold"')}
+       ${label(18, 41, trim(s.id + " · " + name + " · " + detail, 65), "start", 12)}
+       ${label(18, 58, trim(title, 68), "start", 12, marine)}
+       <g transform="translate(${(w - width) / 2} 66)">${new XMLSerializer().serializeToString(el)}</g>
+       ${key}${label(18, h - 12, "KmerSutra " + audit.version + " · " + (id === "circle" ? "Contigs by length. Short intervals widened." : id === "linear" ? "1-based inclusive positions" : "Hit counts"), "start", 11)}</svg>`;
+    save(id + ".svg", drawing, "image/svg+xml");
+  }
+  function wireCoordinates() {
+    $("tools").addEventListener("click", (e) => {
+      const next = e.target.closest("[data-browser]")?.dataset.browser;
+      if (next) switchBrowser(next);
+    });
+    const panel = $("coordinates");
+    panel.addEventListener("change", (e) => {
+      const n = Number(e.target.value);
+      switch (e.target.id) {
+        case "selectLabel":
+          if (n !== focus) pick(n);
+          return;
+        case "readChoice":
+          trackIndex = n;
+          selectedHit = 0;
+          break;
+        case "assemblyChoice":
+          assemblyIndex = n;
+          selectLinkedLocus(selectedRow());
+          break;
+        case "contigChoice":
+          contigIndex = n;
+          selectedPlacement = 0;
+          break;
+        default:
+          return;
+      }
+      resetRegion();
+      renderBrowser();
+      $(e.target.id)?.focus({ preventScroll: true });
+    });
+    panel.addEventListener("input", (e) => {
+      if (e.target.id !== "pan") return;
+      const start = Number(e.target.value);
+      region = [start, start + region[1] - region[0]];
+      const g = mode === "genome",
+        target = g ? contig() : currentTrack();
+      // Keep the original range input alive while the pointer is held down.
+      const box = document.createElement("div");
+      box.innerHTML = linear(target.spans, target.length || target.end, g);
+      $("linear").previousElementSibling.innerHTML =
+        box.querySelector("#linear").previousElementSibling.innerHTML;
+      $("linear").innerHTML = box.querySelector("#linear").innerHTML;
+    });
+    panel.addEventListener("keydown", (e) => {
+      const target = e.target.closest("g[data-act]");
+      if (target && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
+    });
+    panel.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const { act, index } = btn.dataset,
+        n = Number(index),
+        g = mode === "genome";
+      const target = g ? contig() : currentTrack(),
+        length = target?.length || target?.end;
+      const saveIds = {
+        ringSvg: "circle",
+        linearSvg: "linear",
+        violinSvg: "violin",
+        sizesSvg: "sizes",
+      };
+      if (saveIds[act]) return downloadSVG(saveIds[act]);
+      if (act === "other") {
+        $("contigChoice").focus();
+        return;
+      }
+      if (act === "contig") {
+        contigIndex = n;
+        selectedPlacement = 0;
+        resetRegion();
+      }
+      if (act === "placement" || act === "hit") {
+        if (g) {
+          selectedPlacement = n;
+          locationPage = Math.floor(n / 8);
+        } else {
+          selectedHit = n;
+          readPage = Math.floor(n / 8);
+        }
+        const [start, k] = target.spans[n];
+        if (start >= region[1] || start + k <= region[0]) region = null;
+      }
+      if (act === "prevPage" || act === "nextPage") {
+        const d = act === "prevPage" ? -1 : 1;
+        if (g) locationPage += d;
+        else readPage += d;
+      }
+      if (act === "cross") {
+        const [group, i] = $("crossChoice").value.split(".").map(Number);
+        if (g) {
+          trackIndex = group;
+          selectedHit = i;
+        } else {
+          contigIndex = group;
+          selectedPlacement = i;
+        }
+        switchBrowser(g ? "read" : "genome");
+        return;
+      }
+      if (act === "resetZoom") region = null;
+      if (act === "zoomIn" || act === "zoomOut") {
+        const span = target.spans[g ? selectedPlacement : selectedHit];
+        const middle = span ? span[0] + span[1] / 2 : -1;
+        const centre =
+          middle >= region[0] && middle < region[1] ? middle : (region[0] + region[1]) / 2;
+        const size = Math.min(
+          length,
+          Math.max(1, Math.ceil((region[1] - region[0]) * (act === "zoomIn" ? 0.5 : 2))),
+        );
+        const lo = Math.min(length - size, Math.max(0, Math.round(centre - size / 2)));
+        region = [lo, lo + size];
+      }
+      const scroll = $("linear")?.scrollTop || 0;
+      renderBrowser();
+      if (act === "placement" || act === "hit") $("linear").scrollTop = scroll;
+    });
+  }
+</script>

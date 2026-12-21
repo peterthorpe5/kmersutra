@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kmersutra"
-version = "0.53.0rc1"
+version = "0.53.0rc3"
 description = "Assess species calls in metagenomes using markers of several lengths and outgroup references"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -50,6 +50,7 @@ kmersutra-summarise-comparable-benchmark = "kmersutra.cli.summarise_comparable_b
 kmersutra-threshold-sweep = "kmersutra.cli.threshold_sweep:main"
 kmersutra-rescore = "kmersutra.cli.rescore:main"
 kmersutra-review = "kmersutra.cli.review:main"
+kmersutra-explore = "kmersutra.cli.explore:main"
 kmersutra-benchmark-postprocess = "kmersutra.cli.benchmark_postprocess:main"
 kmersutra-summarise-spikeins = "kmersutra.cli.summarise_kmersutra_spikeins:main"
 kmersutra-download-taxonomy = "kmersutra.cli.download_taxonomy:main"
@@ -84,7 +85,7 @@ docs = ["Sphinx>=7.4,<10", "sphinx-rtd-theme>=3.0,<4"]
 all = ["matplotlib", "openpyxl", "plotly", "scipy", "pyarrow", "requests", "biopython", "scikit-learn", "joblib"]
 
 [tool.setuptools.package-data]
-kmersutra = ["rescore.html", "review.html"]
+kmersutra = ["rescore.html", "review.html", "explorer*.html"]
 
 [tool.setuptools.packages.find]
 where = ["."]

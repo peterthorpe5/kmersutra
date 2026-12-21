@@ -14,6 +14,8 @@ Core commands
      - Build an outgroup-aware, multi-k marker panel.
    * - ``kmersutra-screen``
      - Screen FASTQ or FASTA reads and produce rank-aware calls.
+   * - ``kmersutra-explore``
+     - Inspect full sample evidence offline. Report decisions change as you move the sliders.
    * - ``kmersutra-run-benchmark``
      - Run a checksummed, restartable benchmark workflow.
    * - ``kmersutra-audit-reference-panel``

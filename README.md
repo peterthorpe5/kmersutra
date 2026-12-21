@@ -15,6 +15,7 @@ genomes went into the panel. An organism missing from the references cannot
 receive its own species call. A result with no calls cannot rule out infection.
 
 [First run](#first-run) · [How it works](#how-it-works) · [Interpret a report](#interpret-a-report) ·
+[Evidence explorer](#explore-the-evidence) ·
 [Public benchmarks](benchmarks/public/README.md) · [User guide](https://peterthorpe5.github.io/kmersutra/) ·
 [Commands](docs/source/cli_reference.rst) · [Changes](CHANGELOG.md)
 
@@ -219,6 +220,7 @@ does not measure organism abundance.
 | Question | Output in the screen directory |
 | --- | --- |
 | Which species passed? | `species_detection_report.html` and `species_detection_calls.tsv` |
+| What would change under other rules? | `evidence_explorer.html` with `--explorer` |
 | Did consolidation change a call? | `species_detection_calls_raw.tsv` when consolidation was requested |
 | What matched before the rules? | `sample_species_kmer_evidence.tsv` and `sample_species_kmer_hits.tsv` |
 | Is there support for a broader lineage? | `sample_taxonomic_kmer_evidence.tsv` and `sample_lineage_interpretation.tsv` |
@@ -227,6 +229,67 @@ does not measure organism abundance.
 | Which settings and timings were used? | `screen_reads.log` and, with profiling enabled, `profile_timing.tsv` |
 
 See the [output reference](docs/source/outputs.rst) for auxiliary files.
+
+## Explore the evidence
+
+New screens write **`evidence_explorer.html`** by default. Open this file locally.
+Use **Read browser** for overlapping marker hits and **Overview** for the reporting
+controls. Use `--explorer summary` for counts only or `--no-explorer` to skip this
+file and screen companion. Running with `--no_read_level_hits` excludes individual
+reads and their distributions. A matching database companion can still supply
+**Genome browser** from aggregate marker counts.
+
+**Database builds now save a separate `species_kmer_panel.loci.zip`.** Keep
+it beside the panel. New flat screens find it automatically and record
+`explorer_support.zip` alongside the output tables. The database companion
+links retained markers to their source assembly and contig. The screen
+companion records which markers actually had hits. The explorer checks
+that the files belong together. A missing or incompatible companion disables
+the corresponding view. Existing panels and count tables remain usable.
+Source verification adds a build pass. Use `--no-marker-loci` to skip it
+or `--require-marker-loci` to require complete provenance.
+
+For example, rebuild the small artificial report with the saved positions
+and add bases for the previewed query. Omit the line beginning with
+`--reads` for a sequence-free display.
+
+```bash
+kmersutra-explore \
+    --evidence demo/screen/sample_species_kmer_evidence.tsv \
+    --by-k demo/screen/sample_species_kmer_hits.tsv \
+    --read-hits demo/screen/read_level_species_kmer_hits.tsv.gz \
+    --support demo/screen/explorer_support.zip \
+    --panel-loci demo/panel/species_kmer_panel.loci.zip \
+    --reads examples/species_a.fna --read-format fasta --include-bases \
+    --output demo/explorer.html
+```
+
+Open **`demo/explorer.html`**. Select a marker in **Genome browser** and use
+**Show on read**. Colours indicate marker lengths in the read view. The
+reference rings distinguish single and repeated locations. Marker breadth is
+the fraction of reference bases overlapped by marker intervals. It cannot
+establish sequencing depth or whole-genome recovery.
+
+Choose **Overview**. Try the Legacy preset and lower Positive sequences to one.
+The specimen now meets the reporting criteria. The same ten distinct markers
+support the call throughout. Click **Reset** to restore the starting rules.
+
+Use **Excel** to save the active settings, all label rows and available evidence.
+Use **Save PDF** and select PDF in the print dialogue. Check privacy before
+sharing. Original read IDs and query bases are omitted unless requested.
+
+For older panels, `--references examples/explorer_references.tsv` illustrates
+a comparison with supplied FASTAs. These positions are labelled as an external
+comparison. They cannot establish which assembly contributed a panel marker.
+
+An integrated report or a verified screen companion restores the screen settings.
+For saved evidence, only
+`--evidence` and a new `--output` path are required. The standalone TSV replay
+starts with lineage-aware reporting and a 5% within-genus minimum. The browser
+performs all calculations locally. No service or connection is needed.
+
+See the [explorer guide](docs/source/explorer.rst) for available controls, checks,
+mock-community labels, benchmarks, examples and limits.
 
 ## Revisit reporting thresholds without screening again
 

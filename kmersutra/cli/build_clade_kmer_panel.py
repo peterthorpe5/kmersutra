@@ -71,6 +71,19 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--genome_config", required=True)
     parser.add_argument("--out_dir", required=True)
+    loci = parser.add_mutually_exclusive_group()
+    loci.add_argument(
+        "--no-marker-loci",
+        "--no_marker_loci",
+        action="store_true",
+        help="Skip the extra source pass and optional panel position archive.",
+    )
+    loci.add_argument(
+        "--require-marker-loci",
+        "--require_marker_loci",
+        action="store_true",
+        help="Require a complete marker position archive. Default is best effort.",
+    )
     parser.add_argument("--k_values", nargs="+", type=int, default=[31, 51, 71, 101])
     parser.add_argument(
         "--marker_profile",
@@ -793,6 +806,9 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     logger = configure_logging(log_file=out_dir / "build_panel.log", verbose=args.verbose)
+    from kmersutra import rescore
+    from kmersutra.explorer_capture import OPTIONAL_ERRORS, build_loci
+
     logger.info("Starting KmerSutra panel build")
     logger.info("Genome config: %s", args.genome_config)
     logger.info("k values: %s", args.k_values)
@@ -849,12 +865,21 @@ def main() -> None:
             )
             logger.info("Taxonomic evidence ranks: %s", ", ".join(args.evidence_ranks))
 
+        config_path = Path(args.genome_config)
+        config_hash = rescore._hash(path=config_path) if not args.no_marker_loci else ""
         with profiler.time_stage(stage="load_genome_config", detail=str(args.genome_config)):
             genome_configs = load_genome_config(
                 config_path=args.genome_config,
                 require_target=not args.all_candidate_evidence,
             )
         logger.info("Loaded %d genome records", len(genome_configs))
+        before = {}
+        if not args.no_marker_loci:
+            with profiler.time_stage(stage="fingerprint_panel_inputs", detail="marker provenance"):
+                before = {
+                    c.genome_fasta: rescore._hash(path=c.genome_fasta) for c in genome_configs
+                }
+                before[config_path] = config_hash
 
         panel_path = out_dir / "species_kmer_panel.tsv.gz"
         panel_parquet_path = derive_panel_parquet_path(panel_path=panel_path)
@@ -1244,6 +1269,24 @@ def main() -> None:
             logger=logger,
         )
 
+        loci_path = None
+        if not args.no_marker_loci:
+            with profiler.time_stage(stage="record_marker_loci", detail="retained species markers"):
+                try:
+                    loci_path = build_loci(
+                        panel=panel_path,
+                        parquet=panel_parquet_written,
+                        config_path=Path(args.genome_config),
+                        configs=genome_configs,
+                        before=before,
+                        mask_lowercase=args.skip_lowercase_regions
+                        and not (args.all_candidate_evidence or args.target_evidence_only),
+                    )
+                except OPTIONAL_ERRORS as exc:
+                    if args.require_marker_loci:
+                        raise
+                    logger.warning("Source coordinates unavailable. Panel retained: %s", exc)
+
         module_export_result = None
         if args.write_module_manifest:
             with profiler.time_stage(
@@ -1288,6 +1331,8 @@ def main() -> None:
                 "marker_selection": args.marker_selection,
                 "panel_storage_format": args.panel_storage_format,
                 "panel_parquet_path": str(panel_parquet_written) if panel_parquet_written else "",
+                "marker_loci": loci_path.name if loci_path else "",
+                "marker_loci_sha256": rescore._hash(path=loci_path) if loci_path else "",
                 "module_manifest_path": str(module_export_result.manifest_path)
                 if module_export_result
                 else "",

@@ -129,9 +129,10 @@ class ExactFilter:
         hits: list[KmerHit] = []
         for group in _batches(records=records):
             ends: list[int] = []
+            lengths = [len(record.sequence) for record in group]
             end = 0
-            for record in group:
-                end += len(record.sequence)
+            for length in lengths:
+                end += length
                 ends.append(end)
             text = "".join(record.sequence for record in group)
             for offset in self._starts(text=text):
@@ -153,6 +154,7 @@ class ExactFilter:
                                 sequence_type=sequence_type,
                                 k=k,
                                 query_position=position,
+                                query_length=lengths[row],
                                 matched_kmer=diagnostic.kmer,
                                 query_kmer=query,
                                 mismatches=0,

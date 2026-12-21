@@ -6,7 +6,7 @@ import logging
 import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
@@ -44,6 +44,7 @@ class KmerHit:
         evidence_taxid (str): Taxid represented by this evidence level, when available.
         evidence_name (str): Taxonomic name represented by this evidence level, when available.
         evidence_rank (str): Taxonomic rank represented by this evidence level, when available.
+        query_length: Optional input length in bases for in-memory display only.
     """
 
     sample_id: str
@@ -60,6 +61,7 @@ class KmerHit:
     evidence_taxid: str = ""
     evidence_name: str = ""
     evidence_rank: str = ""
+    query_length: int = field(default=0, compare=False, repr=False)
 
     def to_record(self) -> dict[str, object]:
         """Convert the hit to a serialisable record.
@@ -480,6 +482,7 @@ def screen_sequence_for_kmers(
         raise ValueError("exact_orientation_index is only valid for exact matching")
 
     hits: list[KmerHit] = []
+    query_length = len(sequence_record.sequence)
     for k, diagnostics in panel_index.items():
         if exact_orientation_index:
             kmer_iterator = iter_unambiguous_windows(
@@ -512,6 +515,7 @@ def screen_sequence_for_kmers(
                         sequence_type=sequence_type,
                         k=k,
                         query_position=position,
+                        query_length=query_length,
                         matched_kmer=diagnostic.kmer,
                         query_kmer=query_kmer,
                         mismatches=mismatches,

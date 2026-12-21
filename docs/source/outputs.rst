@@ -22,6 +22,9 @@ Primary screening tables
      - Unresolved, near-neighbour and broader-lineage interpretation.
    * - ``module_activation.tsv``
      - Gate decisions for hierarchical screening, when populated.
+   * - ``explorer_support.zip``
+     - Optional marker counts, original rules and calls, and query length runs when available.
+       Keep ``species_kmer_panel.loci.zip`` with the panel for source coordinates.
    * - ``profile_timing.tsv``
      - Observed timings for major steps.
 
@@ -30,6 +33,10 @@ Parquet. KmerSutra does not use comma-separated result files.
 
 Interpretation order
 --------------------
+
+Open ``evidence_explorer.html`` to inspect the active rules and available
+read or reference intervals. See :doc:`explorer` for input requirements,
+privacy, coverage definitions and exports.
 
 Open ``species_detection_report.html`` locally and review the final ``call``
 column in ``species_detection_calls.tsv``. Use the per-length counts in

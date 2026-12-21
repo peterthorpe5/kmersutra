@@ -1,0 +1,2686 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Evidence explorer · KmerSutra</title>
+    <style>
+      :root {
+        --ink: #142e44;
+        --muted: #50687d;
+        --line: #dce5ea;
+        --accent: #007b72;
+        --teal: #07968a;
+        --mint: #e3f7f1;
+        --violet: #7455b3;
+        --gold: #b86713;
+        --paper: #fff;
+        --base: #f2f5f8;
+        --blue: #2564b2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--base);
+        color: var(--ink);
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 19px;
+        letter-spacing: -0.45px;
+      }
+      h2 {
+        font-size: 16px;
+        letter-spacing: -0.25px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+        accent-color: var(--accent);
+      }
+      button,
+      select,
+      input[type="search"],
+      input[type="number"] {
+        background: white;
+        border: 1px solid #ccd8e1;
+        border-radius: 7px;
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+      button,
+      select,
+      summary,
+      input[type="range"],
+      input[type="checkbox"],
+      tr[data-i],
+      svg [data-i],
+      svg[data-sweep] {
+        cursor: pointer;
+      }
+      button {
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:disabled,
+      select:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+      :focus-visible {
+        outline: 3px solid #4398f1;
+        outline-offset: 2px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+      }
+      svg [data-i]:focus,
+      svg [data-i]:hover {
+        filter: brightness(0.9);
+      }
+      svg [data-i]:hover text {
+        font-weight: bold;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .row,
+      .between,
+      .tabs,
+      .wrap,
+      .brand,
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .wrap,
+      .legend {
+        flex-wrap: wrap;
+      }
+      .sub,
+      small,
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      header {
+        background: #102b41;
+        color: white;
+      }
+      header > div {
+        max-width: 1660px;
+        margin: auto;
+        min-height: 66px;
+        padding: 10px 26px;
+      }
+      .brand {
+        gap: 12px;
+        white-space: nowrap;
+      }
+      .brand svg {
+        width: 38px;
+      }
+      .brand strong {
+        font-size: 21px;
+        letter-spacing: -0.8px;
+      }
+      .brand span {
+        font-size: 15px;
+        color: #c5d9e8;
+        padding-left: 16px;
+        border-left: 1px solid #456278;
+      }
+      header button {
+        background: #203e55;
+        border-color: #466176;
+        color: white;
+      }
+      header button:hover {
+        color: #80f1db;
+        border-color: #80f1db;
+      }
+      header .status {
+        color: #b2d5d9;
+        font-size: 12px;
+        margin-right: 10px;
+      }
+      header .status:before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5fe1bc;
+        margin-right: 7px;
+      }
+      button.primary {
+        color: #092f3c;
+        background: #79e4ce;
+        border: 1px solid #79e4ce;
+      }
+      button.primary:hover {
+        background: #b3f5e6;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        max-width: 1660px;
+        margin: auto;
+        align-items: start;
+        gap: 20px;
+        padding: 20px 24px 32px;
+      }
+      .card,
+      aside {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        box-shadow: 0 2px 4px #102b4104;
+        min-width: 0;
+      }
+      aside {
+        position: sticky;
+        top: 12px;
+        max-height: calc(100vh - 24px);
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      aside > div,
+      aside > details {
+        padding: 16px 18px;
+      }
+      aside > div + div,
+      aside > details,
+      aside > div:last-child {
+        border-top: 1px solid var(--line);
+      }
+      aside h2 {
+        font-size: 17px;
+      }
+      .plain {
+        padding: 3px;
+        border: 0;
+        color: var(--accent);
+        background: transparent;
+        font-size: 12px;
+      }
+      .plain:hover {
+        text-decoration: underline;
+      }
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        font-size: 10.5px;
+        font-weight: 750;
+        color: var(--muted);
+      }
+      aside select {
+        width: 100%;
+        margin: 13px 0 6px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .controls {
+        display: grid;
+        gap: 13px;
+        margin-top: 12px;
+      }
+      .control {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 550;
+      }
+      .control label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .control input[type="number"] {
+        width: 65px;
+        text-align: right;
+        font-weight: 650;
+        font-size: 12.5px;
+        color: var(--accent);
+        padding: 3px 4px;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      .control input::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      .control input[type="range"] {
+        margin: 3px 0 6px;
+        grid-column: 1/-1;
+        width: 100%;
+        height: 5px;
+        appearance: none;
+        border-radius: 8px;
+        background: linear-gradient(to right, var(--teal) var(--progress), #e2e9ef var(--progress));
+      }
+      .control input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        background: white;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 3px solid var(--accent);
+        box-shadow: 0 1px 3px #153d4d30;
+      }
+      .control input[type="range"]::-moz-range-thumb {
+        background: white;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 3px solid var(--accent);
+      }
+      .control:has(input:disabled) {
+        opacity: 0.44;
+      }
+      .help {
+        padding: 0;
+        height: 15px;
+        min-width: 15px;
+        font-size: 10px;
+        background: #eff4f7;
+        border-color: #dbe4eb;
+        color: #536e82;
+        border-radius: 50%;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 9px;
+        font-size: 13px;
+      }
+      .check input {
+        margin: 0;
+        width: 15px;
+        height: 15px;
+      }
+      summary {
+        font-weight: 650;
+        font-size: 13px;
+      }
+      aside .note {
+        margin-top: 10px;
+      }
+      #work {
+        display: grid;
+        gap: 15px;
+        min-width: 0;
+      }
+      .study {
+        padding: 2px 1px;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .study select {
+        max-width: 100%;
+        width: auto;
+        font-weight: 650;
+        background: #fff;
+      }
+      .study > div:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .study > label {
+        max-width: 100%;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 17px 0;
+      }
+      .stats > div {
+        padding: 0 20px;
+        min-width: 0;
+      }
+      .stats > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .value {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-items: baseline;
+        font-size: 29px;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -1px;
+      }
+      .value small {
+        font-weight: 500;
+        font-size: 14px;
+        letter-spacing: 0;
+      }
+      .stats > div:first-child .value {
+        color: var(--accent);
+      }
+      .stats .note {
+        margin-top: 2px;
+      }
+      .plots {
+        display: grid;
+        grid-template-columns: minmax(0, 1.64fr) minmax(325px, 1fr);
+        gap: 15px;
+      }
+      .chart,
+      .inspect {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .tabs {
+        gap: 18px;
+        border-bottom: 1px solid var(--line);
+        padding: 0 18px;
+      }
+      .tabs button {
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        padding: 14px 0 11px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .tabs button[aria-pressed="true"] {
+        border-color: var(--teal);
+        color: var(--accent);
+      }
+      .tabs button:hover {
+        color: var(--ink);
+      }
+      .chart-body {
+        padding: 15px 18px 11px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 10px;
+      }
+      #plot {
+        flex: 1;
+        min-height: 275px;
+        position: relative;
+      }
+      .legend {
+        font-size: 11.5px;
+        color: var(--muted);
+        gap: 6px 14px;
+      }
+      .dot {
+        border-radius: 3px;
+        display: inline-block;
+        height: 9px;
+        width: 9px;
+        margin-right: 5px;
+        background: var(--tone);
+      }
+      #plotTitle {
+        font-size: 16px;
+      }
+      #metric {
+        font-size: 12px;
+        padding: 5px;
+      }
+      .plot-foot {
+        margin-top: auto;
+        min-height: 25px;
+      }
+      .inspect-top {
+        padding: 16px 18px 0;
+        overflow-wrap: anywhere;
+      }
+      .inspect h2 {
+        font-size: 19px;
+        line-height: 1.3;
+        margin: 6px 0 3px;
+        font-style: italic;
+        letter-spacing: -0.35px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        background: var(--wash, #f0f4f7);
+        color: var(--text, #486175);
+        font-size: 11.5px;
+        padding: 4px 8px;
+        line-height: 1.35;
+        border-radius: 6px;
+        font-weight: 650;
+      }
+      .pairs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 14px 0 4px;
+      }
+      .pairs b {
+        display: block;
+        font-size: 17px;
+        letter-spacing: -0.4px;
+        overflow-wrap: anywhere;
+      }
+      .pairs small {
+        font-size: 11px;
+      }
+      #detail {
+        padding: 14px 18px 16px;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+      }
+      .reason {
+        border-radius: 8px;
+        padding: 11px 12px;
+        background: #eff6f8;
+        margin: 0 0 11px;
+      }
+      .reason b {
+        display: block;
+        margin-bottom: 3px;
+      }
+      .gate {
+        padding: 7px 0;
+        border-bottom: 1px solid #eef2f4;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .gate span:first-child {
+        font-weight: 600;
+      }
+      .ok {
+        color: #00766a;
+      }
+      .fail {
+        color: #ac5118;
+      }
+      #detail .note {
+        margin: 10px 0 0;
+      }
+      #detail select {
+        margin: 0 0 6px;
+        width: 100%;
+      }
+      #detail table {
+        min-width: 0;
+        font-size: 12px;
+      }
+      #detail td,
+      #detail th {
+        padding: 7px 3px;
+        white-space: normal;
+      }
+      #detail .scroll {
+        max-height: 168px;
+      }
+      .scroll {
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .toolbar {
+        padding: 16px 18px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .toolbar .wrap {
+        gap: 7px;
+      }
+      .toolbar input {
+        width: 178px;
+      }
+      .table-card {
+        overflow: hidden;
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: right;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e8eef2;
+      }
+      th {
+        color: #52697c;
+        font-size: 11.5px;
+        background: #f5f8fa;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      th button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 0;
+        font-size: inherit;
+        font-weight: 600;
+      }
+      td:first-child,
+      th:first-child,
+      .left {
+        text-align: left;
+      }
+      #evidence td:first-child,
+      #evidence th:first-child {
+        padding-left: 18px;
+        white-space: normal;
+        min-width: 178px;
+        max-width: 320px;
+        overflow-wrap: anywhere;
+      }
+      #evidence td button {
+        font-style: italic;
+        font-size: 13px;
+        text-align: left;
+        font-weight: 600;
+        background: none;
+        border: 0;
+        padding: 0;
+        overflow-wrap: anywhere;
+      }
+      #evidence td small {
+        display: block;
+        font-size: 11px;
+      }
+      #evidence tr[data-i]:hover {
+        background: #f6f9fa;
+      }
+      #evidence tr.selected {
+        background: #f0faf7;
+        box-shadow: inset 3px 0 0 var(--teal);
+      }
+      .tiny {
+        display: inline-block;
+        width: 42px;
+        height: 6px;
+        background: #e4ebef;
+        vertical-align: middle;
+        border-radius: 4px;
+        margin-right: 6px;
+        overflow: hidden;
+      }
+      .tiny i {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+      }
+      #pagination {
+        padding: 10px 18px;
+      }
+      .note.alert {
+        color: #945018;
+        background: #fff5e6;
+        border: 1px solid #f2dbb5;
+        border-radius: 9px;
+        padding: 10px 14px;
+      }
+      dialog {
+        width: min(570px, 94vw);
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 23px;
+        color: var(--ink);
+        max-height: 88vh;
+        box-shadow: 0 24px 70px #061d3430;
+      }
+      dialog::backdrop {
+        background: #0b203f65;
+      }
+      dialog p,
+      dialog h3 {
+        margin-top: 12px;
+      }
+      dialog .file {
+        display: flex;
+        margin: 10px 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        padding: 12px;
+        text-align: left;
+      }
+      dialog .file span:first-child {
+        display: grid;
+        gap: 2px;
+      }
+      dialog small {
+        font-weight: 400;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 11px;
+        background: #f1f5f8;
+        padding: 12px;
+        border-radius: 8px;
+      }
+      #tooltip {
+        position: fixed;
+        z-index: 5;
+        max-width: 285px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        pointer-events: none;
+        background: #102c41;
+        color: white;
+        padding: 10px 13px;
+        border-radius: 8px;
+        font-size: 12px;
+        box-shadow: 0 4px 14px #0b263336;
+      }
+      #failure {
+        padding: 24px;
+        color: #963e1e;
+      }
+      footer {
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      @media (min-width: 1520px) {
+        main {
+          grid-template-columns: 292px minmax(0, 1fr);
+        }
+        .plots {
+          grid-template-columns: 1.7fr 1fr;
+        }
+      }
+      @media (max-width: 1220px) {
+        main {
+          grid-template-columns: 245px minmax(0, 1fr);
+          padding: 16px;
+          gap: 14px;
+        }
+        .stats > div {
+          padding: 0 12px;
+        }
+        .plots {
+          grid-template-columns: minmax(0, 1.4fr) minmax(296px, 1fr);
+          gap: 12px;
+        }
+        .tabs {
+          gap: 12px;
+          padding: 0 13px;
+        }
+        .chart-body,
+        .inspect-top,
+        #detail {
+          padding-left: 13px;
+          padding-right: 13px;
+        }
+        .chart .tabs button {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 1040px) {
+        .plots {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+          row-gap: 15px;
+        }
+        .stats > div:nth-child(3) {
+          border: 0;
+        }
+        .inspect-top .pairs {
+          max-width: 490px;
+        }
+        #detail svg {
+          max-width: 620px;
+        }
+        .brand span {
+          display: none;
+        }
+      }
+      @media (max-width: 740px) {
+        main {
+          display: flex;
+          flex-direction: column;
+          padding: 12px;
+        }
+        aside,
+        #work {
+          width: 100%;
+        }
+        aside {
+          max-height: none;
+          position: static;
+        }
+        aside.folded > :not(:first-child) {
+          display: none;
+        }
+        aside.folded select,
+        aside.folded #ref {
+          display: none;
+        }
+        header > div {
+          padding: 10px 13px;
+          min-height: 58px;
+        }
+        header .status {
+          display: none;
+        }
+        .brand {
+          gap: 5px;
+        }
+        .brand strong {
+          font-size: 18px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        .study select {
+          font-size: 12px;
+          width: 100%;
+        }
+        .study > label {
+          width: 100%;
+        }
+        .toolbar input {
+          width: 100%;
+        }
+        .tabs {
+          gap: 12px;
+        }
+        .tabs button {
+          font-size: 12px;
+        }
+        .chart-body {
+          padding: 12px;
+        }
+        .value {
+          font-size: 23px;
+        }
+        .stats .note {
+          font-size: 11.5px;
+        }
+        .kicker {
+          letter-spacing: 0.7px;
+          font-size: 10px;
+        }
+        .stats {
+          padding: 12px 0;
+        }
+        .plots {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #plot {
+          min-height: 248px;
+        }
+        .plot-foot,
+        .toolbar .wrap {
+          flex-wrap: wrap;
+        }
+        h1 {
+          font-size: 17px;
+        }
+        #mobile {
+          display: inline-block !important;
+        }
+        .plot-foot {
+          gap: 2px;
+        }
+        header button {
+          padding: 6px 9px;
+        }
+        #plotTitle {
+          font-size: 14px;
+        }
+        .brand span {
+          display: none;
+        }
+      }
+      @media print {
+        aside,
+        header button,
+        footer,
+        #pagination,
+        .toolbar .wrap,
+        #tooltip {
+          display: none;
+        }
+        main {
+          display: block;
+          padding: 0;
+        }
+        .plots {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          break-inside: avoid;
+          margin-bottom: 12px;
+        }
+        .table-card {
+          overflow: visible;
+        }
+        .scroll {
+          overflow: visible;
+        }
+        #evidence {
+          font-size: 9px;
+        }
+      }
+      .tabs {
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      .tabs button {
+        flex-shrink: 0;
+      }
+      svg [data-cell] {
+        cursor: pointer;
+      }
+      svg [data-cell]:hover rect {
+        stroke: #102c41;
+        stroke-width: 2px;
+      }
+      @media (max-width: 1250px) {
+        #views {
+          gap: 10px;
+        }
+        #views button {
+          font-size: 11.5px;
+        }
+      }
+      @media (max-width: 520px) {
+        #views {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 6px;
+        }
+        #views button {
+          padding: 8px 2px;
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="between">
+        <div class="brand">
+          <svg
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+            fill="none"
+            stroke-linecap="round"
+            stroke-width="4"
+          >
+            <path d="M5 9H19M21 31H35M5 24H12M28 16H35" stroke="#50dcbf" />
+            <path d="M5 16H16L24 24H35M5 31H12L28 9H35" stroke="#dcf7f2" />
+          </svg>
+          <strong>KmerSutra</strong>
+          <span>Evidence explorer</span>
+        </div>
+        <div class="row">
+          <span class="status" id="status">Offline</span>
+          <button id="guide">Guide</button>
+          <button class="primary" id="export">Export ↓</button>
+        </div>
+      </div>
+    </header>
+    <noscript>Enable JavaScript in a modern browser to explore this local report.</noscript>
+    <div id="failure" hidden role="alert"></div>
+    <main id="app">
+      <aside id="side">
+        <div>
+          <div class="between">
+            <h2>Reporting rules</h2>
+            <div class="row">
+              <button class="plain" id="reset">↺ Reset</button>
+              <button id="mobile" hidden>Adjust</button>
+            </div>
+          </div>
+          <select id="preset" aria-label="Reporting preset"></select>
+          <div class="sub" id="ref"></div>
+        </div>
+        <div>
+          <div class="kicker">Relative support</div>
+          <div class="controls" id="relative"></div>
+          <div id="relativeNote" class="note"></div>
+        </div>
+        <div>
+          <div class="kicker">Minimum evidence</div>
+          <div class="controls" id="absolute"></div>
+        </div>
+        <details id="advanced">
+          <summary>Advanced rules</summary>
+          <div id="switches"></div>
+          <div class="controls" id="extra"></div>
+          <p class="note" id="fixed"></p>
+        </details>
+        <div>
+          <button class="plain" id="restore">Load saved settings</button>
+          <input type="file" accept=".json" id="load" hidden />
+          <p class="note">
+            Changes apply to reporting only. Matching and the original files stay fixed.
+          </p>
+        </div>
+      </aside>
+      <section id="work">
+        <div class="study between">
+          <div>
+            <h1 id="heading">Evidence explorer</h1>
+            <div class="sub" id="origin"></div>
+          </div>
+          <label>
+            <span class="kicker">Sample</span>
+            <select id="sample"></select>
+          </label>
+        </div>
+        <div id="warn" class="note alert" hidden></div>
+        <div class="card stats" id="stats" aria-live="polite"></div>
+        <nav class="card between" id="navigation">
+          <div id="tools" class="wrap">
+            <button data-browser="overview">Overview</button>
+            <button data-browser="read">Read browser</button>
+            <button data-browser="genome">Genome browser</button>
+          </div>
+          <div class="row">
+            <button id="excel">Excel ↓</button>
+            <button id="pdf">Save PDF</button>
+          </div>
+        </nav>
+        <section id="coordinates" hidden></section>
+        <div class="plots" id="overview">
+          <section class="card chart">
+            <div class="tabs" id="views">
+              <button data-view="rank" aria-pressed="true">Ranked evidence</button>
+              <button data-view="map" aria-pressed="false">Evidence map</button>
+              <button data-view="sweep" aria-pressed="false">Sensitivity</button>
+              <button data-view="compare" aria-pressed="false">Across samples</button>
+            </div>
+            <div class="chart-body">
+              <div class="between">
+                <h2 id="plotTitle">Support by label</h2>
+                <select id="metric" aria-label="Rank labels by"></select>
+              </div>
+              <div class="legend" id="legend"></div>
+              <div id="plot"></div>
+              <div class="between plot-foot">
+                <p class="note" id="caption"></p>
+                <button class="plain" id="svg">SVG ↓</button>
+              </div>
+            </div>
+          </section>
+          <section class="card inspect" id="inspector">
+            <div class="inspect-top" id="identity"></div>
+            <div class="tabs" id="info">
+              <button data-pane="why" aria-pressed="true">Decision</button>
+              <button data-pane="k" aria-pressed="false">By k</button>
+              <button data-pane="reads" aria-pressed="false">Read positions</button>
+            </div>
+            <div id="detail"></div>
+          </section>
+        </div>
+        <section class="card table-card" id="labels">
+          <div class="toolbar between">
+            <div>
+              <h2>Evidence table</h2>
+              <div id="rowCount" class="sub"></div>
+            </div>
+            <div class="wrap">
+              <input
+                type="search"
+                aria-label="Search panel"
+                id="search"
+                placeholder="Find a species or clade"
+              />
+              <select aria-label="Filter rows" id="filter"></select>
+              <button id="tsv">Full TSV ↓</button>
+            </div>
+          </div>
+          <div class="scroll">
+            <table id="evidence">
+              <thead id="cols"></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="between" id="pagination">
+            <div class="note" id="range"></div>
+            <div class="row">
+              <button id="prev">← Previous</button>
+              <button id="next">Next →</button>
+            </div>
+          </div>
+        </section>
+        <footer>
+          <p class="note">
+            Exploratory replay · Marker support is not an abundance estimate. Filters affect the
+            display only.
+          </p>
+          <button class="plain" id="audit">Provenance</button>
+        </footer>
+      </section>
+    </main>
+    <div id="tooltip" hidden></div>
+    <dialog id="modal">
+      <div class="between">
+        <h2 id="topic"></h2>
+        <button id="close" aria-label="Close dialogue">Close ×</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <script type="application/json" id="data">
+      __PAYLOAD__
+    </script>
+    <script id="engine">
+      "use strict";
+      // Reproduce the caller's decimal ceiling, including 0.07 × 400. Never round for decisions.
+      function markerFloor(strongest, fraction) {
+        const [mantissa, exponent = "0"] = String(fraction).split("e");
+        const [whole, decimal = ""] = mantissa.split(".");
+        const denominator = 10n ** BigInt(decimal.length - Number(exponent));
+        const product = BigInt(strongest) * BigInt(whole + decimal);
+        return Number((product + denominator - 1n) / denominator);
+      }
+
+      function rankOrder(a, b) {
+        return (
+          b.n_unique_kmers - a.n_unique_kmers ||
+          b.n_positive_sequences - a.n_positive_sequences ||
+          b.best_k - a.best_k ||
+          a.rank - b.rank ||
+          a.i - b.i
+        );
+      }
+
+      function initial(rows, profile, checks) {
+        const rules = Object.entries(checks);
+        return rows.map((r) => {
+          const failed = rules
+            .filter(([key, threshold]) => r[key] < profile[threshold])
+            .map((x) => x[0]);
+          if (!r.relative) failed.push("relative");
+          return { ...r, failed, passed: failed.length === 0 };
+        });
+      }
+
+      // Keep rows separate. The native mixed-sample gate operates on passing names, not clades.
+      function replay(input, p) {
+        const passing = input.filter((r) => r.passed);
+        const strongest = passing.reduce((n, r) => Math.max(n, r.n_unique_kmers), 0);
+        const all = new Set(passing.map((r) => r.name));
+        const gate = p.allow_mixed_species && all.size > 1 && p.min_mixed_species_fraction > 0;
+        const floor = gate ? markerFloor(strongest, p.min_mixed_species_fraction) : 0;
+        const accepted = new Set(
+          passing.filter((r) => r.n_unique_kmers >= floor).map((r) => r.name),
+        );
+        const mixed = p.allow_mixed_species && accepted.size > 1;
+        let total = 0;
+        const support = new Map(),
+          leaders = new Map();
+        for (const r of passing) {
+          if (!accepted.has(r.name)) continue;
+          total += r.n_unique_kmers;
+          support.set(r.name, (support.get(r.name) || 0) + r.n_unique_kmers);
+        }
+        const rows = input.map((r) => {
+          const rivals = total - (support.get(r.name) || 0);
+          const conflict = rivals ? rivals / (rivals + r.n_unique_kmers) : 0;
+          let raw = r.n_unique_kmers ? p.low_evidence_call : "not_detected";
+          if (r.passed) {
+            if (!accepted.has(r.name)) raw = "neighbour_lineage_evidence";
+            else if (mixed) raw = "present_in_mixed_sample";
+            else
+              raw =
+                conflict <= p.max_conflict_ratio
+                  ? "present_high_confidence"
+                  : "ambiguous_conflicting_signal";
+          }
+          const eligible = raw === "present_in_mixed_sample" || raw === "present_high_confidence";
+          if (
+            eligible &&
+            r.genus &&
+            (!leaders.has(r.genus) || rankOrder(r, leaders.get(r.genus)) < 0)
+          ) {
+            leaders.set(r.genus, r);
+          }
+          return {
+            ...r,
+            raw,
+            eligible,
+            conflict,
+            call: raw,
+            layer: "raw_species_evidence",
+            reason: "unchanged",
+            primary: null,
+            fraction: r.passed ? r.n_unique_kmers / strongest : null,
+          };
+        });
+        for (const r of rows) {
+          const top = leaders.get(r.genus);
+          if (!p.consolidate) {
+            r.reason = "unconsolidated";
+            if (r.eligible) r.layer = "reportable_species";
+          } else if (r.eligible && r.background) {
+            r.call = "background_candidate_signal";
+            r.layer = "background_candidate";
+            r.reason = "taxon_supplied_as_empirical_background_candidate";
+          } else if (r.eligible) {
+            r.layer = "reportable_species";
+            if (!p.demote_same_genus_neighbours) {
+              r.reason = "same_genus_demotion_disabled";
+            } else if (top && top.name !== r.name) {
+              r.primary = top;
+              const below =
+                r.n_unique_kmers / top.n_unique_kmers < p.same_genus_reportable_min_fraction;
+              const dominated =
+                top.n_unique_kmers - r.n_unique_kmers >= p.dominant_species_min_margin &&
+                top.n_unique_kmers / r.n_unique_kmers >= p.dominant_species_min_ratio;
+              if (below || dominated) {
+                r.reason = below
+                  ? "below_same_genus_reportable_fraction"
+                  : "dominated_same_genus_neighbour";
+                r.layer = r.call = "neighbour_lineage_evidence";
+              } else r.reason = "co_dominant_or_insufficiently_dominated_species";
+            } else r.reason = "primary_species_for_sample_genus";
+          } else if (r.raw === "not_detected") {
+            r.layer = "not_detected";
+            r.reason = "no_reportable_signal";
+          } else if (r.raw !== "ambiguous_conflicting_signal") {
+            r.layer = "lineage_context";
+            r.reason = "non_reportable_species_context";
+          }
+          r.report = r.layer === "reportable_species";
+          r.before = r.baseline[1] === "reportable_species";
+          r.change = r.report === r.before ? "unchanged" : r.report ? "added" : "removed";
+        }
+        return { rows, strongest, gate, floor, passing: passing.length };
+      }
+    </script>
+    __COORDINATES__ __EXPORTS__
+    <script>
+      "use strict";
+      const $ = (key) => document.getElementById(key);
+      const data = JSON.parse($("data").textContent);
+      const { audit, reference, profiles, samples, checks } = data;
+      const esc = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+        );
+      const fmt = (x) => x.toLocaleString("en-GB", { maximumFractionDigits: 4 });
+      const pct = (x) => fmt(Math.round(x * 10000) / 100) + "%";
+      const maxOf = (rows, key) => rows.reduce((a, b) => Math.max(a, b[key]), 0);
+      const option = (key, value) => `<option value="${esc(key)}">${esc(value)}</option>`;
+      const text = (id, message) => {
+        $(id).textContent = message;
+      };
+      const html = (id, value) => {
+        $(id).innerHTML = value;
+      };
+      const globalKey = "min_mixed_species_fraction",
+        genusKey = "same_genus_reportable_min_fraction";
+      const presetNames = {
+        lineage_aware: "Lineage-aware",
+        conservative: "Conservative",
+        strict: "Strict",
+        legacy: "Legacy",
+        raw_ont_sensitive: "Raw ONT sensitive",
+      };
+      const metrics = {
+        n_unique_kmers: "Distinct markers",
+        n_positive_sequences: "Positive sequences",
+        n_hits: "Total hits",
+        n_exact_hits: "Exact hits",
+        n_fuzzy_hits: "Fuzzy hits",
+        best_k: "Longest k",
+        n_k_values_positive: "Lengths",
+        signal_confidence_score: "Signal score",
+      };
+      const colours = {
+        reported: ["Reported", "#078f81", "#dcf5ed", "#006957"],
+        context: ["Neighbour", "#8263bb", "#f0ebfc", "#614298"],
+        weak: ["Below minimum", "#d88a32", "#fff1dc", "#95500b"],
+        background: ["Background", "#4178b5", "#e6effd", "#25588b"],
+        ambiguous: ["Ambiguous", "#bc5064", "#feebef", "#9d364b"],
+        none: ["No hits", "#93a7b5", "#eff3f6", "#4a6274"],
+      };
+      function category(r) {
+        if (r.report) return "reported";
+        if (!r.n_hits) return "none";
+        if (!r.passed) return "weak";
+        if (r.layer === "background_candidate") return "background";
+        if (!r.eligible && r.raw === "ambiguous_conflicting_signal") return "ambiguous";
+        return "context";
+      }
+      const tone = (r) => colours[category(r)][1];
+      const badge = (r) => {
+        const [label, , wash, ink] = colours[category(r)];
+        return `<span class="tag" style="--wash:${wash};--text:${ink}">${label}</span>`;
+      };
+      let s = samples[0],
+        p = { ...reference },
+        result,
+        focus = 0,
+        page = 0,
+        pane = "why",
+        view = "rank",
+        trackIndex = 0;
+      let sort = "n_unique_kmers",
+        desc = true,
+        visible = [],
+        expected,
+        firstCount,
+        maxMarkers,
+        currentSweep;
+      const pageSize = 20;
+      const fields = {
+        [globalKey]: [
+          "Of sample leader",
+          "relative",
+          0,
+          100,
+          1,
+          "Minimum distinct markers as a percentage of the strongest passing row in this sample. Applied across multiple passing names when mixed calls are enabled. Rounded up to a whole marker.",
+        ],
+        [genusKey]: [
+          "Of genus leader",
+          "relative",
+          0,
+          100,
+          1,
+          "Minimum share of the strongest eligible name in the same genus. The separate dominance rule can still demote a neighbour at 0%. The genus is the first token of the label.",
+        ],
+        min_unique_kmers: [
+          "Distinct markers",
+          "absolute",
+          1,
+          200,
+          1,
+          "Different diagnostic k-mers, summed across lengths. Repeated matches of the same marker do not increase this count.",
+        ],
+        min_positive_sequences: [
+          "Positive sequences",
+          "absolute",
+          1,
+          100,
+          1,
+          "Largest number of distinct supporting sequence IDs at a single k. Can be reads or contigs. Counts at different lengths must not be added.",
+        ],
+        min_k_values_positive: [
+          "Supported lengths",
+          "absolute",
+          1,
+          5,
+          1,
+          "How many different k-mer lengths have at least one match. This does not select which lengths are searched.",
+        ],
+        min_best_k: [
+          "Longest k",
+          "absolute",
+          0,
+          200,
+          1,
+          "Minimum length in bases of the longest matched marker.",
+        ],
+        min_exact_hits: [
+          "Exact hits",
+          "absolute",
+          0,
+          200,
+          1,
+          "Number of matching positions with zero mismatches. Includes repeated observations.",
+        ],
+        min_confidence_score: [
+          "Signal score",
+          "absolute",
+          0,
+          1,
+          0.01,
+          "Heuristic from marker diversity, sequence support, number of lengths and longest k. The score used for this gate has no conflict penalty. It is not a probability.",
+        ],
+        min_total_hits: [
+          "Total hits",
+          "extra",
+          0,
+          200,
+          1,
+          "All exact and fuzzy matches combined, including repeated observations.",
+        ],
+        dominant_species_min_margin: [
+          "Dominance gap",
+          "extra",
+          0,
+          250,
+          1,
+          "Minimum difference in distinct markers for the genus leader to dominate another name. Both the gap and ratio must be met.",
+        ],
+        dominant_species_min_ratio: [
+          "Dominance ratio",
+          "extra",
+          0,
+          10,
+          0.1,
+          "Minimum ratio of genus leader markers to candidate markers. Both the gap and ratio must be met.",
+        ],
+        max_conflict_ratio: [
+          "Maximum conflict",
+          "extra",
+          0,
+          100,
+          1,
+          "Applies with mixed calls disabled. Competing markers divided by own plus competing markers among passing labels.",
+        ],
+      };
+      const switches = {
+        allow_mixed_species: "Allow mixed calls",
+        consolidate: "Consolidate calls",
+        demote_same_genus_neighbours: "Review same-genus neighbours",
+      };
+      const factor = (k) => ([globalKey, genusKey, "max_conflict_ratio"].includes(k) ? 100 : 1);
+      const ruleLabel = (k) => fields[k][0] + (factor(k) === 100 ? " (%)" : "");
+      const disabled = (k) =>
+        k === globalKey
+          ? !p.allow_mixed_species
+          : k === "max_conflict_ratio"
+            ? p.allow_mixed_species
+            : k === "demote_same_genus_neighbours"
+              ? !p.consolidate
+              : (k === genusKey || k.startsWith("dominant_")) &&
+                (!p.consolidate || !p.demote_same_genus_neighbours);
+      function controls() {
+        for (const [key, [, group, min, max, step, help]] of Object.entries(fields)) {
+          const box = document.createElement("div");
+          box.className = "control";
+          box.innerHTML = `<label for="n_${key}">${ruleLabel(key)}<button class="help" aria-label="Explain ${fields[key][0]}" title="${esc(help)}">?</button></label>
+        <input type="number" id="n_${key}" min="${min}" step="${step === 1 && factor(key) === 1 ? 1 : "any"}" aria-label="${ruleLabel(key)} value">
+        <input type="range" min="${min}" step="${step}" max="${max}" id="r_${key}" aria-label="${ruleLabel(key)}">`;
+          $(group).append(box);
+          box.querySelector("button").onclick = (e) => {
+            e.preventDefault();
+            modal(fields[key][0], `<p>${esc(help)}</p><pre>${key}</pre>`);
+          };
+          const number = $("n_" + key),
+            slider = $("r_" + key);
+          if (factor(key) === 100 || key === "min_confidence_score") number.max = max;
+          else number.max = Number.MAX_SAFE_INTEGER;
+          number.onchange = () => {
+            if (number.value !== "" && number.checkValidity())
+              change(key, number.valueAsNumber / factor(key));
+            else {
+              number.reportValidity();
+              sync();
+            }
+          };
+          slider.oninput = () => change(key, slider.valueAsNumber / factor(key));
+        }
+        for (const [key, name] of Object.entries(switches)) {
+          const item = document.createElement("label");
+          item.className = "check";
+          item.innerHTML = `<input type="checkbox" id="c_${key}">${name}`;
+          $("switches").append(item);
+          $("c_" + key).onchange = (e) => change(key, e.target.checked);
+        }
+        html(
+          "preset",
+          option("reference", "Starting rules") +
+            Object.entries(presetNames)
+              .map(([k, v]) => option(k, v))
+              .join("") +
+            '<option value="custom" disabled>Custom rules</option>',
+        );
+        html(
+          "metric",
+          Object.entries(metrics)
+            .map(([k, v]) => option(k, v))
+            .join(""),
+        );
+        document.querySelector('[data-view="compare"]').hidden = samples.length < 2;
+        html("sample", samples.map((b, i) => option(i, b.id)).join(""));
+        $("sample").disabled = samples.length === 1;
+        const fixed = [];
+        if (reference.min_unique_kmer_margin || reference.min_unique_kmer_ratio)
+          fixed.push(
+            `Fixed alternative-name gap ${reference.min_unique_kmer_margin} and ratio ${reference.min_unique_kmer_ratio}.`,
+          );
+        if (samples.some((block) => block.rows.some((r) => r.background)))
+          fixed.push("Screen background list retained.");
+        text(
+          "fixed",
+          fixed.join(" ") +
+            " Presets change caller thresholds only. Genus and consolidation controls stay as set.",
+        );
+      }
+      const same = (a, b) => Object.keys(a).every((k) => a[k] === b[k]);
+      function sync() {
+        const match = Object.keys(profiles).find((key) => same(profiles[key], p));
+        $("preset").value = match || (same(reference, p) ? "reference" : "custom");
+        text(
+          "ref",
+          (same(reference, p) ? "Starting rules" : "Adjusted rules") +
+            " · " +
+            (p.consolidate ? "consolidated" : "raw calls"),
+        );
+        for (const [key, [, , , max]] of Object.entries(fields)) {
+          const num = $("n_" + key),
+            range = $("r_" + key);
+          const value = Number((p[key] * factor(key)).toPrecision(13));
+          num.value = value;
+          range.max = Math.max(max, value);
+          range.value = value;
+          range.style.setProperty(
+            "--progress",
+            pct(
+              (range.valueAsNumber - Number(range.min)) / (Number(range.max) - Number(range.min)),
+            ),
+          );
+          range.disabled = num.disabled = disabled(key);
+        }
+        for (const key of Object.keys(switches)) {
+          $("c_" + key).checked = p[key];
+          $("c_" + key).disabled = disabled(key);
+        }
+        if (!p.allow_mixed_species && view === "sweep") view = "rank";
+        document.querySelector('[data-view="sweep"]').disabled = !p.allow_mixed_species;
+      }
+      function change(key, value) {
+        p[key] = value;
+        refresh();
+      }
+      function chooseSample(index, row = null) {
+        s = samples[index];
+        $("sample").value = index;
+        page = trackIndex = 0;
+        lastRow = null;
+        focus = row ?? [...s.rows].sort(rankOrder)[0].i;
+        expected = s.expected === null ? null : new Set(s.expected);
+        firstCount = s.rows.filter((r) => r.baseline[1] === "reportable_species").length;
+        maxMarkers = maxOf(s.rows, "n_unique_kmers");
+        const filters = {
+          hits: "With hits",
+          all: "All rows",
+          reported: "Reported",
+          changed: "Added or removed",
+          added: "Added",
+          removed: "Removed",
+          context: "Neighbour",
+          weak: "Below minimum",
+          none: "No hits",
+        };
+        if (expected)
+          Object.assign(filters, {
+            missed: "Missed expected",
+            additional: "Additional reports",
+            expected: "Expected panel",
+          });
+        html(
+          "filter",
+          Object.entries(filters)
+            .map(([k, v]) => option(k, v))
+            .join(""),
+        );
+        if (!maxMarkers) $("filter").value = "all";
+        $("search").value = "";
+        const warnings = [];
+        if (new Set(s.rows.map((r) => r.name)).size !== s.rows.length)
+          warnings.push(
+            "Repeated panel names have separate clade rows. The mixed-call rule groups passing rows by name.",
+          );
+        if (s.rows.some((r) => r.species !== r.name))
+          warnings.push(
+            "Several labels may map to one species. Species totals use the archive inventory.",
+          );
+        if (audit.query_bases) warnings.push("Query bases are embedded. Review before sharing.");
+        if (audit.read_ids)
+          warnings.push("Original sequence identifiers are embedded. Check before sharing.");
+        if (!maxMarkers)
+          warnings.push(
+            "No markers matched. This sample retains the full list of zero-hit labels.",
+          );
+        $("warn").hidden = !warnings.length;
+        text("warn", warnings.join(" "));
+        refresh();
+      }
+      function totals(rows) {
+        const reported = rows.filter((r) => r.report);
+        const species = new Set(reported.map((r) => r.species));
+        const recovered = expected ? [...species].filter((n) => expected.has(n)).length : 0;
+        return {
+          count: reported.length,
+          names: species.size,
+          recovered,
+          extra: species.size - recovered,
+          species,
+        };
+      }
+      function summary() {
+        const { rows, strongest, floor, passing, gate } = result;
+        const t = totals(rows);
+        const gains = rows.filter((r) => r.change === "added").length,
+          losses = rows.filter((r) => r.change === "removed").length;
+        const stat = (label, value, description) =>
+          `<div><div class="kicker">${label}</div><div class="value">${value}</div><div class="note">${description}</div></div>`;
+        html(
+          "stats",
+          stat(
+            "Reported rows",
+            fmt(t.count) + `<small>of ${fmt(rows.length)}</small>`,
+            `${firstCount} at start · <b class="ok">+${gains}</b> / <b class="fail">−${losses}</b>`,
+          ) +
+            stat(
+              "Pass initial rules",
+              fmt(passing),
+              fmt(rows.filter((r) => r.n_hits).length) + " rows with hits",
+            ) +
+            stat(
+              "Marker minimum",
+              fmt(Math.max(p.min_unique_kmers, floor)),
+              gate
+                ? `Higher of ${fmt(p.min_unique_kmers)} and ${pct(p[globalKey])} × ${fmt(strongest)}`
+                : "Absolute minimum only",
+            ) +
+            (expected
+              ? stat(
+                  "Expected recovered",
+                  `${t.recovered}<small>of ${expected.size}</small>`,
+                  `${t.extra} additional · ${expected.size - t.recovered} missed`,
+                )
+              : stat(
+                  audit.kind === "table" || audit.kind === "screen"
+                    ? "Reported names"
+                    : "Reported species",
+                  fmt(t.names),
+                  "Distinct across reported rows",
+                )),
+        );
+        text(
+          "relativeNote",
+          gate
+            ? `At least ${fmt(floor)} markers for a passing name. The absolute minimum also applies.`
+            : "The sample-wide gate needs mixed calls, a non-zero fraction and two passing names.",
+        );
+      }
+      function refresh() {
+        sync();
+        result = replay(initial(s.rows, p, checks), p);
+        for (const r of result.rows) r.share = r.n_unique_kmers / (maxMarkers || 1);
+        summary();
+        draw();
+        details();
+        table();
+      }
+      function pick(i, move = false) {
+        if (focus !== i) trackIndex = 0;
+        focus = i;
+        const pos = visible.findIndex((r) => r.i === i);
+        if (pos >= 0) page = Math.floor(pos / pageSize);
+        draw();
+        details();
+        table();
+        if (move && mode !== "overview")
+          $("navigation").scrollIntoView({ block: "start", behavior: "smooth" });
+        if (
+          move &&
+          mode === "overview" &&
+          ($("inspector").getBoundingClientRect().top < 0 || innerWidth <= 1040)
+        )
+          $("inspector").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      // All comparisons use unfiltered rows. Drawing and sorting never feed the caller.
+      const muted = "#526c80",
+        ink = "#15384c",
+        guide = "#dfe8ed",
+        threshold = "#375d79";
+      const label = (x, y, t, anchor = "start", size = 11, colour = muted, other = "") =>
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" fill="${colour}" ${other}>${esc(t)}</text>`;
+      const line = (x, y, u, v, colour = guide, dash = "") =>
+        `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${colour}" stroke-dasharray="${dash || "none"}"/>`;
+      const svg = (w, h, title, content) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(title)}" font-family="Arial,sans-serif">${content}</svg>`;
+      const trim = (name, n) => (name.length > n ? name.slice(0, n - 1) + "…" : name);
+      const short = (x) =>
+        x >= 1e6
+          ? fmt(Math.round(x / 1e5) / 10) + "M"
+          : x >= 1e3
+            ? fmt(Math.round(x / 100) / 10) + "k"
+            : fmt(x);
+      const tip = (r) =>
+        esc(
+          `${r.name} · ${r.clade}\n${colours[category(r)][0]} · ${fmt(r.n_unique_kmers)} markers\n${fmt(r.n_positive_sequences)} positive sequences · ${fmt(r.n_hits)} hits`,
+        );
+      const target = (r) =>
+        `data-i="${r.i}" tabindex="0" role="button" aria-label="${tip(r)}" data-tip="${tip(r)}"`;
+      const keyDot = (name, ink) =>
+        `<span><i class="dot" style="--tone:${ink}"></i>${esc(name)}</span>`;
+      function ranked(rows, w) {
+        const k = $("metric").value;
+        const ordered = rows.filter((r) => r.n_hits).sort((a, b) => b[k] - a[k] || rankOrder(a, b));
+        const shown = ordered.slice(0, 12);
+        const pinned = ordered.length > 12 && rows[focus].n_hits && !shown.includes(rows[focus]);
+        if (pinned) shown[11] = rows[focus];
+        const largest = maxOf(rows, k),
+          limit =
+            k === "n_unique_kmers" ? Math.max(result.floor, p.min_unique_kmers) : p[checks[k]];
+        const left = Math.min(0.44 * w, 200),
+          end = w - (w > 430 ? 76 : 58),
+          top = 23,
+          stride = w > 530 ? 27 : 25;
+        const height = top + stride * 12 + 3;
+        const x = (value) => left + (end - left) * (value / (largest || 1));
+        let bars = "";
+        shown.forEach((r, j) => {
+          const y = top + j * stride,
+            selected = r.i === focus;
+          const name = trim(r.name, Math.floor((left - 12) / 6.35));
+          const fill = selected ? "#e8f3f5" : "transparent";
+          const count = r[k];
+          bars +=
+            `<g ${target(r)}><rect y="${y}" width="${w}" height="${stride}" rx="5" fill="${fill}"/>` +
+            label(
+              6,
+              y + stride / 2 + 4,
+              name,
+              "start",
+              w > 450 ? 12 : 11,
+              ink,
+              `font-style="italic" font-weight="${selected ? 700 : 400}"`,
+            ) +
+            `<rect x="${left}" y="${y + stride / 2 - 6}" width="${end - left}" height="12" rx="3" fill="${selected ? "#d4e5e8" : "#eff3f6"}"/>
+            <rect x="${left}" y="${y + stride / 2 - 6}" width="${Math.max(count ? 1 : 0, x(count) - left)}" height="12" rx="3" fill="${tone(r)}"/>` +
+            label(
+              w - 5,
+              y + stride / 2 + 4,
+              w > 430 ? fmt(count) : short(count),
+              "end",
+              11.5,
+              ink,
+              'font-weight="600"',
+            ) +
+            "</g>";
+        });
+        if (limit > 0 && limit <= largest && shown.length) {
+          const dx = x(limit);
+          bars +=
+            `<g pointer-events="none">` +
+            line(dx, 18, dx, top + stride * shown.length, threshold, "3 3") +
+            label(
+              Math.min(w - 48, Math.max(left, dx)),
+              12,
+              "Min " + fmt(limit),
+              "middle",
+              10.5,
+              threshold,
+              'font-weight="bold"',
+            ) +
+            "</g>";
+        }
+        if (!ordered.length)
+          bars += label(w / 2, 140, "No positive evidence in this sample", "middle", 13);
+        text(
+          "caption",
+          shown.length
+            ? `${pinned ? "Top 11 + selected row" : "Top " + shown.length} of ${fmt(ordered.length)} with hits · ${largest ? "Bars relative to " + fmt(largest) : "All values zero"}.`
+            : "Select a row in the evidence table.",
+        );
+        return svg(w, height, metrics[k], bars);
+      }
+      function scatter(rows, w) {
+        const h = 335,
+          L = 54,
+          R = w - 16,
+          T = 17,
+          B = h - 52;
+        const nx = Math.max(1, Math.ceil(Math.log10(Math.max(1, maxMarkers) + 1)));
+        const ny = Math.max(
+          1,
+          Math.ceil(Math.log10(Math.max(1, maxOf(rows, "n_positive_sequences")) + 1)),
+        );
+        const x = (a) => L + (Math.log10(a) / nx) * (R - L),
+          y = (a) => B - (Math.log10(a) / ny) * (B - T);
+        let out =
+          label((L + R) / 2, h - 8, "Distinct markers · log scale", "middle", 12, ink) +
+          label(
+            12,
+            (B + T) / 2,
+            "Positive sequences · log scale",
+            "middle",
+            11.5,
+            ink,
+            `transform="rotate(-90 12 ${(B + T) / 2})"`,
+          );
+        for (let i = 0; i <= nx; i++) {
+          const pos = x(10 ** i);
+          out += line(pos, T, pos, B) + label(pos, B + 18, short(10 ** i), "middle", 10.5);
+        }
+        for (let j = 0; j <= ny; j++) {
+          const pos = y(10 ** j);
+          out += line(L, pos, R, pos) + label(L - 7, pos + 3, short(10 ** j), "end", 10.5);
+        }
+        const dx = x(Math.max(result.floor, p.min_unique_kmers)),
+          dy = y(p.min_positive_sequences);
+        if (dx <= R) out += line(dx, T, dx, B, threshold, "4 3");
+        if (dy >= T) out += line(L, dy, R, dy, threshold, "4 3");
+        for (const r of rows
+          .filter((r) => r.n_hits)
+          .sort((a, b) => (a.i === focus) - (b.i === focus))) {
+          const cx = x(r.n_unique_kmers),
+            cy = y(r.n_positive_sequences);
+          out += `<g ${target(r)}>`;
+          if (r.i === focus)
+            out += `<circle cx="${cx}" cy="${cy}" r="9" fill="none" stroke="${ink}" stroke-width="1.8"/>`;
+          out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${tone(r)}" fill-opacity=".84" stroke="white"/></g>`;
+        }
+        text(
+          "caption",
+          "Each dot is a positive row. Dashed lines show marker and sequence minima within range. Points can overlap.",
+        );
+        return svg(w, h, "Distinct markers and positive sequences", out);
+      }
+      function sweep(rows, w) {
+        // Passing status is invariant when only the global percentage changes.
+        const passed = rows.filter((r) => r.passed);
+        const points = Array.from({ length: 101 }, (_, i) => {
+          const tested = replay(passed, { ...p, [globalKey]: i / 100 }).rows;
+          const selected = tested.find((r) => r.i === focus);
+          const t = totals(tested);
+          return {
+            i,
+            keep: !!selected?.report,
+            count: t.count,
+            recovered: t.recovered,
+            extra: t.extra,
+          };
+        });
+        const h = 335,
+          L = 40,
+          R = w - 15,
+          T = 18,
+          B = h - 59;
+        currentSweep = { points, L, R, w };
+        const ymax = Math.max(4, Math.ceil(maxOf(points, "count") / 4) * 4);
+        const x = (a) => L + (a / 100) * (R - L),
+          y = (a) => B - (a / ymax) * (B - T);
+        const series = expected
+          ? [
+              ["recovered", "#008776"],
+              ["extra", "#c36d15"],
+            ]
+          : [["count", "#008776"]];
+        let out = label(
+          (L + R) / 2,
+          h - 9,
+          "Minimum share of sample leader (%)",
+          "middle",
+          12,
+          ink,
+        );
+        for (let i = 0; i <= 100; i += 20)
+          out += line(x(i), T, x(i), B) + label(x(i), B + 19, i, "middle");
+        for (let j = 0; j <= 4; j++) {
+          const v = (j * ymax) / 4;
+          out += line(L, y(v), R, y(v)) + label(L - 7, y(v) + 4, short(v), "end");
+        }
+        const now = totals(rows),
+          dx = x(p[globalKey] * 100);
+        for (const [key, colour] of series) {
+          const path = points.map((q) => x(q.i) + "," + y(q[key])).join(" ");
+          out += `<polygon points="${L},${B} ${path} ${R},${B}" fill="${colour}" opacity=".075"/><polyline points="${path}" fill="none" stroke="${colour}" stroke-linejoin="round" stroke-width="2.6"/>`;
+        }
+        out +=
+          line(dx, T, dx, B, threshold, "4 3") +
+          label(
+            Math.min(R - 14, Math.max(L + 14, dx)),
+            12,
+            pct(p[globalKey]),
+            "middle",
+            11,
+            threshold,
+          );
+        for (const [key, colour] of series)
+          out += `<circle cx="${dx}" cy="${y(now[key])}" r="5" stroke="white" stroke-width="2" fill="${colour}"/>`;
+        for (const point of points) {
+          const width = (R - L) / 100;
+          out += `<rect x="${x(point.i) - width / 2}" y="${B + 25}" width="${width + 0.1}" height="5" fill="${point.keep ? "#078f81" : "#e3ebf0"}"/>`;
+        }
+        text(
+          "caption",
+          "Click a 1% step to apply it. The strip marks steps that report the selected row in green.",
+        );
+        return svg(w, h, "Reporting sensitivity to the sample-wide minimum", out).replace(
+          "<svg ",
+          '<svg data-sweep="1" ',
+        );
+      }
+      function sweepPosition(e) {
+        const rect = e.target.closest("svg").getBoundingClientRect(),
+          { points, L, R, w } = currentSweep;
+        return points[
+          Math.min(
+            100,
+            Math.max(
+              0,
+              Math.round(((((e.clientX - rect.left) * w) / rect.width - L) * 100) / (R - L)),
+            ),
+          )
+        ];
+      }
+      // Match exact panel name and clade across samples. Missing is distinct from zero.
+      const identityKey = (r) => JSON.stringify([r.name, r.clade]);
+      function compare(rows, w) {
+        const sampleIndex = Number($("sample").value);
+        const size = Math.max(4, Math.floor((w * 0.6) / 14)),
+          start = Math.floor(sampleIndex / size) * size;
+        const subset = samples.slice(start, start + size);
+        const anchor = identityKey(rows[focus]),
+          labels = new Map();
+        const columns = subset.map((block) => {
+          const scored = block === s ? rows : replay(initial(block.rows, p, checks), p).rows;
+          return new Map(
+            scored.map((r) => {
+              const key = identityKey(r),
+                old = labels.get(key);
+              if (!old || rankOrder(r, old) < 0) labels.set(key, r);
+              return [key, r];
+            }),
+          );
+        });
+        const keys = [...labels].sort((a, b) => rankOrder(a[1], b[1])).map((pair) => pair[0]);
+        const shown = keys.slice(0, 16);
+        if (!shown.includes(anchor)) shown[shown.length - 1] = anchor;
+        const L = Math.min(w * 0.4, 200),
+          step = (w - L - 4) / subset.length,
+          T = 24,
+          dy = 20;
+        const groups = new Set();
+        let out = "";
+        for (let index = 0; index < subset.length; index++) {
+          const x = L + step * (index + 0.5);
+          out +=
+            `<g data-tip="${esc(subset[index].id)}">` +
+            label(
+              x,
+              14,
+              index + start + 1,
+              "middle",
+              10.5,
+              index + start === sampleIndex ? "#00786f" : muted,
+              'font-weight="bold"',
+            ) +
+            "</g>";
+        }
+        shown.forEach((key, j) => {
+          const y = T + j * dy,
+            name = labels.get(key).name;
+          out += label(
+            2,
+            y + 12,
+            trim(name, Math.floor((L - 6) / 6.2)),
+            "start",
+            11,
+            ink,
+            `font-style="italic" font-weight="${key === anchor ? 700 : 400}"`,
+          );
+          columns.forEach((col, index) => {
+            const r = col.get(key);
+            const x = L + index * step,
+              chosen = index + start === sampleIndex && key === anchor;
+            if (!r) {
+              out += label(x + step / 2, y + 11, "–", "middle", 10);
+              return;
+            }
+            groups.add(category(r));
+            const title = esc(subset[index].id) + "\n" + tip(r);
+            out += `<g data-cell="${index + start}" data-row="${r.i}" role="button" tabindex="0" aria-label="${title}" data-tip="${title}"><rect x="${x}" y="${y}" width="${step - 2}" height="17" rx="3" fill="${tone(r)}" ${chosen ? 'stroke="#112e42" stroke-width="2.5"' : ""}/>`;
+            if (step > 43)
+              out += label(
+                x + step / 2 - 1,
+                y + 12,
+                short(r.n_unique_kmers),
+                "middle",
+                10,
+                "white",
+              );
+            out += "</g>";
+          });
+        });
+        html(
+          "legend",
+          Object.entries(colours)
+            .filter(([k]) => groups.has(k))
+            .map(([, v]) => keyDot(v[0], v[1]))
+            .join(""),
+        );
+        text(
+          "caption",
+          `Samples ${start + 1}–${start + subset.length} in menu order · ${shown.length} labels ranked by peak markers, including selection. Choose a cell. Dash = row absent.`,
+        );
+        return svg(
+          w,
+          Math.max(280, T + dy * shown.length),
+          "Reporting status by sample and panel label",
+          out,
+        );
+      }
+      function pickCell(cell) {
+        const index = Number(cell.dataset.cell),
+          row = Number(cell.dataset.row);
+        chooseSample(index, row);
+        $("plot")
+          .querySelector(`[data-cell="${index}"][data-row="${row}"]`)
+          ?.focus({ preventScroll: true });
+      }
+
+      function tabs(id, key, active) {
+        for (const btn of $(id).querySelectorAll("button"))
+          btn.setAttribute("aria-pressed", String(btn.dataset[key] === active));
+      }
+      function draw() {
+        tabs("views", "view", view);
+        $("metric").hidden = view !== "rank";
+        text(
+          "plotTitle",
+          {
+            rank: "Support by label",
+            map: "Marker support",
+            sweep: "Calls across thresholds",
+            compare: "Status across samples",
+          }[view],
+        );
+        const groups = new Set(result.rows.filter((r) => r.n_hits).map(category));
+        const legend =
+          view === "sweep"
+            ? expected
+              ? keyDot("Expected recovered", "#008776") + keyDot("Additional", "#c36d15")
+              : keyDot("Reported rows", "#008776")
+            : Object.entries(colours)
+                .filter(([k]) => groups.has(k))
+                .map(([, v]) => keyDot(v[0], v[1]))
+                .join("");
+        html("legend", legend);
+        const width = Math.max(305, Math.floor($("plot").getBoundingClientRect().width));
+        html("plot", { rank: ranked, map: scatter, sweep, compare }[view](result.rows, width));
+        $("tooltip").hidden = true;
+      }
+      function why(r) {
+        const { floor, strongest, gate } = result;
+        const reasons = {
+          reported: r.primary
+            ? "Remains reportable alongside its genus leader."
+            : p.consolidate && p.demote_same_genus_neighbours
+              ? "Leads its genus among eligible names."
+              : "Passes the active reporting rules.",
+          none: "No diagnostic markers matched in this screen.",
+          weak:
+            "Below the required minimum for " +
+            r.failed
+              .map((k) => metrics[k]?.toLowerCase() || "separation from the next name")
+              .join(", ") +
+            ".",
+          ambiguous: `Competing support is ${pct(r.conflict)}. The limit is ${pct(p.max_conflict_ratio)}.`,
+          background: "The screen flagged this name as an empirical background candidate.",
+          context: r.primary
+            ? r.reason.startsWith("below_same")
+              ? `Below ${pct(p[genusKey])} of the genus leader.`
+              : `The genus leader exceeds this row by ${fmt(r.primary.n_unique_kmers - r.n_unique_kmers)} markers and has ${fmt(r.primary.n_unique_kmers / r.n_unique_kmers)}× its support.`
+            : `Below the sample-wide minimum of ${fmt(floor)} distinct markers.`,
+        };
+        const stage = (name, value, good) =>
+          `<div class="gate"><span>${name}</span><span class="${good == null ? "" : good ? "ok" : "fail"}">${esc(value)}</span></div>`;
+        const count =
+          Object.keys(checks).length +
+          (p.min_unique_kmer_margin > 0 || p.min_unique_kmer_ratio > 0 ? 1 : 0);
+        const lead = r.primary
+          ? esc(r.primary.name) + " · " + fmt(r.primary.n_unique_kmers) + " markers"
+          : "";
+        const report = r.report ? "Reported" : colours[category(r)][0];
+        return (
+          `<div class="reason"><b>${r.change === "unchanged" ? "Why this call?" : r.change === "added" ? "Added to the report" : "Removed from the report"}</b>${esc(reasons[category(r)])}</div>` +
+          stage("Initial checks", `${count - r.failed.length} / ${count} met`, r.passed) +
+          stage(
+            "Sample support",
+            !r.passed ? "Skipped" : !gate ? "Inactive" : pct(r.fraction) + " of " + fmt(strongest),
+            r.passed && gate ? r.raw !== "neighbour_lineage_evidence" : null,
+          ) +
+          stage(
+            "Genus review",
+            !r.eligible
+              ? "Skipped"
+              : !p.consolidate || !p.demote_same_genus_neighbours
+                ? "Off"
+                : r.background
+                  ? "Background"
+                  : r.primary
+                    ? pct(r.n_unique_kmers / r.primary.n_unique_kmers) + " of leader"
+                    : "Primary",
+            r.primary ? r.report : null,
+          ) +
+          (lead ? `<p class="note">Genus leader · <i>${lead}</i></p>` : "") +
+          `<p class="note">Starting status · ${r.before ? "Reported" : "Withheld"} &nbsp;→&nbsp; ${report}</p>
+      <details style="margin-top:10px"><summary>All checks &amp; native calls</summary>` +
+          Object.entries(checks)
+            .map(([k, t]) => stage(metrics[k], fmt(r[k]) + " / " + fmt(p[t]), r[k] >= p[t]))
+            .join("") +
+          `<p class="note">Observed / required · signal score is heuristic.</p><pre>Starting  ${esc(r.baseline[0])}\nRaw       ${esc(r.raw)}\nCurrent   ${esc(r.call)}\nLayer     ${esc(r.layer)}\nReason    ${esc(r.reason)}</pre></details>`
+        );
+      }
+      function perK(r) {
+        const lengths = [...r.lengths].sort((a, b) => a[0] - b[0]);
+        const max = lengths.reduce((n, a) => Math.max(n, a[1]), 1);
+        return (
+          `<h3>Marker lengths</h3><p class="note">${r.n_k_values_positive} supported · longest ${r.best_k || "—"} bp</p>` +
+          (lengths.length
+            ? `<table><thead><tr><th>k</th><th>Markers</th><th>Seq.</th><th>Exact</th><th>Fuzzy</th></tr></thead><tbody>` +
+              lengths
+                .map(
+                  ([k, m, q, , e, f]) =>
+                    `<tr><td>${k}</td><td><span class="tiny"><i style="width:${pct(m / max)};background:#078f81"></i></span>${fmt(m)}</td><td>${fmt(q)}</td><td>${fmt(e)}</td><td>${fmt(f)}</td></tr>`,
+                )
+                .join("") +
+              `</tbody></table><p class="note">Marker counts sum across lengths. Positive sequences use the largest single-length count. The same ID can support multiple lengths.</p>`
+            : r.n_hits
+              ? `<p class="reason">The aggregate file contains no per-length breakdown. Supply the matching summary with <code>--by-k</code> to inspect it.</p>`
+              : "<p>No markers matched this label.</p>")
+        );
+      }
+      function tracks(r) {
+        if (!r.tracks.length)
+          return !r.n_hits
+            ? "No hits for this row."
+            : !audit.tracks
+              ? `<div class="reason"><b>Positions unavailable</b>Aggregate counts cannot locate matches on individual reads. If the complete read-hit table was retained, include it with <code>--read-hits</code>.</div><p class="note">Screens run with <code>--no_read_level_hits</code> do not save positions.</p>`
+              : "No intervals retained for this row within the report limit.";
+        const track = r.tracks[trackIndex],
+          all = [...track.spans].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const w = Math.max(275, $("detail").clientWidth - 34),
+          extent = track.length || track.end;
+        const x = (a) => 10 + (a / extent) * (w - 20);
+        const lanes = [],
+          palette = ["#097e78", "#346cc4", "#8256b0", "#c17020", "#c14b79"];
+        const sizes = [...new Set(all.map((a) => a[1]))].sort((a, b) => a - b);
+        const colour = (k) => palette[sizes.indexOf(k) % palette.length];
+        let spans = line(10, 24, w - 10, 24, muted);
+        for (let j = 0; j <= 4; j++) {
+          const pos = Math.floor((j * extent) / 4),
+            dx = x(pos);
+          spans +=
+            line(dx, 21, dx, 27, muted) +
+            label(
+              dx,
+              14,
+              j === 0 ? 1 : fmt(pos),
+              j === 0 ? "start" : j === 4 ? "end" : "middle",
+              10,
+            );
+        }
+        for (const [start, k, m] of all) {
+          let lane = lanes.findIndex((end) => end + 2 <= x(start));
+          if (lane < 0) lane = lanes.length;
+          lanes[lane] = x(start + k);
+          spans += `<rect data-tip="${start + 1}–${start + k} bp · k = ${k} · ${m} mismatch(es)" x="${x(start)}" y="${33 + lane * 11}" width="${Math.max(1, x(start + k) - x(start))}" height="8" rx="2" fill="${colour(k)}" ${m ? 'stroke="#9e2e48" stroke-dasharray="2 1"' : ""}/>`;
+        }
+        return `<button class="plain" id="expandRead">Open full read browser ↗</button><select aria-label="Example sequence" id="sequence">${r.tracks.map((t, i) => option(i, `${t.id} · ${fmt(t.total)} hits`)).join("")}</select>
+    <div class="legend">${sizes.map((k) => keyDot("k " + k, colour(k))).join("")}</div>
+    <div class="scroll">${svg(w, 40 + 11 * lanes.length, "Marker intervals on the query", spans)}</div>
+    <p class="note">${all.length} of ${fmt(track.total)} hits · bases 1–${fmt(extent)} ${track.length ? "on the full query." : "to last match. Full sequence length unknown."} Overlapping hits stack vertically.</p>
+    <details><summary>Exact positions &amp; mismatches</summary>
+    <div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>k</th><th>Differences</th></tr></thead><tbody>${all.map(([start, k, m]) => `<tr><td>${fmt(start + 1)}</td><td>${fmt(start + k)}</td><td>${k}</td><td>${m}</td></tr>`).join("")}</tbody></table></div></details>
+    <p class="note">Examples in file order. Positions are 1-based, inclusive, on the query sequence. ${audit.read_ids ? "Original IDs shown." : "Sequence numbers are local to this row."}</p>`;
+      }
+      function details() {
+        const r = result.rows[focus];
+        tabs("info", "pane", pane);
+        const pair = (name, value) => `<div><b>${fmt(value)}</b><small>${name}</small></div>`;
+        html(
+          "identity",
+          `<div class="between"><span class="kicker">Selected label</span>${badge(r)}</div><h2>${esc(r.name)}</h2>
+      <div class="sub">${esc(r.clade || "Unspecified clade")}${r.species !== r.name ? " · " + esc(r.species) : ""}${expected ? (expected.has(r.species) ? " · Expected" : " · Outside expected set") : ""}</div>
+      <div class="pairs">${pair("Markers", r.n_unique_kmers)}${pair("Positive seq.", r.n_positive_sequences)}${pair("Signal score", r.signal_confidence_score)}
+      ${pair("Hits", r.n_hits)}${pair("Exact", r.n_exact_hits)}${pair("Fuzzy", r.n_fuzzy_hits)}</div>`,
+        );
+        html("detail", { why, k: perK, reads: tracks }[pane](r));
+        renderBrowser();
+        if ($("sequence")) {
+          $("expandRead").onclick = () => switchBrowser("read");
+          $("sequence").value = trackIndex;
+          $("sequence").onchange = (e) => {
+            trackIndex = Number(e.target.value);
+            selectedHit = 0;
+            resetRegion();
+            details();
+            $("sequence").focus();
+          };
+        }
+      }
+      const columns = {
+        name: "Panel label",
+        call: "Decision",
+        change: "Since start",
+        n_unique_kmers: "Markers",
+        share: "% of max",
+        n_positive_sequences: "Positive seq.",
+        n_hits: "Hits",
+        n_k_values_positive: "Lengths",
+        best_k: "Best k",
+        signal_confidence_score: "Signal",
+      };
+      function table() {
+        const q = $("search").value.trim().toLowerCase(),
+          filter = $("filter").value;
+        const observed = totals(result.rows).species;
+        visible = result.rows
+          .filter((r) => {
+            if (q && ![r.name, r.species, r.clade].some((v) => v.toLowerCase().includes(q)))
+              return false;
+            if (filter === "hits") return r.n_hits > 0;
+            if (filter === "changed") return r.change !== "unchanged";
+            if (filter === "expected") return expected.has(r.species);
+            if (filter === "missed") return expected.has(r.species) && !observed.has(r.species);
+            if (filter === "additional") return r.report && !expected.has(r.species);
+            return filter === "all" || filter === category(r) || filter === r.change;
+          })
+          .sort((a, b) => {
+            const z =
+              typeof a[sort] === "string"
+                ? a[sort].localeCompare(b[sort], "en-GB")
+                : a[sort] - b[sort];
+            return (desc ? -z : z) || rankOrder(a, b);
+          });
+        page = Math.max(0, Math.min(page, Math.ceil(visible.length / pageSize) - 1));
+        const start = page * pageSize,
+          end = Math.min(start + pageSize, visible.length);
+        text(
+          "rowCount",
+          `${fmt(visible.length)} of ${fmt(result.rows.length)} rows · ${visible.filter((r) => r.report).length} reported here`,
+        );
+        html(
+          "cols",
+          "<tr>" +
+            Object.entries(columns)
+              .map(
+                ([k, n]) =>
+                  `<th ${k === "call" ? 'class="left"' : ""} aria-sort="${sort === k ? (desc ? "descending" : "ascending") : "none"}"><button data-sort="${k}">${n}${sort === k ? (desc ? " ↓" : " ↑") : ""}</button></th>`,
+              )
+              .join("") +
+            "</tr>",
+        );
+        html(
+          "rows",
+          visible
+            .slice(start, end)
+            .map(
+              (
+                r,
+              ) => `<tr data-i="${r.i}" class="${r.i === focus ? "selected" : ""}"><td><button>${esc(r.name)}</button><small>${esc(r.clade)}${expected ? (expected.has(r.species) ? " · Expected" : " · Other") : ""}</small></td>
+        <td class="left">${badge(r)}</td><td>${r.change === "added" ? '<b class="ok">+ Added</b>' : r.change === "removed" ? '<b class="fail">− Removed</b>' : "—"}</td>
+        <td><span class="tiny"><i style="width:${pct(r.n_unique_kmers / (maxMarkers || 1))};background:${tone(r)}"></i></span>${fmt(r.n_unique_kmers)}</td><td>${maxMarkers ? pct(r.share) : "—"}</td>
+        ${["n_positive_sequences", "n_hits", "n_k_values_positive", "best_k", "signal_confidence_score"].map((k) => `<td>${fmt(r[k])}</td>`).join("")}</tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="10">No rows match these filters. Try All rows or clear the search.</td></tr>',
+        );
+        text(
+          "range",
+          visible.length ? `${fmt(start + 1)}–${fmt(end)} of ${fmt(visible.length)}` : "0 rows",
+        );
+        $("prev").disabled = page === 0;
+        $("next").disabled = end === visible.length;
+      }
+      function modal(title, content) {
+        text("topic", title);
+        html("body", content);
+        if (!$("modal").open) $("modal").showModal();
+      }
+      function save(name, contents, type) {
+        const blob = new Blob([contents], { type: type + ";charset=utf-8" });
+        const a = document.createElement("a");
+        a.download = s.id.replace(/[^a-z0-9._-]/gi, "_") + "_" + name;
+        a.href = URL.createObjectURL(blob);
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      }
+      function downloadRows() {
+        const fields = [
+          "n_unique_kmers",
+          "n_positive_sequences",
+          "n_k_values_positive",
+          "best_k",
+          "n_exact_hits",
+          "n_fuzzy_hits",
+          "n_hits",
+          "signal_confidence_score",
+        ];
+        const matrix = [
+          [
+            "sample_id",
+            "species_name",
+            "clade",
+            "mapped_name",
+            "expected",
+            "reference_call",
+            "reference_layer",
+            "pre_consolidation_call",
+            "call",
+            "report_layer",
+            "consolidation_reason",
+            "change",
+            "failed_checks",
+            "fraction_of_maximum",
+            "strongest_passing_markers",
+            "mixed_marker_floor",
+            "sample_fraction",
+            "genus_leader",
+            ...fields,
+            "input_sha256",
+            "version",
+            ...Object.keys(p),
+          ],
+        ];
+        for (const r of result.rows)
+          matrix.push([
+            s.id,
+            r.name,
+            r.clade,
+            r.species,
+            expected ? Number(expected.has(r.species)) : "",
+            r.baseline[0],
+            r.baseline[1],
+            r.raw,
+            r.call,
+            r.layer,
+            r.reason,
+            r.change,
+            r.failed.join("|"),
+            maxMarkers ? r.share : "",
+            result.strongest,
+            result.floor,
+            r.fraction ?? "",
+            r.primary?.name || "",
+            ...fields.map((k) => r[k]),
+            audit.sha256.evidence,
+            audit.version,
+            ...Object.values(p),
+          ]);
+        // Neutralise spreadsheet formula prefixes in free text. Keep all zero rows.
+        const cell = (x) => {
+          const clean = String(x).replace(/[\r\n\t]/g, " ");
+          const safe = typeof x === "string" && /^\s*[=+\-@]/.test(clean) ? "'" + clean : clean;
+          return safe.includes('"') ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+        };
+        save(
+          "exploratory.tsv",
+          matrix.map((row) => row.map(cell).join("\t")).join("\n") + "\n",
+          "text/tab-separated-values",
+        );
+      }
+      const schema = "kmersutra-explorer-1";
+      function settings() {
+        return { schema, audit, sample: s.id, reference, profile: p };
+      }
+      async function loadSettings(file) {
+        try {
+          if (file.size > 100000) throw Error("Too large");
+          const saved = JSON.parse(await file.text());
+          const index = samples.findIndex((b) => b.id === saved.sample);
+          const identical = (a, b) => Object.keys(a).length === Object.keys(b).length && same(a, b);
+          if (
+            saved.schema !== schema ||
+            index < 0 ||
+            saved.audit.version !== audit.version ||
+            !identical(saved.audit.sha256, audit.sha256) ||
+            JSON.stringify(saved.audit.assemblies) !== JSON.stringify(audit.assemblies) ||
+            !identical(reference, saved.reference) ||
+            Object.keys(saved.profile).length !== Object.keys(reference).length
+          )
+            throw Error("Source mismatch");
+          for (const [key, start] of Object.entries(reference)) {
+            const v = saved.profile[key];
+            if (Object.hasOwn(fields, key)) {
+              const [, , min, max, step] = fields[key];
+              if (
+                !Number.isFinite(v) ||
+                v * factor(key) < min ||
+                (factor(key) > 1 || key === "min_confidence_score"
+                  ? v * factor(key) > max
+                  : v > Number.MAX_SAFE_INTEGER) ||
+                (step === 1 && factor(key) === 1 && !Number.isSafeInteger(v))
+              )
+                throw Error("Invalid value");
+            } else if (Object.hasOwn(switches, key)) {
+              if (typeof v !== "boolean") throw Error("Invalid flag");
+            } else if (key === "low_evidence_call") {
+              if (!["present_low_confidence", "observed_below_threshold"].includes(v))
+                throw Error("Invalid weak call");
+            } else if (v !== start) throw Error("Fixed setting changed");
+          }
+          p = { ...saved.profile };
+          chooseSample(index);
+          $("modal").close();
+        } catch (err) {
+          modal(
+            "Cannot load settings",
+            "<p>Use settings exported from this report with the same input hashes and version. Invalid or incompatible settings were rejected.</p>",
+          );
+        }
+      }
+      // kmersutra-rescore accepts named scenarios only for its supported protocol.
+      function gridCompatible() {
+        return (
+          ["table", "v7", "screen","recovered"].includes(audit.kind) &&
+          p.allow_mixed_species &&
+          p.consolidate &&
+          p.demote_same_genus_neighbours &&
+          !p.min_unique_kmer_margin &&
+          !p.min_unique_kmer_ratio &&
+          p.dominant_species_min_margin === 25 &&
+          p.dominant_species_min_ratio === 2 &&
+          samples.every(
+            (b) =>
+              b.rows.every((r) => !r.background) &&
+              new Set(b.rows.map((r) => r.name)).size === b.rows.length,
+          )
+        );
+      }
+      function downloadGrid() {
+        const keys = [...Object.values(checks), globalKey, genusKey];
+        const preset =
+          p.low_evidence_call === "present_low_confidence" ? "legacy" : "lineage_aware";
+        const rows = [
+          ["name", "preset", ...keys],
+          ["explorer", preset, ...keys.map((k) => p[k])],
+        ];
+        save(
+          "grid.tsv",
+          rows.map((row) => row.join("\t")).join("\n") + "\n",
+          "text/tab-separated-values",
+        );
+      }
+      function exportMenu() {
+        modal(
+          "Export current sample",
+          `<p>Exploratory results for <b>${esc(s.id)}</b>. The complete evidence and starting rules are preserved in this report.</p>
+        <button class="file" id="outExcel"><span>Excel workbook<small>Full evidence, rules, distributions and selected coordinates</small></span>XLSX ↓</button>
+        <button class="file" id="outPdf"><span>Print or save PDF<small>Choose Save as PDF in your local print dialogue</small></span>PDF</button>
+        <button class="file" id="outRows"><span>All ${result.rows.length} evidence rows<small>Calls, changes, support, rule values and evidence hash</small></span>TSV ↓</button>
+        <button class="file" id="outSettings"><span>Reproducible settings<small>Reload with “Load saved settings” in the sidebar</small></span>JSON ↓</button>
+        ${gridCompatible() ? '<button class="file" id="outGrid"><span>Replay in Python<small>One scenario for kmersutra-rescore --grid on this evidence</small></span>TSV ↓</button>' : '<p class="note">This source or rule combination lies outside the rescore grid. Use JSON to replay it in this report.</p>'}
+        <button class="file" id="outFigure"><span>Overview chart<small>Vector graphic with sample, legend and rule summary</small></span>SVG ↓</button>
+        <p class="note">Any settings chosen after inspecting known labels require independent validation.</p>`,
+        );
+        $("outExcel").onclick = exportWorkbook;
+        $("outPdf").onclick = printReport;
+        $("outRows").onclick = downloadRows;
+        if ($("outGrid")) $("outGrid").onclick = downloadGrid;
+        $("outSettings").onclick = () =>
+          save("rules.json", JSON.stringify(settings(), null, 2) + "\n", "application/json");
+        $("outFigure").onclick = downloadPlot;
+      }
+      function downloadPlot() {
+        const plot = $("plot").querySelector("svg").cloneNode(true);
+        plot.querySelectorAll("*").forEach((el) => {
+          for (const a of ["tabindex", "data-i", "data-tip", "role"]) el.removeAttribute(a);
+        });
+        const [, , w, h] = plot.getAttribute("viewBox").split(" ").map(Number),
+          width = Math.max(600, w + 40);
+        const title =
+          $("plotTitle").textContent + (view === "rank" ? " · " + metrics[$("metric").value] : "");
+        const meta = `KmerSutra ${audit.version} · Exploratory · Global ${p.allow_mixed_species ? pct(p[globalKey]) : "off"} · Genus ${disabled(genusKey) ? "off" : pct(p[genusKey])}`;
+        let image =
+          label(18, 26, title, "start", 16, ink, 'font-weight="bold"') +
+          label(18, 46, trim(s.id, 86)) +
+          `<g transform="translate(${(width - w) / 2},58)">${plot.innerHTML}</g>`;
+        let pos = 18;
+        for (const item of $("legend").children) {
+          image +=
+            `<rect x="${pos}" y="${h + 70}" rx="2" width="9" height="9" fill="${item.firstChild.style.getPropertyValue("--tone")}"/>` +
+            label(pos + 14, h + 79, item.textContent);
+          pos += item.textContent.length * 6.8 + 27;
+        }
+        image +=
+          label(18, h + 103, meta) +
+          label(18, h + 123, trim($("caption").textContent, 97), "start", 10);
+        const info = esc(
+          JSON.stringify({
+            ...settings(),
+            selected_label: result.rows[focus].name,
+            selected_clade: result.rows[focus].clade,
+            columns: view === "compare" ? samples.map((b) => b.id) : undefined,
+          }),
+        );
+        const full = svg(width, h + 142, title, `<metadata>${info}</metadata>` + image);
+        save(view + ".svg", full, "image/svg+xml");
+      }
+      function wire() {
+        wireCoordinates();
+        wireExports();
+        $("guide").onclick = () =>
+          modal(
+            "How to read this report",
+            `
+      <h3>Start with a label</h3><p>Choose a bar, a dot or a table row. The decision panel separates initial evidence, support relative to the sample leader and review within a genus. The Across samples view compares matching names and clades. The table percentage uses the maximum distinct marker count over all rows, including those failing checks. Switch to By k or Read positions for any saved details.</p>
+      <h3>Test a reporting rule</h3><p>Adjust a slider or type a precise value. The sensitivity plot tests the sample-wide fraction in one percentage point steps. Select a point to apply it. Choose Added or removed in the table to find affected rows. Reset restores the starting rules.</p>
+      <h3>What the numbers mean</h3><p>One row represents a panel name and clade. Distinct markers sum across lengths. Positive sequences are the maximum distinct IDs at any one length. Hits include repeats. None of these measures is relative abundance. Scores are heuristic, not probabilities.</p>
+      <p>Relative support uses the strongest row passing the initial checks. A same-genus neighbour can still be suppressed by both the dominance gap and ratio, even at a genus minimum of zero. A genus is approximated by the first name token.</p>
+      <h3>Limits</h3><p>A standalone table must include every label, including zeros. Its starting rules are a fresh lineage-aware replay with mixed calls and a 5% genus threshold. An integrated screen retains its own settings. Presets leave advanced switches and genus settings unchanged.</p>
+      <p>The panel, matching, mismatches and lengths searched stay fixed. Optional expected names are used only to score results. Thresholds explored on those names need validation with independent samples. This report makes no claim of biological absence.</p>
+      <p>Track previews use requested IDs or the first ${audit.max_sequences} sequence IDs per row, up to ${audit.max_intervals} intervals per ID and ${fmt(audit.total_interval_limit)} overall. They show marker locations on a query, not whole-genome alignments. Bases and original IDs are optional. A warning appears if they are embedded.</p><h3>Read and genome views</h3><p>The violin uses the full per-label distribution of hits per positive ID. Select a stack segment to inspect its interval. When reference assemblies were supplied, choose a sector, then use the plus and minus controls to zoom around the selected marker. Only exact placements of observed panel markers are shown. Repeated placements are possible locations. The coloured area represents marker breadth, not read coverage.</p>`,
+          );
+        $("audit").onclick = () =>
+          modal(
+            "Provenance",
+            `<p>This offline replay uses fixed evidence. The starting calls and reasons for every row were checked against the Python implementation on opening.</p><pre>${esc(JSON.stringify(settings(), null, 2))}</pre>`,
+          );
+        $("close").onclick = () => $("modal").close();
+        $("export").onclick = exportMenu;
+        $("tsv").onclick = downloadRows;
+        $("svg").onclick = downloadPlot;
+        $("restore").onclick = () => $("load").click();
+        $("load").onchange = (e) => {
+          if (e.target.files.length) loadSettings(e.target.files[0]);
+          e.target.value = "";
+        };
+        $("sample").onchange = (e) => chooseSample(Number(e.target.value));
+        $("preset").onchange = (e) => {
+          p =
+            e.target.value === "reference"
+              ? { ...reference }
+              : { ...p, ...profiles[e.target.value] };
+          refresh();
+        };
+        $("reset").onclick = () => {
+          p = { ...reference };
+          refresh();
+        };
+        $("mobile").onclick = () => {
+          text("mobile", $("side").classList.toggle("folded") ? "Adjust" : "Hide");
+        };
+        if (innerWidth <= 740) $("side").classList.add("folded");
+        $("metric").onchange = draw;
+        $("views").onclick = (e) => {
+          if (e.target.dataset.view) {
+            view = e.target.dataset.view;
+            draw();
+          }
+        };
+        $("info").onclick = (e) => {
+          if (e.target.dataset.pane) {
+            pane = e.target.dataset.pane;
+            details();
+          }
+        };
+        $("plot").onclick = (e) => {
+          if (e.target.closest("[data-cell]")) pickCell(e.target.closest("[data-cell]"));
+          else if (e.target.closest("[data-sweep]")) change(globalKey, sweepPosition(e).i / 100);
+          else if (e.target.closest("[data-i]"))
+            pick(Number(e.target.closest("[data-i]").dataset.i), true);
+        };
+        $("plot").onkeydown = (e) => {
+          if (["Enter", " "].includes(e.key) && e.target.matches("[data-cell]")) {
+            e.preventDefault();
+            pickCell(e.target);
+          } else if (["Enter", " "].includes(e.key) && e.target.matches("[data-i]")) {
+            e.preventDefault();
+            pick(Number(e.target.dataset.i), true);
+            $("plot")
+              .querySelector('[data-i="' + focus + '"]')
+              ?.focus();
+          }
+        };
+        $("rows").onclick = (e) => {
+          const row = e.target.closest("[data-i]");
+          if (row) pick(Number(row.dataset.i), true);
+        };
+        $("cols").onclick = (e) => {
+          const key = e.target.dataset.sort;
+          if (key) {
+            desc = key === sort ? !desc : key !== "name";
+            sort = key;
+            page = 0;
+            table();
+          }
+        };
+        $("search").oninput = $("filter").onchange = () => {
+          page = 0;
+          table();
+        };
+        for (const key of ["prev", "next"])
+          $(key).onclick = () => {
+            page += key === "next" ? 1 : -1;
+            table();
+            $("labels").scrollIntoView();
+          };
+        document.onpointermove = (e) => {
+          const tip = $("tooltip"),
+            item = e.target.closest("[data-tip]");
+          if (e.target.closest("[data-sweep]")) {
+            const a = sweepPosition(e);
+            text(
+              "tooltip",
+              `${a.i}% · ${a.count} reported rows` +
+                (expected ? `\n${a.recovered} expected · ${a.extra} additional` : ""),
+            );
+          } else if (item) text("tooltip", item.dataset.tip);
+          else {
+            tip.hidden = true;
+            return;
+          }
+          tip.hidden = false;
+          tip.style.left =
+            Math.max(0, Math.min(e.clientX + 13, innerWidth - tip.offsetWidth - 10)) + "px";
+          tip.style.top =
+            Math.max(0, Math.min(e.clientY + 12, innerHeight - tip.offsetHeight - 10)) + "px";
+        };
+        document.addEventListener(
+          "scroll",
+          () => {
+            $("tooltip").hidden = true;
+          },
+          true,
+        );
+        let redraw;
+        window.onresize = () => {
+          clearTimeout(redraw);
+          redraw = setTimeout(() => {
+            draw();
+            details();
+          }, 80);
+        };
+      }
+      function start() {
+        for (const sample of samples) {
+          const base = replay(initial(sample.rows, reference, checks), reference);
+          if (
+            base.rows.some(
+              (r) =>
+                r.call !== r.baseline[0] || r.layer !== r.baseline[1] || r.reason !== r.baseline[2],
+            )
+          )
+            throw Error("Reporting rules do not reproduce Python for " + sample.id);
+        }
+        controls();
+        wire();
+        text("heading", data.title || "Species evidence");
+        text("status", "Offline · " + audit.version);
+        text(
+          "origin",
+          {
+            table: "Standalone evidence · Reference replay",
+            screen: "Native screen · Original settings",
+            recovered: "Saved screen · Original settings verified",
+            v7: "Archived v7 · Controls checked",
+            atcc: "ATCC · Archived calls checked",
+            "zymo-expanded": "Zymo expanded · Archived calls checked",
+            "zymo-labels": "Zymo labels · Archived calls checked",
+          }[audit.kind] +
+            " · " +
+            fmt(samples.length) +
+            (samples.length === 1 ? " sample" : " samples"),
+        );
+        mode = samples[0].rows.some((r) => r.assemblies?.length) ? "genome" : "overview";
+        chooseSample(
+          0,
+          mode === "genome"
+            ? samples[0].rows.filter((r) => r.assemblies?.length).sort(rankOrder)[0].i
+            : null,
+        );
+      }
+      try {
+        start();
+      } catch (error) {
+        $("app").hidden = true;
+        $("failure").hidden = false;
+        text("failure", "Cannot verify this report. " + error.message);
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

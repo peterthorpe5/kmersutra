@@ -93,6 +93,41 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--out_dir", required=True)
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument(
+        "--explorer",
+        nargs="?",
+        const="auto",
+        default="auto",
+        choices=("auto", "summary", "tracks"),
+        help="Default auto creates the explorer with sampled intervals if read hits are enabled.",
+    )
+    display.add_argument(
+        "--no-explorer",
+        "--no_explorer",
+        dest="explorer",
+        action="store_const",
+        const=None,
+        help="Omit the interactive report.",
+    )
+    parser.add_argument(
+        "--panel-loci", type=Path, help="Override the automatic panel position archive path."
+    )
+    parser.add_argument(
+        "--explorer-references",
+        type=Path,
+        help="TSV of species_name, clade, assembly_id and genome_fasta for marker localisation.",
+    )
+    parser.add_argument(
+        "--explorer-bases",
+        action="store_true",
+        help="Embed bases of previewed queries. Only enable for shareable sequences.",
+    )
+    parser.add_argument(
+        "--explorer-ids",
+        action="store_true",
+        help="Keep original query identifiers in the report. Defaults to local numbers.",
+    )
     parser.add_argument(
         "--screen_preset",
         choices=["exact", "raw_ont_sensitive"],
@@ -749,9 +784,28 @@ def main() -> None:
     """
     args = parse_args()
     out_dir = Path(args.out_dir)
+    explorer_path = out_dir / "evidence_explorer.html"
+    with_tracks = args.explorer in ("auto", "tracks") and not args.no_read_level_hits
+    if (args.explorer_bases or args.explorer_ids or args.explorer_references) and not with_tracks:
+        raise ValueError("Query details and reference placement require the explorer and read hits")
+    if args.explorer:
+        if args.explorer == "tracks" and args.no_read_level_hits:
+            raise ValueError("--explorer tracks requires read-level hits")
+        if explorer_path.exists() or explorer_path.is_symlink():
+            raise FileExistsError(f"Choose a new output directory. Already exists: {explorer_path}")
     out_dir.mkdir(parents=True, exist_ok=True)
     logger = configure_logging(log_file=out_dir / "screen_reads.log", verbose=args.verbose)
     resolve_screening_preset(args=args, logger=logger)
+    from kmersutra import rescore
+    from kmersutra.explorer_capture import LOCI, SUPPORT, OPTIONAL_ERRORS, save_support
+
+    panel = (
+        Path(args.panel)
+        if args.panel and not (args.screen_mode == "hierarchical" and args.module_manifest)
+        else None
+    )
+    capture = args.explorer in ("tracks", "auto")
+    panel_hash = rescore._hash(path=panel) if panel and capture and panel.is_file() else ""
     logger.info("Starting KmerSutra screening")
     logger.info("Input: %s", args.input)
     logger.info("Input decompressor: %s", args.decompressor)
@@ -922,6 +976,7 @@ def main() -> None:
     logger.info("Built %d raw species detection-call rows", len(detection_calls))
 
     raw_detection_calls = [dict(record) for record in detection_calls]
+    background_taxa = set()
     if args.consolidate_species_calls:
         background_taxa = merge_background_taxa(
             background_candidate_taxa=args.background_candidate_taxa,
@@ -1124,6 +1179,73 @@ def main() -> None:
             fieldnames=["stage", "seconds", "detail"],
         )
         logger.info("Wrote profile timings: %s", out_dir / "profile_timing.tsv")
+    automatic = args.explorer == "auto" and not (
+        args.explorer_references or args.explorer_bases or args.explorer_ids
+    )
+    if automatic and not evidence:
+        logger.warning("No species panel rows available for the evidence explorer")
+    elif automatic and any(
+        int(call_settings[key]) < 1
+        for key in ("min_unique_kmers", "min_positive_sequences", "min_k_values_positive")
+    ):
+        logger.warning("Explorer omitted. The three minimum support counts must be positive")
+    elif args.explorer:
+        from kmersutra.explorer import MAX_ROWS, build
+
+        if automatic and len(evidence) > MAX_ROWS:
+            logger.warning("Explorer omitted. Report exceeds %d rows", MAX_ROWS)
+            return
+
+        settings = dict(
+            **call_settings,
+            allow_mixed_species=not args.disallow_mixed_species,
+            min_unique_kmer_margin=args.min_unique_kmer_margin,
+            min_unique_kmer_ratio=args.min_unique_kmer_ratio,
+            consolidate=args.consolidate_species_calls,
+            demote_same_genus_neighbours=not args.disable_same_genus_neighbour_demotion,
+            dominant_species_min_margin=args.dominant_species_min_margin,
+            dominant_species_min_ratio=args.dominant_species_min_ratio,
+            same_genus_reportable_min_fraction=args.same_genus_reportable_min_fraction,
+        )
+        support = None
+        loci = None
+        if capture:
+            try:
+                if panel_hash and panel_hash != rescore._hash(path=panel):
+                    raise ValueError("Panel changed during the screen")
+                save_support(
+                    path=out_dir / SUPPORT,
+                    settings=settings,
+                    background=background_taxa,
+                    calls=detection_calls,
+                    panel_hash=panel_hash,
+                    evidence=out_dir / "sample_species_kmer_evidence.tsv",
+                    hits=hits,
+                    read_hits=out_dir / "read_level_species_kmer_hits.tsv.gz"
+                    if with_tracks
+                    else None,
+                )
+                support = out_dir / SUPPORT
+                if panel_hash:
+                    loci = args.panel_loci or panel.parent / LOCI
+            except OPTIONAL_ERRORS as exc:
+                logger.warning("Screen companion unavailable. Retaining primary evidence: %s", exc)
+        build(
+            support=support,
+            panel_loci=loci,
+            evidence=out_dir / "sample_species_kmer_evidence.tsv",
+            output=explorer_path,
+            screen_calls=out_dir / "species_detection_calls.tsv",
+            by_k=out_dir / "sample_species_kmer_hits.tsv",
+            native_hits=hits if with_tracks else None,
+            references=args.explorer_references,
+            include_ids=args.explorer_ids,
+            reads=Path(args.input) if args.explorer_bases else None,
+            read_format=args.input_format,
+            include_bases=args.explorer_bases,
+            settings=settings,
+            background=background_taxa,
+        )
     logger.info("Done")
 
 

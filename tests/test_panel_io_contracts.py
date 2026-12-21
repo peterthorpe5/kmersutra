@@ -109,6 +109,8 @@ class TestPanelIO(unittest.TestCase):
             ],
         )
         for minimum in [1, 100]:
+            run = self.root / f"minimum_{minimum}"
+            args[args.index("--out_dir") + 1] = str(run)
             with patch(
                 "sys.argv",
                 args
@@ -125,7 +127,8 @@ class TestPanelIO(unittest.TestCase):
                 ],
             ):
                 screen.main()
-            profile = (self.root / "profile_timing.tsv").read_text()
+            profile = (run / "profile_timing.tsv").read_text()
+            self.assertTrue((run / "evidence_explorer.html").is_file())
             self.assertEqual("two_stage_fuzzy_rescue" in profile, minimum == 1)
         self.assertTrue((self.root / "species_detection_report.html").is_file())
 

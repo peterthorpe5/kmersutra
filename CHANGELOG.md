@@ -3,6 +3,29 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc3 (unreleased)
+
+- Record verified source positions in `species_kmer_panel.loci.zip` at panel
+  build time and per-marker support in `explorer_support.zip` at screen time.
+  Loading saved rules requires agreement with all original calls. Both files
+  are optional for viewing a table of counts.
+- Write the offline explorer by default. Use `--no-explorer` to opt out.
+- Link colour-coded, stacked query intervals to marker positions on supplied
+  assemblies. Keep repeated placements, unplaced markers and empty contigs
+  explicit. Summarise hits across every positive sequence ID per label.
+- Add downloadable Excel workbooks, vector graphics and printable PDF reports.
+  Keep original identifiers and query bases opt-in. Existing hit tables,
+  evidence counts and species calls use their original formats.
+
+## 0.53.0rc2 (unreleased)
+
+- Add `kmersutra-explore` for interactive reporting on saved evidence, with
+  optional per-length summaries, sampled query positions and mock answer keys.
+- Add opt-in `kmersutra-screen --explorer` and `--explorer tracks`. Existing
+  screening, reporting defaults and benchmark commands remain unchanged.
+- Check the offline rule engine against native calls, including repeated names
+  in different clades, and export settings, full TSVs and SVG figures.
+
 ## 0.53.0rc1 (unreleased)
 
 - Automatically use the verified exact prefix filter on compatible single panels.
