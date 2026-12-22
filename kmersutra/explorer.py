@@ -160,6 +160,9 @@ def _panel_counts(*, path: Path, facts: dict[Key, dict], hashes: dict) -> None:
         facts: Current report rows.
         hashes: Digests of the evidence and any linked companion files.
 
+    Returns:
+        None. Updates matching rows in place with validated panel counts.
+
     Raises:
         ValueError: Wrong source, duplicate row or impossible count.
     """
