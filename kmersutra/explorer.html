@@ -1087,6 +1087,7 @@
         <div>
           <div class="kicker">Relative support</div>
           <div class="controls" id="relative"></div>
+          <div id="dominanceSwitch" class="between"></div>
           <div id="relativeNote" class="note"></div>
         </div>
         <div>
@@ -1123,6 +1124,7 @@
         </div>
         <div id="warn" class="note alert" hidden></div>
         <div class="card stats" id="stats" aria-live="polite"></div>
+        __COMPARISON__
         <div id="deltaNote" aria-live="polite" hidden></div>
         <nav class="card between" id="navigation">
           <div id="tools" class="wrap">
@@ -1326,12 +1328,14 @@
               const dominated =
                 top.n_unique_kmers - r.n_unique_kmers >= p.dominant_species_min_margin &&
                 top.n_unique_kmers / r.n_unique_kmers >= p.dominant_species_min_ratio;
-              if (below || dominated) {
+              if (below || (dominated && !(p.flag_dominance && p.allow_mixed_species))) {
                 r.reason = below
                   ? "below_same_genus_reportable_fraction"
                   : "dominated_same_genus_neighbour";
                 r.layer = r.call = "neighbour_lineage_evidence";
-              } else r.reason = "co_dominant_or_insufficiently_dominated_species";
+              } else r.reason = dominated
+                ? "same_genus_dominance_flagged"
+                : "co_dominant_or_insufficiently_dominated_species";
             } else r.reason = "primary_species_for_sample_genus";
           } else if (r.raw === "not_detected") {
             r.layer = "not_detected";
@@ -1372,6 +1376,7 @@
         genusKey = "same_genus_reportable_min_fraction";
       const presetNames = {
         lineage_aware: "Lineage-aware",
+        review_one: "1% review · exploratory",
         conservative: "Conservative",
         strict: "Strict",
         legacy: "Legacy",
@@ -1407,6 +1412,10 @@
         [
           "Reported",
           "This name passed the current reporting rules. It is included in the results list. A match alone cannot confirm that the organism was in the sample.",
+        ],
+        [
+          "Dominance warning",
+          "Usually a species is withheld when another in its genus has at least twice as many distinct markers and at least 25 more. This exploratory switch keeps an otherwise passing species in the report and marks it for review. Both percentage minimums and the background rule still apply. The gap and ratio are adjustable in Advanced rules. Requires mixed calls, consolidation and genus review.",
         ],
         [
           "Neighbour",
@@ -1506,6 +1515,8 @@
       const tone = (r) => colours[category(r)][1];
       const badge = (r) => {
         const [label, , wash, ink] = colours[category(r)];
+        if (r.reason === "same_genus_dominance_flagged")
+          return `<span style="white-space:nowrap"><span class="tag" style="--wash:#fff0d6;--text:#874600">Reported ⚑</span>${decisionHelp("Dominance warning", r.i)}</span>`;
         return `<span style="white-space:nowrap"><span class="tag" style="--wash:${wash};--text:${ink}">${label}</span>${decisionHelp(label, r.i)}</span>`;
       };
       let s = samples[0],
@@ -1626,11 +1637,14 @@
         allow_mixed_species: "Allow mixed calls",
         consolidate: "Consolidate calls",
         demote_same_genus_neighbours: "Review same-genus neighbours",
+        flag_dominance: "Flag dominance only",
       };
       const factor = (k) => ([globalKey, genusKey, "max_conflict_ratio"].includes(k) ? 100 : 1);
       const ruleLabel = (k) => fields[k][0] + (factor(k) === 100 ? " (%)" : "");
       const disabled = (k) =>
-        k === globalKey
+        k === "flag_dominance"
+          ? !p.allow_mixed_species || !p.consolidate || !p.demote_same_genus_neighbours
+          : k === globalKey
           ? !p.allow_mixed_species
           : k === "max_conflict_ratio"
             ? p.allow_mixed_species
@@ -2041,7 +2055,10 @@
           const item = document.createElement("label");
           item.className = "check";
           item.innerHTML = `<input type="checkbox" id="c_${key}">${name}`;
-          $("switches").append(item);
+          if (key === "flag_dominance") {
+            $("dominanceSwitch").append(item);
+            $("dominanceSwitch").insertAdjacentHTML("beforeend", decisionHelp("Dominance warning"));
+          } else $("switches").append(item);
           $("c_" + key).onchange = (e) => change(key, e.target.checked);
         }
         html(
@@ -2082,7 +2099,8 @@
           "ref",
           (same(reference, p) ? "Starting rules" : "Adjusted rules") +
             " · " +
-            (p.consolidate ? "consolidated" : "raw calls"),
+            (p.consolidate ? "consolidated" : "raw calls") +
+            (p.flag_dominance && !disabled("flag_dominance") ? " · exploratory warnings" : ""),
         );
         for (const [key, [, , , max]] of Object.entries(fields)) {
           const num = $("n_" + key),
@@ -2112,7 +2130,7 @@
           range.disabled = num.disabled = disabled(key);
         }
         for (const key of Object.keys(switches)) {
-          $("c_" + key).checked = p[key];
+          $("c_" + key).checked = p[key] && !(key === "flag_dominance" && disabled(key));
           $("c_" + key).disabled = disabled(key);
         }
         if (!p.allow_mixed_species && ["sweep", "organisms"].includes(view)) view = "path";
@@ -2250,6 +2268,7 @@
         result = replay(initial(s.rows, p, checks), p);
         for (const r of result.rows) r.share = r.n_unique_kmers / (maxMarkers || 1);
         summary();
+        ruleBoard();
         draw();
         details();
         table();
@@ -2664,7 +2683,9 @@
         const { floor, strongest, gate } = result;
         const reasons = {
           reported:
-            gate && r.n_unique_kmers < floor
+            r.reason === "same_genus_dominance_flagged"
+              ? `Dominance warning. The genus leader has ${fmt(r.primary.n_unique_kmers / r.n_unique_kmers)}× the support and ${fmt(r.primary.n_unique_kmers - r.n_unique_kmers)} more distinct markers. This species passed the other checks. The standard dominance rule would withhold it.`
+              : gate && r.n_unique_kmers < floor
               ? "Another passing row with this species name clears the sample minimum. The caller groups passing rows by name."
               : r.primary
                 ? "Remains reportable alongside its genus leader."
@@ -2902,6 +2923,12 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       }
+      // Neutralise spreadsheet formula prefixes in free text. Keep all zero rows.
+      function tsvCell(x) {
+        const clean = String(x).replace(/[\r\n\t]/g, " ");
+        const safe = typeof x === "string" && /^\s*[=+\-@]/.test(clean) ? "'" + clean : clean;
+        return safe.includes('"') ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+      }
       function downloadRows() {
         const fields = [
           "n_unique_kmers",
@@ -2964,15 +2991,9 @@
             audit.version,
             ...Object.values(p),
           ]);
-        // Neutralise spreadsheet formula prefixes in free text. Keep all zero rows.
-        const cell = (x) => {
-          const clean = String(x).replace(/[\r\n\t]/g, " ");
-          const safe = typeof x === "string" && /^\s*[=+\-@]/.test(clean) ? "'" + clean : clean;
-          return safe.includes('"') ? '"' + safe.replace(/"/g, '""') + '"' : safe;
-        };
         save(
           "exploratory.tsv",
-          matrix.map((row) => row.map(cell).join("\t")).join("\n") + "\n",
+          matrix.map((row) => row.map(tsvCell).join("\t")).join("\n") + "\n",
           "text/tab-separated-values",
         );
       }
@@ -3046,11 +3067,12 @@
       }
       function downloadGrid() {
         const keys = [...Object.values(checks), globalKey, genusKey];
+        if (p.flag_dominance) keys.push("flag_dominance");
         const preset =
           p.low_evidence_call === "present_low_confidence" ? "legacy" : "lineage_aware";
         const rows = [
           ["name", "preset", ...keys],
-          ["explorer", preset, ...keys.map((k) => p[k])],
+          ["explorer", preset, ...keys.map((k) => k === "flag_dominance" ? 1 : p[k])],
         ];
         save(
           "grid.tsv",
@@ -3124,7 +3146,7 @@
       <h3>See which rules matter</h3><p>Threshold map shows each biological species once. Select a tile to apply its sample threshold. Rule breakdown shows exclusions at each stage and which checks a row fails. Extend the count sliders to test the range in the active sample. The number boxes allow precise values. The PCR comparison, when present, updates every library from the same settings.</p>
       <h3>Test a reporting rule</h3><p>Adjust a slider or type a precise value. The sensitivity plot tests the sample-wide fraction in one percentage point steps. Select a point to apply it. Choose Added or removed in the table to find affected rows. Reset restores the starting rules.</p>
       <h3>What the numbers mean</h3><p>One row represents a panel name and clade. Distinct markers sum across lengths. Positive sequences are the maximum distinct IDs at any one length. Hits include repeats. None of these measures is relative abundance. Scores are heuristic, not probabilities.</p>
-      <p>Relative support uses the strongest row passing the initial checks. A same-genus neighbour can still be suppressed by both the dominance gap and ratio, even at a genus minimum of zero. A genus is approximated by the first name token.</p>
+      <p>Relative support uses the strongest row passing the initial checks. A same-genus neighbour can still be suppressed by both the dominance gap and ratio, even at a genus minimum of zero. Enable “Flag dominance only” to keep eligible names with a warning (⚑) when only that rule would withhold them. The genus is approximated by the first name token.</p>
       <h3>Limits</h3><p>A standalone table must include every label, including zeros. Its starting rules are a fresh lineage-aware replay with mixed calls and a 5% genus threshold. An integrated screen retains its own settings. Presets leave advanced switches and genus settings unchanged.</p>
       <p>The panel, matching, mismatches and lengths searched stay fixed. Optional expected names are used only to score results. Thresholds explored on those names need validation with independent samples. This report makes no claim of biological absence.</p>
       <p>Track previews use requested IDs or the first ${audit.max_sequences} sequence IDs per row, up to ${audit.max_intervals} intervals per ID and ${fmt(audit.total_interval_limit)} overall. They show marker locations on a query, not whole-genome alignments. Bases and original IDs are optional. A warning appears if they are embedded.</p><h3>Read and genome views</h3><p>The violin uses the full per-label distribution of hits per positive ID. Select a stack segment to inspect its interval. When reference assemblies were supplied, choose a sector, then use the plus and minus controls to zoom around the selected marker. Only exact placements of observed panel markers are shown. Repeated placements are possible locations. The coloured area represents marker breadth, not read coverage.</p>`,
@@ -3280,6 +3302,7 @@
               .join(""),
         );
         wire();
+        wireRuleBoard();
         text("heading", data.title || "Species evidence");
         text("status", "Offline · " + audit.version);
         text(

@@ -29,6 +29,7 @@ from kmersutra.explorer_evidence import (
     summarise_assembly,
 )
 from kmersutra.kmers import is_valid_kmer
+from kmersutra.panel_labels import species_rows
 from kmersutra.screen_reads import KmerHit
 
 LOG = logging.getLogger(__name__)
@@ -149,7 +150,8 @@ def _marker_groups(
     with closing(sqlite3.connect("")) as db:
         db.execute("CREATE TABLE links (name TEXT, clade TEXT, genome TEXT, word TEXT)")
         with gzip.open(panel, "rt", encoding="utf-8", newline="") as stream:
-            for row in csv.DictReader(stream, delimiter="\t", strict=True):
+            reader = csv.DictReader(stream, delimiter="\t", strict=True)
+            for row in species_rows(records=reader):
                 if row["panel_type"] != "species_unique":
                     continue
                 word = row["kmer"]

@@ -38,6 +38,7 @@ from kmersutra.screen_reads import (
 from kmersutra.summarise_hits import (
     SPECIES_EVIDENCE_FIELDNAMES,
     TAXONOMIC_EVIDENCE_FIELDNAMES,
+    audit_read_support,
     complete_sample_species_evidence,
     load_panel_species_metadata,
     summarise_sample_species_evidence,
@@ -420,8 +421,33 @@ def parse_args() -> argparse.Namespace:
             "rather than as a true mixed-species sample."
         ),
     )
+    parser.add_argument(
+        "--audit-read-support",
+        action="store_true",
+        help=(
+            "Write sample_species_read_support.tsv with distinct supporting sequence IDs "
+            "pooled across all marker lengths. Uses additional memory. Calls are unchanged."
+        ),
+    )
+    parser.add_argument(
+        "--flag-dominance",
+        action="store_true",
+        help=(
+            "Exploratory. Keep otherwise reportable species with a warning when the "
+            "same-genus gap and ratio rule alone would demote them. Both percentage "
+            "checks and the background check still apply."
+        ),
+    )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
+    if args.flag_dominance and (
+        not args.consolidate_species_calls
+        or args.disable_same_genus_neighbour_demotion
+        or args.disallow_mixed_species
+    ):
+        parser.error(
+            "--flag-dominance requires --consolidate_species_calls, mixed calls and genus review"
+        )
     if (
         args.screen_preset != "exact"
         or args.max_mismatches not in (None, 0)
@@ -866,6 +892,7 @@ def main() -> None:
         args.min_neighbour_species_for_novelty,
     )
     logger.info("Consolidate species calls: %s", args.consolidate_species_calls)
+    logger.info("Flag dominance only: %s", args.flag_dominance)
     logger.info(
         "Same-genus neighbour demotion enabled: %s",
         not args.disable_same_genus_neighbour_demotion,
@@ -987,6 +1014,7 @@ def main() -> None:
             "; ".join(sorted(background_taxa)) or "none",
         )
         detection_calls = consolidate_species_calls(
+            flag_dominance=args.flag_dominance,
             species_calls=raw_detection_calls,
             background_candidate_taxa=background_taxa,
             demote_same_genus_neighbours=not args.disable_same_genus_neighbour_demotion,
@@ -1016,6 +1044,27 @@ def main() -> None:
         "Built %d sample lineage-interpretation rows",
         len(lineage_interpretation),
     )
+
+    if args.audit_read_support:
+        support_rows = audit_read_support(hits=hits, evidence=evidence)
+        write_tsv(
+            records=support_rows,
+            output_path=out_dir / "sample_species_read_support.tsv",
+            fieldnames=[
+                "sample_id",
+                "species_name",
+                "clade",
+                "n_hits",
+                "max_ids_at_one_k",
+                "distinct_ids_across_k",
+                "additional_ids",
+            ],
+        )
+        logger.info(
+            "Read support audit found additional sequence IDs across lengths for %d of %d rows",
+            sum(int(r["additional_ids"]) > 0 for r in support_rows),
+            len(support_rows),
+        )
 
     read_level_fieldnames = [
         "sample_id",
@@ -1203,6 +1252,7 @@ def main() -> None:
             min_unique_kmer_margin=args.min_unique_kmer_margin,
             min_unique_kmer_ratio=args.min_unique_kmer_ratio,
             consolidate=args.consolidate_species_calls,
+            flag_dominance=args.flag_dominance,
             demote_same_genus_neighbours=not args.disable_same_genus_neighbour_demotion,
             dominant_species_min_margin=args.dominant_species_min_margin,
             dominant_species_min_ratio=args.dominant_species_min_ratio,

@@ -1,0 +1,258 @@
+<section class="card" id="ruleBoard" aria-labelledby="rulesTitle">
+  <div class="between">
+    <h2 id="rulesTitle">Compare reporting rules</h2>
+    <button class="plain" id="compareHelp" type="button">How to read this ?</button>
+  </div>
+  <div id="ruleCards" aria-label="Reported names by rule"></div>
+  <div class="between wrap">
+    <span class="note" id="ruleNote"></span>
+    <button type="button" id="toggleMatrix" aria-controls="matrixArea" aria-expanded="false">
+      Compare names ↓
+    </button>
+  </div>
+  <div id="matrixArea" hidden>
+    <div class="between wrap">
+      <label><input type="checkbox" id="changedNames" /> Show differences only</label>
+      <span class="note" id="matrixCount"></span>
+      <button id="matrixExport" type="button">All names · TSV ↓</button>
+    </div>
+    <div class="matrixScroll" role="region" aria-label="Name comparison" tabindex="0">
+      <table id="matrixTable"></table>
+    </div>
+    <div class="between">
+      <span class="note">Select a name to inspect its evidence under the live rules.</span>
+      <div class="row">
+        <button id="matrixBack" aria-label="Previous names">←</button>
+        <button id="matrixNext" aria-label="Next names">→</button>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  #ruleBoard { padding: 14px 18px; min-width: 0; }
+  #ruleCards {
+    display: grid; grid-template-columns: repeat(6, minmax(0,1fr));
+    gap: 7px; margin: 10px 0;
+  }
+  #ruleCards .rc {
+    display: grid; gap: 4px; text-align: left; min-width: 0; padding: 10px;
+    border-radius: 9px; border: 1px solid #dbe5eb; background: #f9fbfc;
+    color: #23475b; font-size: 12px; line-height: 1.3; white-space: normal;
+  }
+  #ruleCards button.rc:hover { border-color: #007b72; background: #f2fbf8; }
+  #ruleCards .rc[aria-pressed=true] { border-color: #007b72; box-shadow: inset 0 0 0 1px #007b72; }
+  #ruleCards .rc.live { background:#15394d; border-color:#15394d; color:white; }
+  #ruleCards .rc b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  #ruleCards .rc small { color: inherit; font-size: 11px; font-weight: 450; }
+  #ruleCards .rc strong { font-size: 12px; }
+  #ruleCards .rc .rcLine { background:#dbe6ea; height:4px; border-radius:4px; overflow:hidden; }
+  #ruleCards .rc .rcLine i { display:block; height:100%; background:#13887b; }
+  #ruleCards .live .rcLine { background:#456275; }
+  #ruleCards .live .rcLine i { background:#68e3c6; }
+  #ruleNote { flex: 1 1 270px; }
+  #matrixArea { margin-top:12px; font-size:13px; border-top:1px solid var(--line); padding-top:12px; }
+  .matrixScroll { overflow:auto; max-height:400px; margin:10px 0; border:1px solid var(--line); }
+  #matrixTable { min-width:730px; width:100%; table-layout:auto; border-collapse:separate; border-spacing:0; }
+  #matrixTable :is(th,td) {
+    padding:7px 8px; font-size:12px; text-align:center; letter-spacing:0;
+    vertical-align:middle; white-space:normal; line-height:1.4; text-transform:none;
+  }
+  #matrixTable tr > :first-child {
+    text-align:left; position:sticky; left:0; background:#fff; width:26%;
+    min-width:146px; max-width:280px; border-right:1px solid var(--line); z-index:1;
+  }
+  #matrixTable thead th { background:#edf3f6; position:sticky; top:0; z-index:2; }
+  #matrixTable thead th:first-child { background:#edf3f6; z-index:3; }
+  #matrixTable button { text-align:left; padding:0; white-space:normal; overflow-wrap:anywhere; }
+  #matrixTable small { color:#576f80; display:block; font-weight:400; }
+  #matrixTable td.yes { background:#e6f7f3; color:#006357; font-weight:650; }
+  #matrixTable td.no { color:#627888; }
+  #matrixTable td.warned { background:#fff1d6; color:#844700; }
+  #ruleBoard :focus-visible { outline:3px solid #2773bb; outline-offset:2px; }
+  #ruleCards.withDominance { grid-template-columns: repeat(7, minmax(0,1fr)); }
+  @media(max-width:1320px) {
+    #ruleCards.withDominance { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    #ruleCards.withDominance .live { grid-column:span 2; }
+  }
+  @media(max-width:1130px) { #ruleCards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:960px) {
+    #ruleCards.withDominance { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media(max-width:545px) {
+    #ruleBoard { padding:12px; }
+    #ruleCards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #ruleCards .rc { padding:8px; }
+  }
+</style>
+<script id="ruleComparison">
+  "use strict";
+  // Every scenario is a fresh replay of the same rows. No truth or PCR list enters this function.
+  function compareRuleSets(block, original, thresholds, tests) {
+    const cases = [
+      ["start", "Starting rules", {}],
+      ["strict", "Strict", thresholds.strict],
+      ["lineage_aware", "Lineage-aware", thresholds.lineage_aware],
+      ["review_one", "1% review", thresholds.review_one],
+      ["conservative", "Conservative", thresholds.conservative],
+    ];
+    if (original.allow_mixed_species && original.consolidate && original.demote_same_genus_neighbours)
+      cases.push(original.flag_dominance
+        ? ["enforce", "Enforce dominance", { flag_dominance:false }]
+        : ["warning", "Flag dominance", { flag_dominance:true }]);
+    return cases.map(([key, name, overlay]) => {
+      const profile = { ...original, ...overlay };
+      const score = replay(initial(block.rows, profile, tests), profile);
+      return describeRules(key, name, profile, score);
+    });
+  }
+  function describeRules(key, name, profile, score) {
+    const flags = new Set(), reports = new Set();
+    for (const row of score.rows) {
+      if (!row.report) continue;
+      reports.add(row.species);
+      if (row.reason === "same_genus_dominance_flagged") flags.add(row.species);
+    }
+    return { key, name, profile, flags, reports, floor: score.floor, gate: score.gate };
+  }
+  function countsForRule(column, base, answer) {
+    const names = column.reports;
+    const difference = (a, b) => [...a].filter((name) => !b.has(name)).length;
+    return {
+      count: names.size, gained: difference(names, base), lost: difference(base, names),
+      matched: answer ? names.size - difference(names, answer) : null,
+      extra: answer ? difference(names, answer) : null,
+      missed: answer ? difference(answer, names) : null,
+    };
+  }
+  function matrixData(rows, columns, answer) {
+    const groups = new Map();
+    for (const row of rows) {
+      const prev = groups.get(row.species);
+      if (!prev || (row.report !== prev.report ? row.report : rankOrder(row, prev) < 0))
+        groups.set(row.species, row);
+    }
+    const names = new Set([...groups.keys(), ...(answer ?? [])]);
+    return [...names].map((name) => {
+      const states = columns.map((c) => c.reports.has(name)
+        ? (c.flags.has(name) ? "Flagged" : "Reported") : "Withheld");
+      const best = groups.get(name);
+      return { name, states, best, changed:new Set(states).size > 1,
+        listed: answer ? (answer.has(name) ? "Listed" : "Unlisted") : "",
+        any: states.some((t) => t !== "Withheld") };
+    }).sort((a,b) => Number(b.changed) - Number(a.changed) || Number(b.any) - Number(a.any)
+      || (b.best?.n_unique_kmers ?? 0) - (a.best?.n_unique_kmers ?? 0)
+      || a.name.localeCompare(b.name));
+  }
+</script>
+<script>
+  "use strict";
+  let fixedPanel, fixedColumns, ruleColumns, matrixPage = 0;
+  const matrixSize = 25;
+  function ruleAnswer() {
+    const pcr = extraViews.pcr?.[s.id];
+    return expected ?? (Array.isArray(pcr) ? new Set(pcr) : null);
+  }
+  function ruleBoard() {
+    if (fixedPanel !== s) {
+      fixedColumns = compareRuleSets(s, reference, profiles, checks);
+      fixedPanel = s;
+    }
+    ruleColumns = [...fixedColumns, describeRules("live", "Live settings", { ...p }, result)];
+    const answer = ruleAnswer(), base = fixedColumns[0].reports;
+    const high = Math.max(1, ...ruleColumns.map((c) => c.reports.size));
+    const refName = expected ? "expected" : "PCR list";
+    const focusKey = document.activeElement?.dataset?.applyRule;
+    $("ruleCards").classList.toggle("withDominance", ruleColumns.length === 7);
+    html("ruleCards", ruleColumns.map((c) => {
+      const t = countsForRule(c, base, answer), live = c.key === "live";
+      const note = c.key === "warning" || c.key === "enforce" ? "Starting thresholds"
+        : c.profile.allow_mixed_species ? pct(c.profile[globalKey]) + " of leader"
+        : "Mixed calls off";
+      const content = `<strong>${esc(c.name)}</strong><small>${note}</small>
+        <b>${fmt(t.count)}</b><span class="rcLine"><i style="width:${pct(t.count/high)}"></i></span>
+        <small>${c.key === "start" ? "Reference" : "+"+fmt(t.gained)+" / −"+fmt(t.lost)+" vs start"}</small>
+        ${answer ? `<small>${fmt(t.matched)}/${fmt(answer.size)} ${refName}<br>${fmt(t.extra)} unlisted</small>` : ""}`;
+      const tooltip = `${c.profile.min_unique_kmers} distinct markers · ${c.profile.min_positive_sequences} reads at one k · ${c.profile.min_k_values_positive} lengths · longest k ≥ ${c.profile.min_best_k} · ${c.profile.min_exact_hits} exact hits · minimum score ${c.profile.min_confidence_score}`;
+      return live ? `<div class="rc live" title="${tooltip}" aria-live="polite">${content}</div>`
+        : `<button type="button" class="rc" data-apply-rule="${c.key}" title="Apply · ${tooltip}"
+           aria-pressed="${same(c.profile,p)}">${content}</button>`;
+    }).join(""));
+    if (focusKey) $("ruleCards").querySelector(`[data-apply-rule="${focusKey}"]`)?.focus({preventScroll:true});
+    text("ruleNote", "Distinct reported names. Choose a card to apply its rules. The 1% and warning options are exploratory."
+      + (answer ? " Unlisted means absent from the comparison list." : " No answer key supplied."));
+    matrixPage = 0;
+    if (!$("matrixArea").hidden) renderMatrix();
+  }
+  function renderMatrix() {
+    const answer = ruleAnswer();
+    let list = matrixData(result.rows, ruleColumns, answer);
+    if ($("changedNames").checked) list = list.filter((x) => x.changed);
+    const start = matrixPage * matrixSize, stop = Math.min(start + matrixSize, list.length);
+    const label = expected ? "Expected" : "PCR list";
+    const header = `<tr><th scope="col">Name${answer ? " · " + label : ""}</th>`
+      + ruleColumns.map((c) => `<th scope="col">${esc(c.name)}</th>`).join("") + "</tr>";
+    const body = list.slice(start,stop).map(({name, best, listed, states}) => {
+      const title = best ? `<button class="plain" data-evidence-row="${best.i}">${esc(name)}</button>` : esc(name);
+      const hint = best ? fmt(best.n_unique_kmers) + " markers" : "Outside panel";
+      return `<tr><th scope="row">${title}<small>${listed ? listed + " · " : ""}${hint}</small></th>`
+        + states.map((v) => v === "Reported" ? '<td class="yes">✓ Reported</td>'
+          : v === "Flagged" ? '<td class="warned">⚑ Reported</td>'
+          : '<td class="no">—</td>').join("") + "</tr>";
+    }).join("");
+    html("matrixTable", `<thead>${header}</thead><tbody>${body}</tbody>`);
+    text("matrixCount", list.length ? `${start+1}–${stop} of ${fmt(list.length)}` : "No matching names");
+    $("matrixBack").disabled = !start;
+    $("matrixNext").disabled = stop >= list.length;
+    $("matrixTable").parentElement.scrollTop = 0;
+  }
+  function matrixRows() {
+    const answer = ruleAnswer();
+    return matrixData(result.rows, ruleColumns, answer).map((r) =>
+      [s.id, r.name, r.listed, r.best?.n_unique_kmers ?? "", ...r.states]);
+  }
+  function matrixHeader() {
+    return ["Sample", "Name", expected ? "Expected" : extraViews.pcr ? "PCR" : "Comparison",
+      "Markers on selected row", ...ruleColumns.map((c) => c.name)];
+  }
+  function wireRuleBoard() {
+    $("ruleCards").onclick = (e) => {
+      const button = e.target.closest("[data-apply-rule]");
+      if (!button) return;
+      p = { ...fixedColumns.find((x) => x.key === button.dataset.applyRule).profile };
+      refresh();
+    };
+    $("toggleMatrix").onclick = () => {
+      const show = $("matrixArea").hidden;
+      $("matrixArea").hidden = !show;
+      $("toggleMatrix").setAttribute("aria-expanded", String(show));
+      text("toggleMatrix", show ? "Hide comparison ↑" : "Compare names ↓");
+      if (show) renderMatrix();
+    };
+    $("changedNames").onchange = () => { matrixPage = 0; renderMatrix(); };
+    $("matrixBack").onclick = () => { matrixPage--; renderMatrix(); };
+    $("matrixNext").onclick = () => { matrixPage++; renderMatrix(); };
+    $("matrixTable").onclick = (e) => {
+      const button = e.target.closest("[data-evidence-row]");
+      if (!button) return;
+      pane = "why";
+      pick(Number(button.dataset.evidenceRow), true);
+    };
+    $("matrixExport").onclick = () => save("rule_comparison.tsv",
+      [matrixHeader(), ...matrixRows()].map((row) => row.map(tsvCell).join("\t")).join("\n") + "\n",
+      "text/tab-separated-values");
+    $("compareHelp").onclick = () => {
+      const rows = ruleColumns.map(({name,profile:q}) =>
+        `<tr><td>${esc(name)}</td><td>${q.min_unique_kmers}</td><td>${q.min_positive_sequences}</td>
+        <td>${q.min_k_values_positive}</td><td>${q.min_best_k}</td><td>${q.min_exact_hits}</td>
+        <td>${q.min_confidence_score}</td><td>${q.allow_mixed_species ? pct(q[globalKey]) : "Off"}</td></tr>`).join("");
+      modal("Compare reporting rules", `<p>All columns use the same saved marker evidence. The four threshold presets keep the original advanced rules. The live column follows the controls. Reset restores the starting rules.</p>
+        <p>When same-genus review is active for a mixed sample, one additional card switches only the starting dominance rule. Flag dominance keeps an otherwise eligible name with a warning when a stronger relative would suppress it. Enforce dominance withholds it. Both percentage checks still apply.</p>
+        <div style="overflow:auto"><table><thead><tr><th>Rules</th><th>Markers</th><th>Reads at one k</th>
+        <th>Lengths</th><th>Best k</th><th>Exact hits</th><th>Score</th><th>Leader</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+        <p>The percentage is the minimum share of the strongest qualifying label’s marker count. It applies only when several names pass in a mixed sample. Conservative retains the basic evidence checks with no sample percentage. The 1% view is exploratory.</p>
+        <p>+ and − count names gained and lost relative to the start. Bars show the number of reported names. A dash means withheld. A flag marks a reported name with a dominance warning.</p>
+        <p>Where aliases exist, a name counts once if any of its labels is reported. The matrix links to its strongest live reported row, otherwise its strongest row. Reference and PCR lists are used only for comparison. An unlisted name needs review. A missing PCR result is unscored.</p>`);
+    };
+  }
+</script>

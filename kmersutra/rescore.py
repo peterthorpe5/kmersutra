@@ -46,6 +46,7 @@ MINIMA = {
 }
 GLOBAL = "min_mixed_species_fraction"
 GENUS = "same_genus_reportable_min_fraction"
+FLAG = "flag_dominance"
 FRACTIONS = {GLOBAL, GENUS, "min_confidence_score", "max_conflict_ratio"}
 PRESETS = ("lineage_aware", "conservative", "strict")
 LIMIT = 64 * 1024 * 1024
@@ -341,7 +342,7 @@ def load_source(*, source: Path) -> tuple[list[Sample], str]:
     return [Sample(name=k, evidence=v) for k, v in _evidence(data=data).items()], ""
 
 
-def _number(*, field: str, text: str) -> int | float:
+def _number(*, field: str, text: str) -> int | float | bool:
     """Convert and range-check a supported override.
 
     Args:
@@ -349,8 +350,12 @@ def _number(*, field: str, text: str) -> int | float:
         text: User-supplied value.
 
     Returns:
-        Integer support floor or finite fraction.
+        Integer support floor, finite fraction or explicit switch.
     """
+    if field == FLAG:
+        if text not in ("0", "1"):
+            raise ValueError("flag_dominance must be 0 or 1")
+        return text == "1"
     if field in MINIMA:
         if not text.isdecimal() or int(text) < MINIMA[field]:
             raise ValueError(f"{field} must be an integer >= {MINIMA[field]}")
@@ -383,7 +388,7 @@ def scenarios(*, grid: Path | None = None) -> list[dict]:
                 "max_conflict_ratio has no effect with mixed calls enabled. "
                 "This scan always uses mixed calls."
             )
-        unknown = set(rows[0]) - {"name", "preset", *MINIMA, *FRACTIONS}
+        unknown = set(rows[0]) - {"name", "preset", FLAG, *MINIMA, *FRACTIONS}
         if unknown:
             raise ValueError(
                 f"Unsupported settings {sorted(unknown)}. Matching requires a new screen."
@@ -398,6 +403,7 @@ def scenarios(*, grid: Path | None = None) -> list[dict]:
             )
         params = apply_species_call_preset(preset_name=row["preset"])
         params[GENUS] = 0.05
+        params[FLAG] = False
         for k, v in row.items():
             if k not in ("name", "preset") and v.strip():
                 params[k] = _number(field=k, text=v.strip())
@@ -420,10 +426,12 @@ def evaluate(*, sample: Sample, profile: dict) -> tuple[dict, list[dict]]:
         ValueError: A reconstructed control differs from the archived result.
     """
     name = profile["name"]
-    params = {k: v for k, v in profile.items() if k not in ("name", "preset", GENUS)}
+    params = {k: v for k, v in profile.items() if k not in ("name", "preset", GENUS, FLAG)}
     raw = call_species_presence(evidence_records=sample.evidence, **params)
     calls = consolidate_species_calls(
-        species_calls=raw, same_genus_reportable_min_fraction=profile[GENUS]
+        species_calls=raw,
+        same_genus_reportable_min_fraction=profile[GENUS],
+        flag_dominance=profile.get(FLAG, False),
     )
     reported = set()
     for call in calls:
@@ -452,6 +460,7 @@ def evaluate(*, sample: Sample, profile: dict) -> tuple[dict, list[dict]]:
         scenario=name,
         mixed_fraction=profile[GLOBAL],
         genus_fraction=profile[GENUS],
+        flag_dominance=int(profile.get(FLAG, False)),
         strongest_passing_markers=strongest,
         effective_min_markers=max(
             profile["min_unique_kmers"],
@@ -646,7 +655,10 @@ def run(*, source: Path, output: Path, grid: Path | None = None) -> dict:
         stage = Path(tmp) / "complete"
         stage.mkdir()
         _write(dest=stage / "summary.tsv", rows=summaries)
-        _write(dest=stage / "parameters.tsv", rows=profiles)
+        _write(
+            dest=stage / "parameters.tsv",
+            rows=[{**p, FLAG: int(p[FLAG])} for p in profiles],
+        )
         _write(dest=stage / "calls.tsv", rows=all_calls)
         (stage / "index.html").write_text(
             _html(profiles=profiles, summaries=summaries, calls=all_calls, audit=audit),

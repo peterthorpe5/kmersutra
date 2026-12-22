@@ -228,6 +228,7 @@ def consolidate_species_calls(
     species_calls: Iterable[Mapping[str, object]],
     background_candidate_taxa: Sequence[str] | set[str] | None = None,
     demote_same_genus_neighbours: bool = True,
+    flag_dominance: bool = False,
     dominant_species_min_margin: int = 25,
     dominant_species_min_ratio: float = 2.0,
     same_genus_reportable_min_fraction: float = 0.0,
@@ -241,6 +242,8 @@ def consolidate_species_calls(
             than ordinary off-target species calls.
         demote_same_genus_neighbours: Whether to demote dominated same-genus reportable species
             calls to neighbouring-lineage evidence.
+        flag_dominance: Retain a reportable row with a warning when only the gap
+            and ratio rule would withhold it. All other checks still apply.
         dominant_species_min_margin: Minimum unique-k-mer margin required for same-genus demotion.
         dominant_species_min_ratio: Minimum primary/candidate unique-k-mer ratio required for
             demotion.
@@ -255,6 +258,8 @@ def consolidate_species_calls(
         Consolidated call rows. The original call is retained in ``pre_consolidation_call`` and the
             reportable call is written to ``call``.
     """
+    if type(flag_dominance) is not bool or (flag_dominance and not demote_same_genus_neighbours):
+        raise ValueError("flag_dominance requires a boolean and an active genus review")
     if not 0.0 <= same_genus_reportable_min_fraction <= 1.0:
         raise ValueError("same_genus_reportable_min_fraction must be between 0 and 1")
     background_taxa = {
@@ -277,6 +282,7 @@ def consolidate_species_calls(
     output: list[dict[str, object]] = []
     demoted = 0
     fraction_demoted = 0
+    flagged = 0
     background = 0
     for row in rows:
         species_name = str(row.get("species_name", ""))
@@ -327,6 +333,10 @@ def consolidate_species_calls(
                     reason = "below_same_genus_reportable_fraction"
                     demoted += 1
                     fraction_demoted += 1
+                elif dominated and flag_dominance:
+                    report_layer = "reportable_species"
+                    reason = "same_genus_dominance_flagged"
+                    flagged += 1
                 elif dominated:
                     call = NEIGHBOUR_LINEAGE_CALL
                     report_layer = "neighbour_lineage_evidence"
@@ -367,6 +377,10 @@ def consolidate_species_calls(
         output.append(row)
 
     if logger is not None:
+        if flag_dominance:
+            logger.warning(
+                "Exploratory reporting. Retained %d rows with dominance warnings.", flagged
+            )
         logger.info(
             "Consolidated %d species calls; demoted_same_genus=%d; "
             "fraction_demoted=%d; background_candidates=%d",

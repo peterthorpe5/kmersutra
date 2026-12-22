@@ -223,6 +223,15 @@ def build_html_report(
             "A hit alone does not establish presence. A missing call cannot establish absence. "
             "Scores summarise support and are not probabilities of infection."
         )
+        flagged = sum(
+            r.get("consolidation_reason") == "same_genus_dominance_flagged" for r in passed
+        )
+        if flagged:
+            metrics["Dominance warnings"] = flagged
+            guide += (
+                " Exploratory reporting retained species that passed both fraction checks "
+                "despite a stronger species in the same genus. Review flagged rows before use."
+            )
         if calls and not passed:
             guide = (
                 "No species passed the reporting rules. Check the marker and read counts "
@@ -270,6 +279,9 @@ def build_html_report(
                 ("Evidence below the reporting criteria", table_fragment(records=summary))
             )
         guide_text = (
+            "<p>Open <code>evidence_explorer.html</code> alongside this report when available "
+            "to compare reporting rules or adjust the thresholds. This table keeps the "
+            "original decisions.</p>"
             "<p>Compare distinct markers with the largest number of supporting reads at "
             "one marker length. Repeated hits on one read can give a large hit count. "
             "Check <code>pre_consolidation_call</code> and <code>consolidation_reason</code> "

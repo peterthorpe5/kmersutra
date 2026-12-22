@@ -71,6 +71,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--genome_config", required=True)
     parser.add_argument("--out_dir", required=True)
+    parser.add_argument(
+        "--non-overlapping",
+        "--non_overlapping",
+        action="store_true",
+        help="Reject intersecting source intervals at every k, including repeated placements.",
+    )
     loci = parser.add_mutually_exclusive_group()
     loci.add_argument(
         "--no-marker-loci",
@@ -805,6 +811,9 @@ def main() -> None:
     )
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if args.non_overlapping:
+        if any(out_dir.iterdir()) or args.write_module_parquet:
+            raise ValueError("Use a fresh empty output directory without module Parquet export")
     logger = configure_logging(log_file=out_dir / "build_panel.log", verbose=args.verbose)
     from kmersutra import rescore
     from kmersutra.explorer_capture import OPTIONAL_ERRORS, build_loci
@@ -866,7 +875,11 @@ def main() -> None:
             logger.info("Taxonomic evidence ranks: %s", ", ".join(args.evidence_ranks))
 
         config_path = Path(args.genome_config)
-        config_hash = rescore._hash(path=config_path) if not args.no_marker_loci else ""
+        config_hash = (
+            rescore._hash(path=config_path)
+            if not args.no_marker_loci or args.non_overlapping
+            else ""
+        )
         with profiler.time_stage(stage="load_genome_config", detail=str(args.genome_config)):
             genome_configs = load_genome_config(
                 config_path=args.genome_config,
@@ -874,15 +887,16 @@ def main() -> None:
             )
         logger.info("Loaded %d genome records", len(genome_configs))
         before = {}
-        if not args.no_marker_loci:
+        if not args.no_marker_loci or args.non_overlapping:
             with profiler.time_stage(stage="fingerprint_panel_inputs", detail="marker provenance"):
                 before = {
                     c.genome_fasta: rescore._hash(path=c.genome_fasta) for c in genome_configs
                 }
                 before[config_path] = config_hash
 
-        panel_path = out_dir / "species_kmer_panel.tsv.gz"
-        panel_parquet_path = derive_panel_parquet_path(panel_path=panel_path)
+        final_panel = out_dir / "species_kmer_panel.tsv.gz"
+        panel_path = out_dir / "candidates.tsv.gz" if args.non_overlapping else final_panel
+        panel_parquet_path = derive_panel_parquet_path(panel_path=final_panel)
         summary_path = out_dir / "kmer_uniqueness_summary.tsv"
         collection_summary_path = out_dir / "kmer_collection_summary.tsv"
         metadata_path = out_dir / "species_kmer_panel_metadata.json"
@@ -963,6 +977,7 @@ def main() -> None:
                     genome_bin_size=args.genome_bin_size,
                     max_per_genome_bin=args.max_per_genome_bin,
                     max_per_genome_bin_by_k=max_per_genome_bin_by_k,
+                    non_overlapping=args.non_overlapping,
                     min_cross_k_marker_distance=min_cross_k_marker_distance,
                     assembly_aware_binning=args.assembly_aware_binning,
                     assembly_small_length=args.assembly_small_length,
@@ -1240,6 +1255,20 @@ def main() -> None:
                     fieldnames=PANEL_FIELDNAMES,
                 )
 
+        if args.non_overlapping:
+            from kmersutra.spacing import select
+
+            with profiler.time_stage(stage="audit_intervals", detail=str(panel_path)):
+                summary = select(
+                    panel=panel_path,
+                    output=final_panel,
+                    configs=genome_configs,
+                    before=before,
+                    mask_lowercase=args.skip_lowercase_regions
+                    and not (args.all_candidate_evidence or args.target_evidence_only),
+                )
+                panel_path = final_panel
+                n_diagnostic_kmers = sum(row["diagnostic_kmers"] for row in summary)
         logger.info("Retained %d diagnostic k-mers", n_diagnostic_kmers)
 
         with profiler.time_stage(stage="write_summaries", detail=str(summary_path)):
@@ -1334,6 +1363,7 @@ def main() -> None:
                 "evidence_ranks": args.evidence_ranks,
                 "max_per_species_per_k": args.max_per_species_per_k,
                 "marker_selection": args.marker_selection,
+                "non_overlapping": args.non_overlapping,
                 "panel_storage_format": args.panel_storage_format,
                 "panel_parquet_path": str(panel_parquet_written) if panel_parquet_written else "",
                 "marker_loci": loci_path.name if loci_path else "",

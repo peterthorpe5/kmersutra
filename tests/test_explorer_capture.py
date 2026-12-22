@@ -101,6 +101,29 @@ class CaptureTests(unittest.TestCase):
         )
         return payload(path=page)
 
+    def test_historical_settings_and_warning_replay(self) -> None:
+        """Recover the opt-in choice and default older support files to hard demotion."""
+        self.screen(extra=["--consolidate_species_calls", "--flag-dominance"])
+        saved = self.replay(name="warning_recovered")
+        self.assertEqual(saved["audit"]["kind"], "recovered")
+        self.assertTrue(saved["reference"]["flag_dominance"])
+        with zipfile.ZipFile(self.support) as archive:
+            members = {name: archive.read(name) for name in archive.namelist()}
+        rules = json.loads(members["rules.json"])
+        del rules["settings"]["flag_dominance"]
+        members["rules.json"] = json.dumps(rules).encode()
+        manifest = json.loads(members["manifest.json"])
+        manifest["rules"] = hashlib.sha256(members["rules.json"]).hexdigest()
+        manifest["version"] = "0.53.0rc5"
+        members["manifest.json"] = json.dumps(manifest).encode()
+        self.support = self.root / "legacy.zip"
+        with zipfile.ZipFile(self.support, "x") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        old = self.replay(name="old_recovered")
+        self.assertEqual(old["audit"]["kind"], "recovered")
+        self.assertFalse(old["reference"]["flag_dominance"])
+
     def test_replay_unchanged_after_removing_inputs(self) -> None:
         """Verify recovered lengths, marker counts and checksums on a copied result."""
         initial = self.screen()

@@ -20,7 +20,7 @@ class SpeciesCallPreset:
 
     Attributes:
         min_unique_kmers (int): Minimum number of unique diagnostic k-mers required.
-        min_positive_sequences (int): Minimum number of independent positive sequences required.
+        min_positive_sequences (int): Minimum distinct supporting IDs at one length.
         min_k_values_positive (int): Minimum number of k-mer lengths with positive evidence.
         max_conflict_ratio (float): Maximum conflicting-evidence ratio for a high-confidence call.
         min_best_k (int): Minimum longest supported k-mer length required.
@@ -163,7 +163,7 @@ def calculate_confidence_score(
 
     Args:
         n_unique_kmers: Number of unique diagnostic k-mers.
-        n_positive_sequences: Number of independent positive reads or contigs.
+        n_positive_sequences: Largest supporting ID count at a single length.
         n_k_values_positive: Number of positive k values.
         best_k: Longest positive k value.
         conflict_ratio: Conflicting-evidence ratio used as a penalty.
@@ -214,7 +214,7 @@ def _passes_species_evidence(
     Args:
         row: Species evidence row.
         min_unique_kmers: Minimum unique k-mers.
-        min_positive_sequences: Minimum independent positive sequences.
+        min_positive_sequences: Minimum distinct supporting IDs at one length.
         min_k_values_positive: Minimum number of positive k values.
         min_best_k: Minimum longest k value supported.
         min_exact_hits: Minimum number of exact k-mer hits.
@@ -301,7 +301,7 @@ def call_species_presence(
     Args:
         evidence_records: Species-level evidence records.
         min_unique_kmers: Minimum unique diagnostic k-mers for a reportable call.
-        min_positive_sequences: Minimum independent reads or contigs.
+        min_positive_sequences: Minimum distinct supporting IDs at one length.
         min_k_values_positive: Minimum positive k values.
         max_conflict_ratio: Maximum competing fraction when mixed calls are disabled.
             In mixed mode, multiple survivors are reported together and a solitary

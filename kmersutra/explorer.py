@@ -40,6 +40,7 @@ MAX_TRACK_SPANS = 100_000
 MAX_INTEGER = 2**53 - 1
 DECISION = ("sample_id", "species_name", "clade", "call", "report_layer")
 PROFILES = {key: apply_species_call_preset(preset_name=key) for key in CALL_PRESETS}
+PROFILES["review_one"] = {**PROFILES["lineage_aware"], rescore.GLOBAL: 0.01}
 DEFAULTS = {
     **PROFILES["lineage_aware"],
     "allow_mixed_species": True,
@@ -47,6 +48,7 @@ DEFAULTS = {
     "min_unique_kmer_ratio": 0.0,
     "consolidate": True,
     "demote_same_genus_neighbours": True,
+    rescore.FLAG: False,
     "dominant_species_min_margin": 25,
     "dominant_species_min_ratio": 2.0,
     rescore.GENUS: 0.05,
@@ -248,6 +250,12 @@ def _sample(
             "demote_same_genus_neighbours",
         )
     }
+    options[rescore.FLAG] = (
+        profile[rescore.FLAG]
+        and profile["consolidate"]
+        and options["demote_same_genus_neighbours"]
+        and profile["allow_mixed_species"]
+    )
     native = consolidate_species_calls(
         species_calls=raw, background_candidate_taxa=background, **options
     )
@@ -503,6 +511,8 @@ def build(
                 ):
                     raise ValueError("Different source for saved settings")
                 saved = _load(archive=archive, name="rules.json", digest=manifest["rules"])
+            # Pre-rc6 screens always used the hard dominance check.
+            saved["settings"] = {rescore.FLAG: False, **saved["settings"]}
             proposed = _validated_samples(
                 profile=saved["settings"],
                 blocks=blocks,
@@ -623,7 +633,7 @@ def build(
                 for span in track["spans"]:
                     del span[3:]
     page = files("kmersutra").joinpath("explorer.html").read_text(encoding="utf-8")
-    for part in ("coordinates", "exports"):
+    for part in ("coordinates", "exports", "comparison"):
         section = files("kmersutra").joinpath(f"explorer_{part}.html").read_text(encoding="utf-8")
         page = page.replace(f"__{part.upper()}__", section)
     output.parent.mkdir(exist_ok=True, parents=True)

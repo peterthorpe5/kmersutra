@@ -445,6 +445,8 @@ class ExplorerTests(unittest.TestCase):
                 {"allow_mixed_species": False, "max_conflict_ratio": 1},
                 {"min_confidence_score": 1},
                 {"min_confidence_score": 0.9333},
+                {"flag_dominance": True, rescore.GLOBAL: 0},
+                {"flag_dominance": True, rescore.GLOBAL: 0, rescore.GENUS: 0.8},
                 {"dominant_species_min_ratio": 10},
                 {"dominant_species_min_margin": 500},
                 {"min_mixed_species_fraction": 1e-7},
@@ -492,6 +494,7 @@ process.stdout.write(JSON.stringify(answers));
                         for k in (
                             rescore.GENUS,
                             "demote_same_genus_neighbours",
+                            "flag_dominance",
                             "dominant_species_min_ratio",
                             "dominant_species_min_margin",
                         )

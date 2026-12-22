@@ -422,6 +422,20 @@
       [35, 87],
       [...Object.entries(audit.sha256), ...(a ? [["Selected reference · " + a.id, a.sha256]] : [])],
     );
+    add(
+      "Compare rules",
+      "Reported and flagged names count once. Each column uses the same original evidence.",
+      matrixHeader(),
+      [34, 42, 20, 28, ...ruleColumns.map(() => 24)],
+      matrixRows(),
+    );
+    add(
+      "Rule settings",
+      "Starting settings, fixed alternatives and the live settings at export",
+      ["Setting", ...ruleColumns.map((c) => c.name)],
+      [45, ...ruleColumns.map(() => 30)],
+      Object.keys(reference).map((k) => [k, ...ruleColumns.map((c) => String(c.profile[k]))]),
+    );
     return sheets;
   }
   function exportWorkbook() {
@@ -486,7 +500,7 @@
     const foot = `<div class="rpfoot">Evidence SHA-256　 ${esc(audit.sha256.evidence)}<br>Original files unchanged. Settings apply to all panel rows for this sample.</div>`;
     const top = [...result.rows].sort(rankOrder).slice(0, 10);
     const table = `<table><thead><tr><th style="width:33%">Panel label</th><th style="width:16%">Distinct markers</th><th style="width:12%">IDs¹</th><th style="width:14%">Hits</th><th style="width:8%">Best k</th><th style="width:17%">Decision</th></tr></thead>
-        <tbody>${top.map((x) => `<tr><td>${esc(trim(x.name, 26))}</td><td><span class="rpbar" style="width:${100 * x.share}%;background:${tone(x)}"></span><b style="position:relative">${fmt(x.n_unique_kmers)}</b></td><td>${fmt(x.n_positive_sequences)}</td><td>${fmt(x.n_hits)}</td><td>${fmt(x.best_k)}</td><td style="color:${colours[category(x)][3]}">${esc(colours[category(x)][0])}</td></tr>`).join("")}</tbody></table>`;
+        <tbody>${top.map((x) => `<tr><td>${esc(trim(x.name, 26))}</td><td><span class="rpbar" style="width:${100 * x.share}%;background:${tone(x)}"></span><b style="position:relative">${fmt(x.n_unique_kmers)}</b></td><td>${fmt(x.n_positive_sequences)}</td><td>${fmt(x.n_hits)}</td><td>${fmt(x.best_k)}</td><td style="color:${colours[category(x)][3]}">${x.reason === "same_genus_dominance_flagged" ? "Reported ⚑" : esc(colours[category(x)][0])}</td></tr>`).join("")}</tbody></table>`;
     const settingsGrid = Object.entries(p)
       .map(([k, v]) => `<div><span>${esc(k)}</span> <b>${esc(v)}</b></div>`)
       .join("");
@@ -499,6 +513,7 @@
         ${expected ? "<p>Expected names recovered　" + fmt(t.recovered) + " / " + fmt(expected.size) + "　 ·　 Additional names　" + fmt(t.extra) + "</p>" : ""}
         <h3>Strongest panel rows　·　${top.length} of ${fmt(result.rows.length)}</h3>${table}
         <p>¹ Maximum positive identifiers for any single k. Bar lengths are relative to the largest marker count in this sample. See the workbook for every row, including those with zero hits.</p>
+        ${p.flag_dominance && !disabled("flag_dominance") ? "<p>Exploratory reporting. ⚑ marks names retained despite a stronger species meeting the dominance criteria.</p>" : ""}
         <h3>Selected label　 /　${esc(r.name)}</h3>
         <p>${esc(r.clade)}　 ·　 ${esc(r.call)}　 ·　 ${esc(r.layer)}<br>${esc(r.reason.replaceAll("_", " "))}${r.failed.length ? "　 ·　 Failed checks　 " + esc(r.failed.join(", ")) : ""}</p>
         <h3>Active rules　 /　fractions as proportions</h3><div class="rpgrid">${settingsGrid}</div>${foot}</article>`;

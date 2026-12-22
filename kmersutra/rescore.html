@@ -269,7 +269,8 @@ function choose(i){
   const text=(j<0?"This rule changes other criteria. Select the baseline to use the slider. ":"")+
     (v===0?"No sample-wide relative minimum applies. ":"A species needs at least "+pct(v)+" as many distinct markers as the strongest passing species in its sample. ")+
     "The same-genus minimum is "+pct(p.same_genus_reportable_min_fraction)+
-    ". The margin and ratio checks also apply within a genus. Mixed calls are enabled, so the conflict limit has no effect.";
+    (p.flag_dominance ? ". The margin and ratio trigger a warning only." : ". The margin and ratio can withhold a name.")+
+    " Mixed calls are enabled, so the conflict limit has no effect.";
   put("context",text);
   $("params").replaceChildren();
   for(const [key,value] of Object.entries(p)){

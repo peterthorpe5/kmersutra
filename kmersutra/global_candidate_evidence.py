@@ -1070,6 +1070,7 @@ def collect_candidate_universe_sqlite(
     max_per_genome_bin: int = 10,
     max_per_genome_bin_by_k: dict[int, int] | None = None,
     min_cross_k_marker_distance: int = 5000,
+    non_overlapping: bool = False,
     assembly_aware_binning: bool = True,
     assembly_small_length: int = 250000,
     assembly_small_min_bin_size: int = 10000,
@@ -1099,6 +1100,7 @@ def collect_candidate_universe_sqlite(
         max_per_genome_bin: Global fallback maximum sampled candidates per effective genome/k/bin.
         max_per_genome_bin_by_k: Optional per-k maximum sampled candidates per effective
             genome/k/bin.
+        non_overlapping: Space same-length proposals before applying bin limits.
         min_cross_k_marker_distance: Minimum same-contig distance between sampled markers from
             different k values.
         assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
@@ -1227,6 +1229,7 @@ def collect_candidate_universe_sqlite(
             ):
                 record_offset = contig_offsets.get(record.identifier, 0)
                 for k in ordered_k_values:
+                    next_free = 0
                     for position, kmer in iter_kmers(sequence=record.sequence, k=k):
                         attempted += 1
                         bin_position = int(position)
@@ -1246,7 +1249,9 @@ def collect_candidate_universe_sqlite(
                             max_per_genome_bin=max_per_genome_bin,
                             max_per_genome_bin_by_k=max_per_genome_bin_by_k,
                         )
-                        if bin_counts[bin_key] >= effective_bin_quota:
+                        if non_overlapping and position < next_free:
+                            pass
+                        elif bin_counts[bin_key] >= effective_bin_quota:
                             pass
                         elif not cross_k_index.is_available(
                             contig_id=record.identifier,
@@ -1257,6 +1262,7 @@ def collect_candidate_universe_sqlite(
                         else:
                             bin_counts[bin_key] += 1
                             selected += 1
+                            next_free = position + k
                             selected_positions.append((record.identifier, int(position), int(k)))
                             cross_k_index.add(
                                 contig_id=record.identifier,
@@ -1529,6 +1535,7 @@ def collect_global_kmer_sources_sqlite(
     max_per_genome_bin: int = 10,
     max_per_genome_bin_by_k: dict[int, int] | None = None,
     min_cross_k_marker_distance: int = 5000,
+    non_overlapping: bool = False,
     assembly_aware_binning: bool = True,
     assembly_small_length: int = 250000,
     assembly_small_min_bin_size: int = 10000,
@@ -1552,6 +1559,7 @@ def collect_global_kmer_sources_sqlite(
         genome_bin_size: Reference bases per bin.
         max_per_genome_bin: Global fallback maximum retained markers per source genome/contig/bin.
         max_per_genome_bin_by_k: Optional per-k marker-selection bin quotas.
+        non_overlapping: Space same-length proposals before applying bin limits.
         min_cross_k_marker_distance: Minimum reference distance between retained markers from
             different k values in independent multi-k marker selection.
         assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
@@ -1601,6 +1609,7 @@ def collect_global_kmer_sources_sqlite(
             max_per_genome_bin=max_per_genome_bin,
             max_per_genome_bin_by_k=max_per_genome_bin_by_k,
             min_cross_k_marker_distance=min_cross_k_marker_distance,
+            non_overlapping=non_overlapping,
             assembly_aware_binning=assembly_aware_binning,
             assembly_small_length=assembly_small_length,
             assembly_small_min_bin_size=assembly_small_min_bin_size,
@@ -2658,6 +2667,7 @@ def build_global_candidate_evidence_sqlite(
     max_per_genome_bin: int = 10,
     max_per_genome_bin_by_k: dict[int, int] | None = None,
     min_cross_k_marker_distance: int = 5000,
+    non_overlapping: bool = False,
     assembly_aware_binning: bool = True,
     assembly_small_length: int = 250000,
     assembly_small_min_bin_size: int = 10000,
@@ -2689,6 +2699,7 @@ def build_global_candidate_evidence_sqlite(
         genome_bin_size: Reference bases per bin.
         max_per_genome_bin: Global fallback maximum retained markers per source genome/contig/bin.
         max_per_genome_bin_by_k: Optional per-k marker-selection bin quotas.
+        non_overlapping: Space same-length proposals before applying bin limits.
         min_cross_k_marker_distance: Minimum reference distance between retained markers from
             different k values in independent multi-k marker selection.
         assembly_aware_binning: Whether to lay contigs onto a cumulative assembly coordinate and
@@ -2756,6 +2767,7 @@ def build_global_candidate_evidence_sqlite(
         max_per_genome_bin=max_per_genome_bin,
         max_per_genome_bin_by_k=max_per_genome_bin_by_k,
         min_cross_k_marker_distance=min_cross_k_marker_distance,
+        non_overlapping=non_overlapping,
         assembly_aware_binning=assembly_aware_binning,
         assembly_small_length=assembly_small_length,
         assembly_small_min_bin_size=assembly_small_min_bin_size,

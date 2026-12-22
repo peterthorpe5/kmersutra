@@ -1235,6 +1235,7 @@ def load_panel(*, panel_path: str | Path) -> dict[int, dict[str, list[Diagnostic
         Mapping of k to k-mer to diagnostic records.
     """
     from kmersutra.io import read_tsv
+    from kmersutra.panel_labels import species_rows
     from kmersutra.panel_parquet import is_parquet_path, read_panel_parquet
 
     path = Path(panel_path)
@@ -1245,7 +1246,7 @@ def load_panel(*, panel_path: str | Path) -> dict[int, dict[str, list[Diagnostic
     )
 
     index: dict[int, dict[str, list[DiagnosticKmer]]] = defaultdict(lambda: defaultdict(list))
-    for record in records:
+    for record in species_rows(records=records):
         item = DiagnosticKmer(
             kmer=record["kmer"],
             k=int(record["k"]),

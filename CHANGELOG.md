@@ -3,6 +3,32 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc7 (unreleased)
+
+- Compare fixed reporting rules and live settings in the offline Explorer.
+  Inspect changes by name, open each row's evidence and save the comparison
+  as TSV or in the Excel workbook. No default threshold has changed.
+- Handle blank species fields consistently during panel loading, zero-hit
+  completion and optional coordinate capture. Preserve unresolved markers
+  separately and reject ambiguous recovered labels.
+
+## 0.53.0rc6 (unreleased)
+
+- Keep the existing caller as the default. Offer a dominance warning in mixed
+  screens, named replay scenarios and the offline Evidence explorer. The warning
+  leaves both percentage thresholds in effect.
+- Add an optional count-only audit for sequence IDs pooled across marker lengths.
+  Keep existing evidence tables and the original single-length support metric.
+- Apply the historical dominance rule to saved support files that predate the switch.
+
+## 0.53.0rc5 (unreleased)
+
+- Keep zero-support species and clade combinations when one species occurs
+  under more than one clade.
+- Add optional physical source interval checks for all panel build modes. The
+  global candidate sampler also spaces same-length proposals in this mode.
+  Existing panels and reporting defaults are unchanged.
+
 ## 0.53.0rc4 (unreleased)
 
 - Save query length in the hits table. Stream records to the writer and retain

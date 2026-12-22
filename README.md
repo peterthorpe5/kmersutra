@@ -210,6 +210,44 @@ The separate `--same_genus_reportable_min_fraction` applies within
 a genus during consolidation. Its CLI default is 0.0. The manuscript’s primary
 ONT/PCR and HiFi analyses explicitly used 0.05 for this separate check.
 
+The percentage checks are separate from the **dominance rule**. By default
+during same-genus consolidation, the leader can still suppress a candidate
+if it has at least twice as many distinct markers and at least 25 more.
+A candidate with 40 markers beside a leader with 100 passes the 25% and 5%
+checks. The gap of 60 and ratio of 2.5 still demote it.
+
+For an exploratory comparison, tick **Flag dominance only** in the Evidence
+explorer. On a fresh mixed screen, add `--flag-dominance` alongside
+`--consolidate_species_calls`. This retains an otherwise passing candidate with
+the reason `same_genus_dominance_flagged`. The initial evidence requirements,
+both percentage checks and explicit background exclusions remain in force.
+The warning makes no claim about why the second name has fewer markers.
+Changing a decision after inspecting known answers requires independent validation.
+
+To replay the comparison on an existing, complete one-row-per-species evidence table,
+put the following tab-separated rows in `rules.tsv` and choose a fresh output path.
+
+```tsv
+name	preset	min_mixed_species_fraction	same_genus_reportable_min_fraction	flag_dominance
+warning	lineage_aware	0.25	0.05	1
+```
+
+```bash
+kmersutra-rescore --evidence sample_species_kmer_evidence.tsv --grid rules.tsv --out-dir comparison
+```
+
+The output also contains the original preset controls. A blank or zero
+`flag_dominance` keeps the original rule. Use an Evidence explorer for tables
+containing a species under multiple clades.
+
+For fresh screens, `--audit-read-support` writes `sample_species_read_support.tsv`.
+It compares the largest number of distinct sequence IDs at any one length (the count
+used by the caller) with the number across all lengths. It works even when read-level
+output is disabled and requires additional memory proportional to the number of
+distinct ID, label and length combinations. Repeated IDs count once per label and
+clade in the pooled column. Distinct IDs need not represent independent molecules.
+The audit does not alter a call or export individual IDs.
+
 For example, a candidate with 30 distinct markers alongside a passing species
 with 150 has a relative fraction of 0.20. With mixed calls enabled and the
 0.25 rule, the weaker candidate stays in the evidence table. That fraction
@@ -242,6 +280,30 @@ can show unmatched flanks after the query file is removed. Read the
 positive-only `--pcr` cohort comparisons.
 
 New screens write **`evidence_explorer.html`** by default. Open this file locally.
+**Compare reporting rules** shows the starting rules, Strict, Lineage-aware,
+1% review, Conservative and your live settings side by side. Select a card to
+apply its settings, then use the sliders. Choose **Compare names** and **Show
+differences only** to inspect the evidence behind a change. **Reset** restores
+the starting decisions. The static report and the original tables stay unchanged.
+
+In a mixed sample, the percentages compare distinct markers to the strongest
+label passing the initial checks. The **1% review** uses Lineage-aware evidence
+minima and a 1% sample fraction. **Conservative** keeps the same minima and has
+no sample fraction. Both retain the starting within-genus settings. Strict also
+raises the absolute minima. When mixed calls, consolidation and same-genus
+review are enabled at the start, a separate card toggles the dominance rule
+alone. The warning and 1% views are exploratory. No rule uses the expected list
+or limits the number of additional names. If present, a comparison list is
+applied after reporting. An unlisted name warrants review. The comparison
+table and live settings can be saved in Excel. All names can be exported to TSV.
+
+For species markers missing their species label, the panel reader requires a
+species rank, a non-root numerical taxid, a matching evidence name and clade,
+and consistent source taxids when present. This is an internal consistency
+check. It cannot verify an external taxonomy. Unresolved rows remain in hit
+summaries as `species_unassigned` and cannot generate a species call. Conflicting
+recovered label pairs stop loading. Panels with explicit names retain them.
+
 Use **Read browser** for overlapping marker hits and **Overview** for the reporting
 controls. Use `--explorer summary` for counts only or `--no-explorer` to skip this
 file and screen companion. Running with `--no_read_level_hits` excludes individual
@@ -438,3 +500,36 @@ See [CITATION.cff](CITATION.cff) for software citation details. A permanent
 software identifier and [licence selection](docs/LICENCE_SELECTION_REQUIRED.md)
 are pending. Earlier entry points are documented in [command compatibility](docs/CLI_COMPATIBILITY.md)
 and [legacy scripts](scripts/legacy/README.md).
+
+## Auditing marker spacing
+
+Add `--non-overlapping --require-marker-loci` to a panel build with a fresh
+output directory. Keep the unfiltered `candidates.tsv.gz` for audit and
+screen the final `species_kmer_panel.tsv.gz`. This option costs extra reference
+passes and temporary disk space. Individual module Parquet export is unsupported
+in this mode. The historical settings remain available without the new flag.
+
+The cross-k distance is an interval gap for different lengths. Alone it
+does not guarantee disjoint intervals. With physical spacing enabled, the
+global candidate sampler also avoids reusing bases between consecutive
+same-length proposals. A separate check maps every completed candidate to
+both strands of every declared source. It uses every exact copy in the
+original linear contig, including repeated and reverse-complement placements.
+Coordinates are zero-based, with the end excluded. Adjacent intervals are allowed.
+
+The check visits assemblies in genome ID order, then each FASTA contig and its
+placements in increasing start and length order. An intersection removes the
+later marker from the entire panel, including other copies. Earlier exclusions
+are permanent, even if a subsequent assembly eliminates the earlier winner.
+This conservative procedure never fills vacated quotas or maximises retention.
+It applies after existing ranking and limits, including the compact build cap.
+Check `marker_retention.tsv` by label and length, including rows with zero
+survivors. `source_intervals.tsv` counts placements intersecting any other
+placement before filtering and checks that none survive in conflict. Earlier
+candidate sampling summaries still describe the unfiltered stages.
+
+Missing markers or ambiguous sources stop the check. The guarantee applies
+only to recorded source assemblies and masked regions included by the build.
+It cannot establish where a marker occurs in undeclared assemblies, across
+circular origins or on every query read. The Explorer displays actual query
+matches. Overlap there is possible and should remain visible.
