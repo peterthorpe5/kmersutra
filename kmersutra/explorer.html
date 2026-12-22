@@ -54,6 +54,12 @@
       h3 {
         font-size: 14px;
       }
+      .ks-signals { padding: 16px 20px; }
+      .ks-signals details { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+      .ks-signals summary { color: #206067; font-weight: 600; }
+      .ks-signals p { max-width: 100ch; }
+      .ks-context { border-left: 3px solid #18877f; background: #f1f9f7; padding: 10px;
+                    margin-top: 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
       button,
       input,
       select {
@@ -1124,6 +1130,29 @@
         </div>
         <div id="warn" class="note alert" hidden></div>
         <div class="card stats" id="stats" aria-live="polite"></div>
+        <section class="card ks-signals" aria-label="Evidence checks">
+          <div class="between">
+            <div><h2>Evidence checks</h2><div class="note">For review only. Reported calls stay unchanged.</div></div>
+            <div class="wrap" id="signalLinks"></div>
+          </div>
+          <details><summary>How are these rows chosen?</summary>
+            <p><b>Review only</b> shows exact-only evidence withheld by the sample fraction.
+              The row passes all initial checks, has a genus token, has no other passing name
+              in that genus and is outside the supplied background. Its repeat count could reach
+              the active minimum for distinct markers. This is a prompt to inspect, never a new call.</p>
+            <p><b>Same-genus alternatives</b> includes every initial pass with another passing
+              name under the same first name token, even if a later rule hides one. This can reflect
+              a mixture or uncertain assignment. Where an inventory maps labels to species, these checks
+              group aliases by mapped name. A shared token does not prove relatedness.</p>
+            <p><b>Few repeated markers</b> means an initial pass cannot have as many markers
+              seen twice or more as the current distinct marker minimum. A verified companion gives
+              the count directly. Otherwise each repeat needs at least one hit left after counting each
+              marker once. The upper bound is the smaller of that remainder and the marker count.
+              These counts include all hits and do not measure independent reads, loci or abundance.</p>
+            <p>Counts are panel rows. Filters may overlap. They use the current settings and
+              ignore expected names. Select a row to inspect its evidence.</p>
+          </details>
+        </section>
         __COMPARISON__
         <div id="deltaNote" aria-live="polite" hidden></div>
         <nav class="card between" id="navigation">
@@ -1233,6 +1262,36 @@
         const denominator = 10n ** BigInt(decimal.length - Number(exponent));
         const product = BigInt(strongest) * BigInt(whole + decimal);
         return Number((product + denominator - 1n) / denominator);
+      }
+
+      // Annotate fresh replay rows after calling. No answer key or reference role is used.
+      function reviewSignals({ rows, floor }, profile) {
+        const groups = new Map(), blocked = new Set();
+        for (const r of rows) {
+          r.reviewName = r.species || r.name;
+          r.reviewGenus = r.mappedGenus ?? r.genus;
+          if (r.report || r.background) blocked.add(r.reviewName);
+          if (!r.passed || !r.reviewGenus) continue;
+          if (!groups.has(r.reviewGenus)) groups.set(r.reviewGenus, new Set());
+          groups.get(r.reviewGenus).add(r.reviewName);
+        }
+        for (const r of rows) {
+          const distinct = r.n_unique_kmers, spare = r.n_hits - distinct;
+          // A repeat costs at least one observation beyond the first for its marker.
+          const min = Number(spare > 0), max = Math.min(spare, distinct);
+          const measured = Number.isSafeInteger(r.repeatedMarkers);
+          if (min > max || (measured && (r.repeatedMarkers < min || r.repeatedMarkers > max)))
+            throw Error("Invalid repeated marker count");
+          r.repeatLow = measured ? r.repeatedMarkers : min;
+          r.repeatHigh = measured ? r.repeatedMarkers : max;
+          r.repeatSource = measured ? "companion" : min === max ? "determined" : "bounds";
+          r.sparse = r.passed && r.repeatHigh < profile.min_unique_kmers;
+          r.rivals = r.passed && r.reviewGenus ? groups.get(r.reviewGenus).size - 1 : 0;
+          r.reviewOnly = !!(floor > 0 && profile.allow_mixed_species && r.passed &&
+            r.reviewGenus && !blocked.has(r.reviewName) && !r.n_fuzzy_hits &&
+            distinct < floor && r.raw === "neighbour_lineage_evidence" &&
+            !r.sparse && !r.rivals);
+        }
       }
 
       function rankOrder(a, b) {
@@ -2154,6 +2213,9 @@
         maxMarkers = maxOf(s.rows, "n_unique_kmers");
         const filters = {
           hits: "With hits",
+          reviewOnly: "Review only",
+          rivals: "Same-genus alternatives",
+          sparse: "Few repeated markers",
           all: "All rows",
           reported: "Reported",
           changed: "Added or removed",
@@ -2215,6 +2277,54 @@
           species,
         };
       }
+      function evidenceContext(r) {
+        const panel = r.panelMarkers
+          ? `<div class="ks-context"><b>${fmt(r.n_unique_kmers)} / ${fmt(r.panelMarkers)}</b>
+            retained markers observed · <b>${fmt(100 * r.n_unique_kmers / r.panelMarkers)}%</b>
+            <div class="note">Panel breadth · ${esc(r.panelOrigin)}. This describes the marker
+            set for this row. It does not measure genome coverage or abundance.</div></div>`
+          : "";
+        if (!r.n_hits) return panel;
+        const exact = r.repeatLow === r.repeatHigh;
+        const range = exact ? fmt(r.repeatHigh) : fmt(r.repeatLow) + "–" + fmt(r.repeatHigh);
+        const source = r.repeatSource === "companion" ? "Per-marker counts" :
+          exact ? "Determined by totals" : "Bounds from totals";
+        const single = r.n_unique_kmers - r.repeatHigh;
+        const rivals = r.rivals ? Array.from(new Set(result.rows.filter(
+          (x) => x.passed && x.reviewGenus === r.reviewGenus && x.reviewName !== r.reviewName
+        ).map((x) => x.reviewName))) : [];
+        const notes = [];
+        if (r.reviewOnly) notes.push("Review only · withheld by the sample fraction.");
+        if (r.sparse) notes.push("Fewer repeats than the active marker minimum. A rare target can look like this.");
+        if (rivals.length)
+          notes.push("Also pass the initial checks in this genus · " +
+            rivals.slice(0, 5).map(esc).join(", ") +
+            (rivals.length > 5 ? " and " + fmt(rivals.length - 5) + " more" : "") + ".");
+        if (r.n_fuzzy_hits) notes.push("Includes fuzzy hits. Excluded from the review list.");
+        return panel + `<div class="ks-context"><b>${range} of ${fmt(r.n_unique_kmers)}</b> markers seen more than once
+          <div class="note">${source} · ${exact ? "" : "at least "}${fmt(single)} seen once.
+          Multiple hits can come from the same sequence.</div>
+          ${notes.map((n) => "<div>" + n + "</div>").join("")}</div>`;
+      }
+      function signalSummary() {
+        const choices = [
+          ["reviewOnly", "Review only"], ["rivals", "Same-genus alternatives"],
+          ["sparse", "Few repeated markers"]
+        ];
+        const counts = choices.map(([key]) => result.rows.filter((x) => x[key]).length);
+        html("signalLinks", choices.map(([key, name], i) =>
+          `<button data-signal="${key}" ${counts[i] ? "" : "disabled"}>${name} · ${fmt(counts[i])}</button>`
+        ).join(""));
+        for (const b of $("signalLinks").querySelectorAll("button")) b.onclick = () => {
+          $("filter").value = b.dataset.signal;
+          $("search").value = "";
+          page = 0;
+          table();
+          $("labels").scrollIntoView({block: "start"});
+          $("filter").focus({preventScroll:true});
+        };
+      }
+
       function summary() {
         const { rows, strongest, floor, passing, gate } = result;
         const t = totals(rows);
@@ -2267,6 +2377,8 @@
         sync();
         result = replay(initial(s.rows, p, checks), p);
         for (const r of result.rows) r.share = r.n_unique_kmers / (maxMarkers || 1);
+        reviewSignals(result, p);
+        signalSummary();
         summary();
         ruleBoard();
         draw();
@@ -2818,7 +2930,7 @@
           `<div class="between"><span class="kicker">Selected label</span>${badge(r)}</div><h2>${esc(r.name)}</h2>
       <div class="sub">${esc(r.clade || "Unspecified clade")}${r.species !== r.name ? " · " + esc(r.species) : ""}${expected ? (expected.has(r.species) ? " · Expected" : " · Outside expected set") : ""}</div>
       <div class="pairs">${pair("Markers", r.n_unique_kmers)}${pair("Positive seq.", r.n_positive_sequences)}${pair("Signal score", r.signal_confidence_score)}
-      ${pair("Hits", r.n_hits)}${pair("Exact", r.n_exact_hits)}${pair("Fuzzy", r.n_fuzzy_hits)}</div>`,
+      ${pair("Hits", r.n_hits)}${pair("Exact", r.n_exact_hits)}${pair("Fuzzy", r.n_fuzzy_hits)}</div>${evidenceContext(r)}`,
         );
         html("detail", { why, k: perK, reads: tracks }[pane](r));
         renderBrowser();
@@ -2854,6 +2966,7 @@
           .filter((r) => {
             if (q && ![r.name, r.species, r.clade].some((v) => v.toLowerCase().includes(q)))
               return false;
+            if (["reviewOnly", "rivals", "sparse"].includes(filter)) return !!r[filter];
             if (filter === "hits") return r.n_hits > 0;
             if (filter === "changed") return r.change !== "unchanged";
             if (filter === "expected") return expected.has(r.species);
@@ -2894,7 +3007,9 @@
               (
                 r,
               ) => `<tr data-i="${r.i}" class="${r.i === focus ? "selected" : ""}"><td><button>${esc(r.name)}</button><small>${esc(r.clade)}${expected ? (expected.has(r.species) ? " · Expected" : " · Other") : ""}</small></td>
-        <td class="left">${badge(r)}</td><td>${r.change === "added" ? '<b class="ok">+ Added</b>' : r.change === "removed" ? '<b class="fail">− Removed</b>' : "—"}</td>
+        <td class="left">${badge(r)}
+        ${r.reviewOnly ? "<small>Review only</small>" : ""}${r.rivals ? "<small>Same genus · " + fmt(r.rivals) + " other</small>" : ""}
+        ${r.sparse ? "<small>Few repeats</small>" : ""}</td><td>${r.change === "added" ? '<b class="ok">+ Added</b>' : r.change === "removed" ? '<b class="fail">− Removed</b>' : "—"}</td>
         <td><span class="tiny"><i style="width:${pct(r.n_unique_kmers / (maxMarkers || 1))};background:${tone(r)}"></i></span>${fmt(r.n_unique_kmers)}</td><td>${maxMarkers ? pct(r.share) : "—"}</td>
         ${["n_positive_sequences", "n_hits", "n_k_values_positive", "best_k", "signal_confidence_score"].map((k) => `<td>${fmt(r[k])}</td>`).join("")}</tr>`,
             )
@@ -2961,6 +3076,9 @@
             "sample_fraction",
             "genus_leader",
             ...fields,
+            "repeat_min", "repeat_max", "repeat_source", "passing_genus_alternatives",
+            "few_repeated_markers", "review_only",
+            "panel_markers", "panel_fraction_observed", "panel_count_source",
             "input_sha256",
             "version",
             ...Object.keys(p),
@@ -2987,6 +3105,9 @@
             r.fraction ?? "",
             r.primary?.name || "",
             ...fields.map((k) => r[k]),
+            r.repeatLow, r.repeatHigh, r.repeatSource, r.rivals, Number(r.sparse),
+            Number(r.reviewOnly), r.panelMarkers ?? "",
+            r.panelMarkers ? r.n_unique_kmers / r.panelMarkers : "", r.panelOrigin ?? "",
             audit.sha256.evidence,
             audit.version,
             ...Object.values(p),

@@ -193,9 +193,39 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(json.loads(z.read("support.json"))["lengths"], [])
         row = self.replay(name="no_hits", include_hits=False)["samples"][0]["rows"][0]
         self.assertTrue(row["assemblies"])
+        self.assertGreaterEqual(row["panelMarkers"], row["n_unique_kmers"])
+        self.assertEqual(row["panelOrigin"], "linked inventory")
         self.assertFalse(row["tracks"])
         self.assertNotIn("distribution", row)
         self.assertEqual(row["assemblies"], d["samples"][0]["rows"][0]["assemblies"])
+
+    def test_recurrence_without_genome_positions(self) -> None:
+        """Count repeated markers only from validated run support, even with no loci."""
+        self.screen(extra=["--no_read_level_hits"])
+        self.archive.unlink()
+        saved = self.replay(name="recurrence", include_hits=False)
+        rows = saved["samples"][0]["rows"]
+        with zipfile.ZipFile(self.support) as archive:
+            entries = json.loads(archive.read("support.json"))["markers"]
+        expected = {
+            (name, clade): sum(record[2] + record[3] > 1 for record in values)
+            for _, name, clade, values in entries
+        }
+        for row in rows:
+            self.assertEqual(
+                row["repeatedMarkers"], expected.get((row["name"], row["clade"]), 0)
+            )
+        self.support.write_bytes(b"damaged")
+        output = self.root / "fallback.html"
+        explorer.build(
+            evidence=self.evidence,
+            output=output,
+            settings=saved["reference"],
+            support=self.support,
+        )
+        fallback = payload(path=output)["samples"][0]["rows"]
+        self.assertTrue(all("repeatedMarkers" not in row for row in fallback))
+        self.assertEqual([r["baseline"] for r in rows], [r["baseline"] for r in fallback])
 
     def test_missing_corrupt_and_wrong_companions(self) -> None:
         """Optional files cannot change decisions or make the other evidence disappear."""
@@ -346,6 +376,14 @@ class CaptureTests(unittest.TestCase):
         archive = cap.build_loci(**args)
         with zipfile.ZipFile(archive) as z:
             a, b = [json.loads(z.read(f"assembly/{i}.json")) for i in range(2)]
+        key = ("Sample", "S", "C")
+        views, totals = cap._projection_plan(
+            path=archive,
+            panel_hash=before[table],
+            catalogues={key: [[cap.token(word="AAA"), 3, 1, 0]]},
+        )
+        self.assertEqual(len(views[key]), 2)
+        self.assertEqual(totals, {key: 1})
         self.assertEqual(a["length"], 9)
         self.assertEqual(a["contigs"][0]["spans"], [[0, 3, 1, "+", 2], [3, 3, 1, "−", 2]])
         self.assertEqual(b["contigs"][0]["spans"], [[3, 3, 1, "+", 1]])

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import json
 import logging
 import math
@@ -151,6 +152,43 @@ def _source(*, path: Path) -> tuple[list, dict, str]:
     return [rescore.Sample(name=k, evidence=v) for k, v in groups.items()], {}, "table"
 
 
+def _panel_counts(*, path: Path, facts: dict[Key, dict], hashes: dict) -> None:
+    """Attach optional counts without inferring a panel from the scientific name.
+
+    Args:
+        path: User-supplied TSV keyed by sample, original label and clade.
+        facts: Current report rows.
+        hashes: Digests of the evidence and any linked companion files.
+
+    Raises:
+        ValueError: Wrong source, duplicate row or impossible count.
+    """
+    required = ("sample_id", "species_name", "clade", "panel_markers", "evidence_sha256")
+    if path.stat().st_size > rescore.LIMIT:
+        raise ValueError("Panel counts exceed 64 MiB")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != hashes["panel_counts"]:
+        raise ValueError("Panel counts file changed")
+    rows = rescore._parse(data=raw, label="panel counts", required=required)
+    totals = {}
+    for item in rows:
+        key = (item["sample_id"], item["species_name"], item["clade"])
+        value = item["panel_markers"]
+        if key not in facts or key in totals or item["evidence_sha256"] != hashes["evidence"]:
+            raise ValueError("Unmatched or duplicate panel count")
+        if not value.isdecimal() or not 1 <= int(value) <= MAX_INTEGER:
+            raise ValueError("Invalid panel count")
+        count = int(value)
+        row = facts[key]
+        if count < row["n_unique_kmers"] or row.get("panelMarkers", count) != count:
+            raise ValueError("Panel count disagrees with evidence or linked inventory")
+        totals[key] = count
+    for key, count in totals.items():
+        if "panelMarkers" not in facts[key]:
+            facts[key].update(panelMarkers=count, panelOrigin="supplied count")
+    LOG.info("Checked %d supplied panel counts against the evidence table", len(totals))
+
+
 def _by_k(*, path: Path, facts: dict[Key, dict]) -> None:
     """Attach validated per-length counts, including zero-hit screen support.
 
@@ -221,7 +259,7 @@ def _sample(
     Args:
         block: Whole sample in native row order.
         profile: Complete threshold and consolidation parameters.
-        aliases: Mapping used for counting only.
+        aliases: Mapping used for display, review and counting after native calls.
         expected: Optional expected label set for display after calling.
         background: Fixed empirical background supplied by the screen.
 
@@ -294,6 +332,7 @@ def _sample(
                 clade=r["clade"],
                 species=aliases.get(name, name),
                 genus=extract_genus(species_name=name),
+                mappedGenus=extract_genus(species_name=aliases.get(name, name)),
                 rank=order[name],
                 relative=relative,
                 signal_confidence_score=r["signal_confidence_score"],
@@ -409,6 +448,7 @@ def build(
     truth: Path | None = None,
     pcr: Path | None = None,
     by_k: Path | None = None,
+    panel_counts: Path | None = None,
     read_hits: Path | None = None,
     include_ids: bool = False,
     title: str = "",
@@ -445,6 +485,7 @@ def build(
         reads: Single-sample FASTA or FASTQ to validate previewed bases and lengths.
         read_format: fasta or fastq.
         include_bases: Embed previewed sequences only by explicit request.
+        panel_counts: Optional per-row panel sizes tied to this evidence digest.
         support: Optional marker support and length ledger from the screen.
         panel_loci: Position archive from the panel builder, validated against support.
         read_ids: Limit previews to these positive IDs without filtering the caller.
@@ -480,6 +521,7 @@ def build(
         truth=truth,
         pcr=pcr,
         by_k=by_k,
+        panel_counts=panel_counts,
         read_hits=read_hits,
         calls=screen_calls,
         queries=reads,
@@ -585,6 +627,8 @@ def build(
         )
     else:
         message = enrich(facts=facts, support=support, loci=panel_loci, hashes=hashes)
+    if panel_counts is not None:
+        _panel_counts(path=panel_counts, facts=facts, hashes=hashes)
     audit = dict(
         coordinates=message,
         version=__version__,

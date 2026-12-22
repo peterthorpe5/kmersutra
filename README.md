@@ -286,6 +286,41 @@ apply its settings, then use the sliders. Choose **Compare names** and **Show
 differences only** to inspect the evidence behind a change. **Reset** restores
 the starting decisions. The static report and the original tables stay unchanged.
 
+**Evidence checks** adds three filters to the Explorer and columns to the
+full TSV and Excel exports. The original species calls stay unchanged.
+
+- **Same-genus alternatives** shows other names passing the initial checks,
+  including names withheld later. The first token is a genus proxy. Where the
+  archive supplies an explicit species mapping, these checks group aliases.
+  Related names can reflect a mixture or uncertainty in the reference panel.
+- **Few repeated markers** identifies initial passes for which fewer than the
+  current marker minimum can have two or more hits. An observation can recur
+  on a single read. Low coverage can give this pattern for a genuine species.
+- **Review only** lists exact-only rows withheld at the sample fraction.
+  They pass all initial checks, have a genus token and no competing passing
+  name in that genus. Their mapped name is neither reported nor marked as
+  background. The number of repeated markers could reach the marker minimum.
+  These are leads for review. No names are added to the report.
+
+A verified run companion gives the number of markers seen at least twice.
+Given only H hits on U distinct markers, the count is at most min(U, H − U).
+At least one marker recurs if H exceeds U. The displayed bounds can be wide,
+so an aggregate-only report can suggest more names for review. The optional
+companion can narrow this list. No expected names enter these checks.
+
+**Panel breadth** divides distinct observed markers by distinct available
+markers in the same panel row. When the run and build companions match,
+the Explorer counts their union across source assemblies for observed rows,
+up to 500,000 distinct markers per row. One marker shared by several source
+assemblies counts once. The denominator is absent without sufficient data.
+For older reports, the optional `kmersutra-explore --panel-counts` TSV takes
+`sample_id`, `species_name`, `clade`, `panel_markers` and `evidence_sha256`.
+Use the digest of the complete input to `--evidence`. Only supply counts
+from that sample's panel. Partial tables are allowed. The digest binds the
+table to the input but cannot validate how the supplied counts were obtained.
+Breadth is descriptive. A small reference inventory can inflate this ratio,
+which measures neither genome coverage nor abundance.
+
 In a mixed sample, the percentages compare distinct markers to the strongest
 label passing the initial checks. The **1% review** uses Lineage-aware evidence
 minima and a 1% sample fraction. **Conservative** keeps the same minima and has

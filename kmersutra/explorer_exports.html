@@ -120,8 +120,13 @@
     return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${v}</t></is></c>`;
   }
   function* xSheet({ name, note, cols, widths, rows, percent = [], bars = [] }) {
-    const col = (n) => String.fromCharCode(65 + n),
-      last = col(cols.length - 1);
+    const col = (n) => {
+      let name = "";
+      for (let i = n + 1; i > 0; i = Math.floor((i - 1) / 26))
+        name = String.fromCharCode(65 + ((i - 1) % 26)) + name;
+      return name;
+    };
+    const last = col(cols.length - 1);
     const top = [["KmerSutra    /    " + name], [s.id + "    ·    " + note], cols];
     const rowXML = (values, i, h, style) =>
       `<row r="${i}" ht="${h}" customHeight="1">${values.map((v, j) => xCell(v, col(j) + i, style(v, j))).join("")}</row>`;
@@ -252,8 +257,11 @@
         "Failed checks",
         "Expected",
         "Genus leader",
+        "Repeat min", "Repeat max", "Repeat source", "Passing genus alternatives",
+        "Few repeated markers", "Review only",
+        "Panel markers", "Fraction observed", "Count source",
       ],
-      [37, 21, 34, 23, 19, 18, 16, 15, 15, 12, 12, 14, 15, 37, 33, 48, 37, 31, 14, 40, 13, 30],
+      [37, 21, 34, 23, 19, 18, 16, 15, 15, 12, 12, 14, 15, 37, 33, 48, 37, 31, 14, 40, 13, 30, 16, 16, 20, 32, 27, 16, 20, 24, 24],
       all.map((x) => [
         x.name,
         x.clade,
@@ -277,8 +285,12 @@
         x.failed.join(" | "),
         expected ? (expected.has(x.species) ? "Yes" : "No") : "",
         x.primary?.name,
+        x.repeatLow, x.repeatHigh, x.repeatSource, x.rivals, x.sparse ? "Yes" : "No",
+        x.reviewOnly ? "Yes" : "No",
+        x.panelMarkers ?? "", x.panelMarkers ? x.n_unique_kmers / x.panelMarkers : "",
+        x.panelOrigin ?? "",
       ]),
-      [12],
+      [12, 29],
       [4, 6],
     );
     add(

@@ -35,6 +35,11 @@ def main(*, argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--pcr", type=Path, help="Positive and unassessed PCR records for cohort comparison"
     )
+    parser.add_argument(
+        "--panel-counts",
+        type=Path,
+        help="Optional sample_id, species_name, clade, panel_markers, evidence_sha256 TSV",
+    )
     parser.add_argument("--by-k", type=Path, help="Matching sample_species_kmer_hits.tsv")
     parser.add_argument(
         "--read-hits", type=Path, help="Complete read-level hit TSV[.gz] for tracks"

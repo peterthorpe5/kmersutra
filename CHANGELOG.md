@@ -3,6 +3,17 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc8 (unreleased)
+
+- Inspect names withheld by the sample fraction, competing names in a genus,
+  and the number of markers seen more than once. Keep suggestions separate
+  from calls. Show bounds when only aggregate counts are available.
+- Check the distinct count for every marker length against verified support.
+  Export review fields to TSV and Excel, including columns beyond Z.
+- Display the fraction of retained markers observed when matching build
+  records or explicit counts are available. Pool assembly copies only once.
+- Preserve all default screen, panel, call and consolidation settings.
+
 ## 0.53.0rc7 (unreleased)
 
 - Compare fixed reporting rules and live settings in the offline Explorer.

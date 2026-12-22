@@ -392,6 +392,7 @@ def load_support(*, path: Path, hashes: dict, facts: dict[Key, dict]) -> tuple[s
             counts[k, False] += exact
             counts[k, True] += fuzzy
         lengths = {k for k, _ in counts}
+        distinct = Counter(item[1] for item in entries)
         if (
             len(seen) != r["n_unique_kmers"]
             or max(lengths, default=0) != r["best_k"]
@@ -399,7 +400,8 @@ def load_support(*, path: Path, hashes: dict, facts: dict[Key, dict]) -> tuple[s
             or sum(counts[k, False] for k in lengths) != r["n_exact_hits"]
             or sum(counts[k, True] for k in lengths) != r["n_fuzzy_hits"]
             or any(
-                (counts[k, False], counts[k, True]) != (e, f) for k, _, _, _, e, f in r["lengths"]
+                (counts[k, False], counts[k, True], distinct[k]) != (e, f, unique)
+                for k, unique, _, _, e, f in r["lengths"]
             )
         ):
             raise ValueError("Marker support disagrees with the species counts")
@@ -475,7 +477,7 @@ def _project(*, source: dict, entries: list, budget: dict, key: Key) -> dict:
     return result
 
 
-def _projection_plan(*, path: Path, panel_hash: str, catalogues: dict) -> dict:
+def _projection_plan(*, path: Path, panel_hash: str, catalogues: dict) -> tuple[dict, dict]:
     """Look up observed words against only their build-linked source assemblies.
 
     Args:
@@ -484,7 +486,7 @@ def _projection_plan(*, path: Path, panel_hash: str, catalogues: dict) -> dict:
         catalogues: Complete observed support keyed by panel row.
 
     Returns:
-        Validated assembly views, staged before adding anything to the report.
+        Validated views and distinct panel marker counts across source assemblies.
     """
     output = defaultdict(list)
     by_name = defaultdict(list)
@@ -501,21 +503,41 @@ def _projection_plan(*, path: Path, panel_hash: str, catalogues: dict) -> dict:
             or panel_hash not in meta["panels"]
         ):
             raise ValueError("Companion does not match the screened panel")
-        for name, clade, genome, member, digest in meta["assemblies"]:
-            if (name, clade, genome) in seen:
-                raise ValueError("Duplicate source assembly")
-            seen.add((name, clade, genome))
-            for key in by_name.get((name, clade), []):
+        # Form one union per label. A marker can belong to many assemblies.
+        totals = {}
+        sources = sorted(meta["assemblies"], key=lambda x: x[:2])
+        for pair, entries in groupby(sources, key=lambda x: tuple(x[:2])):
+            keys = by_name.get(pair, [])
+            words: set[str] | None = set()
+            for name, clade, genome, member, digest in entries:
+                if (name, clade, genome) in seen:
+                    raise ValueError("Duplicate source assembly")
+                seen.add((name, clade, genome))
+                if not keys:
+                    continue
                 data = _load(archive=archive, name=member, digest=digest)
                 if data["id"] != genome:
                     raise ValueError("Mismatched source name")
-                projected = _project(source=data, entries=catalogues[key], budget=budget, key=key)
-                for c in projected["contigs"]:
-                    placed[key].update(span[2] for span in c["spans"])
-                output[key].append(projected)
+                for key in keys:
+                    projected = _project(
+                        source=data, entries=catalogues[key], budget=budget, key=key
+                    )
+                    for c in projected["contigs"]:
+                        placed[key].update(span[2] for span in c["spans"])
+                    output[key].append(projected)
+                if words is not None:
+                    for marker, _ in data["markers"]:
+                        words.add(marker)
+                        if len(words) > 500_000:
+                            words = None
+                            LOG.warning("Panel denominator omitted above 500,000 markers")
+                            break
+            if words:
+                for key in keys:
+                    totals[key] = len(words)
     if any(len(placed[key]) != len(entries) for key, entries in catalogues.items()):
         raise ValueError("Not all observed markers have a recorded source position")
-    return dict(output)
+    return dict(output), totals
 
 
 def enrich(*, facts: dict[Key, dict], support: Path | None, loci: Path | None, hashes: dict) -> str:
@@ -537,6 +559,11 @@ def enrich(*, facts: dict[Key, dict], support: Path | None, loci: Path | None, h
         panel, catalogues, runs = load_support(path=support, hashes=hashes, facts=facts)
         if support_hash != rescore._hash(path=support):
             raise ValueError("Support changed")
+        # Count markers before optional coordinates. Hit counts do not identify separate reads.
+        for key, row in facts.items():
+            row["repeatedMarkers"] = sum(
+                exact + fuzzy >= 2 for _, _, exact, fuzzy in catalogues.get(key, ())
+            )
         hashes["support"] = support_hash
         if panel:
             hashes["screen_panel"] = panel
@@ -557,7 +584,7 @@ def enrich(*, facts: dict[Key, dict], support: Path | None, loci: Path | None, h
         if not loci or not loci.is_file():
             return "Build positions unavailable. Keep the panel companion with the database for future screens."
         digest = rescore._hash(path=loci)
-        plan = _projection_plan(path=loci, panel_hash=panel, catalogues=catalogues)
+        plan, totals = _projection_plan(path=loci, panel_hash=panel, catalogues=catalogues)
         if digest != rescore._hash(path=loci):
             raise ValueError("Panel companion changed")
         changes = []
@@ -570,6 +597,8 @@ def enrich(*, facts: dict[Key, dict], support: Path | None, loci: Path | None, h
             span.append(index)
         for key, assemblies in plan.items():
             facts[key]["assemblies"] = assemblies
+            if key in totals:
+                facts[key].update(panelMarkers=totals[key], panelOrigin="linked inventory")
             facts[key]["markers"] = [item[1:] + [item[0]] for item in catalogues[key]]
         hashes["loci"] = digest
         return "Positions recorded at panel build and linked by panel and evidence checksums."
