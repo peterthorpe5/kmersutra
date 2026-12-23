@@ -89,6 +89,8 @@
       [0, 0, 10],
       [0, 4, 10],
       [4, 5, 0],
+      [0, 0, 0],
+      [0, 4, 0],
     ];
     return (
       xmlStart +
@@ -102,7 +104,7 @@
       .join("")}</fills>
     <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
     <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-    <cellXfs count="${styles.length}">${styles.map(([f, b, n], i) => `<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" ${i === 3 ? 'wrapText="1"' : 'shrinkToFit="1"'}/></xf>`).join("")}</cellXfs>
+    <cellXfs count="${styles.length}">${styles.map(([f, b, n], i) => `<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" ${i === 3 || i >= 10 ? 'wrapText="1"' : 'shrinkToFit="1"'}/></xf>`).join("")}</cellXfs>
     <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
     );
   }
@@ -139,8 +141,12 @@
     for (const row of rows) {
       if (++i > 1048576) throw Error("Too many rows for Excel. Split by sample.");
       const band = i % 2;
-      block += rowXML(row, i, 20, (v, j) =>
-        v === "Reported"
+      const wrap = name === "Evidence" ? cols.length - 1 :
+        name === "Summary" && row[0] === "Decision" ? 2 : -1;
+      const height = wrap < 0 ? 20 : Math.max(20, Math.min(405,
+        16 * Math.ceil(String(row[wrap]).length / (widths[wrap] * 0.77))));
+      block += rowXML(row, i, height, (v, j) =>
+        j === wrap ? 10 + band : v === "Reported"
           ? 9
           : percent.includes(j)
             ? 7 + band
@@ -193,6 +199,8 @@
         ["Reported names", total.names, "Distinct mapped names among the reported rows."],
         ["Selected label", r.name, r.clade],
         ["Selected call", r.call, r.reason],
+        ["Reporting option", activeView, "See Rules for the complete active settings."],
+        ["Decision", r.decisionStage, r.explanation],
         [
           "Coordinates",
           "1-based, inclusive",
@@ -260,13 +268,14 @@
         "Repeat min", "Repeat max", "Repeat source", "Passing genus alternatives",
         "Few repeated markers", "Review only",
         "Panel markers", "Fraction observed", "Count source",
+        "Reporting option", "Decision stage", "Explanation",
       ],
-      [37, 21, 34, 23, 19, 18, 16, 15, 15, 12, 12, 14, 15, 37, 33, 48, 37, 31, 14, 40, 13, 30, 16, 16, 20, 32, 27, 16, 20, 24, 24],
+      [37, 21, 34, 23, 19, 18, 16, 15, 15, 12, 12, 14, 15, 37, 33, 48, 37, 31, 14, 40, 13, 30, 16, 16, 20, 32, 27, 16, 20, 24, 24, 26, 26, 86],
       all.map((x) => [
         x.name,
         x.clade,
         x.species,
-        colours[category(x)][0],
+        x.raw === "neighbour_lineage_evidence" ? "Sample minimum" : colours[category(x)][0],
         x.n_unique_kmers,
         x.n_positive_sequences,
         x.n_hits,
@@ -289,6 +298,7 @@
         x.reviewOnly ? "Yes" : "No",
         x.panelMarkers ?? "", x.panelMarkers ? x.n_unique_kmers / x.panelMarkers : "",
         x.panelOrigin ?? "",
+        activeView, x.decisionStage, x.explanation,
       ]),
       [12, 29],
       [4, 6],
@@ -448,6 +458,22 @@
       [45, ...ruleColumns.map(() => 30)],
       Object.keys(reference).map((k) => [k, ...ruleColumns.map((c) => String(c.profile[k]))]),
     );
+    const plan = data.views.panel?.[samples.indexOf(s)];
+    if (plan && !plan.missing) {
+      const kept = new Set(plan.reported), alerts = new Set(plan.warnings);
+      add("Panel review", "Experimental · " + plan.policy + " · fixed 25% · warning rows remain withheld",
+        ["Original label","Clade","Identity","Distinct","Available","Breadth","Count floor",
+         "Breadth floor in markers","Decision","Route","Failed initial checks","Genus rival",
+         "Rival markers","Reported species","Warning only","Count source"],
+        [38,32,38,16,16,16,16,26,20,16,42,36,18,20,17,22],
+        plan.decisions.map((q,i) => {
+          const row = s.rows[i];
+          return [row.name,row.clade,q.species,q.count,q.total ?? "",q.total ? q.count/q.total : "",
+            plan.countFloor,q.needed ?? "",q.state,q.route,q.failed.join(" | "),q.rival,
+            q.rivalCount ?? "",kept.has(q.species) ? "Yes":"No",alerts.has(q.species) ? "Yes":"No",
+            row.panelOrigin || "Unavailable"];
+        }), [5], [3]);
+    }
     return sheets;
   }
   function exportWorkbook() {
@@ -527,7 +553,7 @@
         <p>¹ Maximum positive identifiers for any single k. Bar lengths are relative to the largest marker count in this sample. See the workbook for every row, including those with zero hits.</p>
         ${p.flag_dominance && !disabled("flag_dominance") ? "<p>Exploratory reporting. ⚑ marks names retained despite a stronger species meeting the dominance criteria.</p>" : ""}
         <h3>Selected label　 /　${esc(r.name)}</h3>
-        <p>${esc(r.clade)}　 ·　 ${esc(r.call)}　 ·　 ${esc(r.layer)}<br>${esc(r.reason.replaceAll("_", " "))}${r.failed.length ? "　 ·　 Failed checks　 " + esc(r.failed.join(", ")) : ""}</p>
+        <p>${esc(r.clade)}　 ·　 ${esc(activeView)}　 ·　 ${esc(r.decisionStage)}<br>${esc(r.explanation)}</p>
         <h3>Active rules　 /　fractions as proportions</h3><div class="rpgrid">${settingsGrid}</div>${foot}</article>`;
     if (a) {
       const m = c.spans[selectedPlacement];

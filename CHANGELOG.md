@@ -3,6 +3,25 @@
 All notable user-facing changes are recorded here. Historical release notes are
 retained under [`docs/history/release_notes`](docs/history/release_notes).
 
+## 0.53.0rc10 (unreleased)
+
+- Count competing names once using their strongest row and separate lineage
+  counts for rows, labels and mapped species. Repeated clades of a single
+  species no longer indicate a mixture or multiple weak neighbours.
+- Add a separate experimental panel-aware review in the offline Explorer.
+  Compare row-level marker breadth and counts, check all eligible genus
+  rivals and distinguish warnings from reports. Export TSV and Excel.
+- Keep the primary settings, saved evidence, matching and database build
+  unchanged. Display a clear reason when counts are unavailable.
+
+## 0.53.0rc9 (unreleased)
+
+- Offer three complete reporting options and explain each decision in the
+  offline Explorer and exports. Show all rows withheld after initial checks
+  separately from the narrower review shortlist.
+- Preserve original screen settings on opening and reset. Matching, panel
+  construction, CLI presets and the default caller remain unchanged.
+
 ## 0.53.0rc8 (unreleased)
 
 - Inspect names withheld by the sample fraction, competing names in a genus,

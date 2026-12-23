@@ -341,10 +341,14 @@ def call_species_presence(
         by_sample.setdefault(str(record["sample_id"]), []).append(record)
 
     for sample_id, sample_records in sorted(by_sample.items()):
-        unique_by_species = {
-            str(row["species_name"]): _integer_from_row(row=row, key="n_unique_kmers")
-            for row in sample_records
-        }
+        # A name can have several clades. Their intersections are unknown.
+        # Represent a competing name once, by its strongest row in this sample.
+        unique_by_species: Counter[str] = Counter()
+        for record in sample_records:
+            name = str(record["species_name"])
+            unique_by_species[name] = max(
+                unique_by_species[name], _integer_from_row(row=record, key="n_unique_kmers")
+            )
         # All rows share the same competitors. Keep both leaders, including ties,
         # so the highest other count and the sum cost constant time per species.
         total_unique = sum(unique_by_species.values())
@@ -442,7 +446,7 @@ def call_species_presence(
         for other in passing_items:
             name = str(other["species_name"])
             if name in reportable_species:
-                passed_counts[name] += int(other["target_unique"])
+                passed_counts[name] = max(passed_counts[name], int(other["target_unique"]))
         reportable_total = sum(passed_counts.values())
         for item in intermediate_rows:
             row = item["row"]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 REPORTABLE_SPECIES_CALLS = {
     "present_high_confidence",
@@ -42,6 +42,8 @@ LINEAGE_INTERPRETATION_FIELDNAMES = [
     "report_rank",
     "report_name",
     "report_taxid",
+    "n_reportable_rows",
+    "n_reportable_labels",
     "n_reportable_species",
     "n_observed_species",
     "n_low_evidence_species",
@@ -223,6 +225,41 @@ def _species_rank_rows(*, rows: Iterable[dict[str, object]]) -> list[dict[str, o
     )
 
 
+def species_representatives(
+    *, rows: Iterable[dict[str, object]], species_map: Mapping[str, str] | None = None
+) -> list[dict[str, object]]:
+    """Use one row per identity for summaries and novelty counts within one sample.
+
+    Args:
+        rows: Original call rows with optional clades.
+        species_map: Complete verified mapping, or None to retain original names.
+
+    Returns:
+        Independent copies, preferring reportable rows and then the strongest evidence.
+
+    Raises:
+        ValueError: Missing or ambiguous identity.
+    """
+    representatives = {}
+    for row in rows:
+        label = str(row.get("species_name") or "")
+        name = label if species_map is None else species_map.get(label)
+        if not label.strip() or not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Unresolved species identity for {label!r}")
+        key = (
+            row.get("call") not in REPORTABLE_SPECIES_CALLS,
+            -_integer_from_row(row=row, key="n_unique_kmers"),
+            -_integer_from_row(row=row, key="n_positive_sequences"),
+            -_integer_from_row(row=row, key="best_k"),
+            label,
+            str(row.get("clade", "")),
+            str(row.get("call", "")),
+        )
+        if name not in representatives or key < representatives[name][0]:
+            representatives[name] = (key, dict(row, species_name=name))
+    return _species_rank_rows(rows=[item[1] for item in representatives.values()])
+
+
 def _summarise_species_context(
     *,
     species_rows: Iterable[dict[str, object]],
@@ -274,6 +311,7 @@ def interpret_lineage_evidence(
     *,
     species_calls: Iterable[dict[str, object]],
     taxonomic_evidence: Iterable[dict[str, object]],
+    species_map: Mapping[str, str] | None = None,
     min_taxonomic_unique_kmers: int = 20,
     min_taxonomic_positive_sequences: int = 5,
     min_taxonomic_k_values: int = 1,
@@ -292,6 +330,8 @@ def interpret_lineage_evidence(
 
     Args:
         species_calls: Rows from ``species_detection_calls.tsv``.
+        species_map: Optional complete mapping from original labels to verified species.
+            Without a map each non-empty label is its own identity.
         taxonomic_evidence: Rows from ``sample_taxonomic_kmer_evidence.tsv``.
         min_taxonomic_unique_kmers: Minimum unique k-mers for unresolved taxonomic support.
         min_taxonomic_positive_sequences: Minimum independent positive sequences for unresolved
@@ -329,7 +369,9 @@ def interpret_lineage_evidence(
 
     records: list[dict[str, object]] = []
     for sample_id in sorted(sample_ids):
-        sample_species_rows = calls_by_sample.get(sample_id, [])
+        original = calls_by_sample.get(sample_id, [])
+        passed = [r for r in original if r.get("call") in REPORTABLE_SPECIES_CALLS]
+        sample_species_rows = species_representatives(rows=original, species_map=species_map)
         sample_taxonomic_rows = taxonomic_by_sample.get(sample_id, [])
         species_context = _summarise_species_context(species_rows=sample_species_rows)
         reportable_species = [
@@ -450,6 +492,8 @@ def interpret_lineage_evidence(
                 "report_rank": report_rank,
                 "report_name": report_name,
                 "report_taxid": report_taxid,
+                "n_reportable_rows": len(passed),
+                "n_reportable_labels": len({r["species_name"] for r in passed}),
                 "n_reportable_species": len(reportable_species),
                 "n_observed_species": species_context["n_observed_species"],
                 "n_low_evidence_species": species_context["n_low_evidence_species"],

@@ -1,6 +1,6 @@
 <section class="card" id="ruleBoard" aria-labelledby="rulesTitle">
   <div class="between">
-    <h2 id="rulesTitle">Compare reporting rules</h2>
+    <h2 id="rulesTitle">Compare additional presets and live settings</h2>
     <button class="plain" id="compareHelp" type="button">How to read this ?</button>
   </div>
   <div id="ruleCards" aria-label="Reported names by rule"></div>
@@ -93,7 +93,7 @@
       ["strict", "Strict", thresholds.strict],
       ["lineage_aware", "Lineage-aware", thresholds.lineage_aware],
       ["review_one", "1% review", thresholds.review_one],
-      ["conservative", "Conservative", thresholds.conservative],
+      ["conservative", "No sample floor", thresholds.conservative],
     ];
     if (original.allow_mixed_species && original.consolidate && original.demote_same_genus_neighbours)
       cases.push(original.flag_dominance
@@ -250,9 +250,218 @@
         <div style="overflow:auto"><table><thead><tr><th>Rules</th><th>Markers</th><th>Reads at one k</th>
         <th>Lengths</th><th>Best k</th><th>Exact hits</th><th>Score</th><th>Leader</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-        <p>The percentage is the minimum share of the strongest qualifying label’s marker count. It applies only when several names pass in a mixed sample. Conservative retains the basic evidence checks with no sample percentage. The 1% view is exploratory.</p>
+        <p>The percentage is the minimum share of the strongest qualifying label’s marker count. It applies only when several names pass in a mixed sample. No sample floor is the older CLI conservative preset. The 1% card here keeps the starting dominance setting. The Exploratory option at the top always flags dominance.</p>
         <p>+ and − count names gained and lost relative to the start. Bars show the number of reported names. A dash means withheld. A flag marks a reported name with a dominance warning.</p>
         <p>Where aliases exist, a name counts once if any of its labels is reported. The matrix links to its strongest live reported row, otherwise its strongest row. Reference and PCR lists are used only for comparison. An unlisted name needs review. A missing PCR result is unscored.</p>`);
     };
+  }
+</script>
+<script id="interpretationEngine">
+  "use strict";
+  // All three views use complete profiles. Only the fixed precomputed separation test
+  // and empirical background travel with the original evidence. Never use truth labels.
+  function reportingViews(original, profiles) {
+    const base = {
+      ...original, ...profiles.lineage_aware, allow_mixed_species:true, consolidate:true,
+      demote_same_genus_neighbours:true, dominant_species_min_margin:25,
+      dominant_species_min_ratio:2, same_genus_reportable_min_fraction:0.05,
+      flag_dominance:false,
+    };
+    const mixed = { ...base, flag_dominance:true };
+    return {
+      conservative:base, mixed,
+      explore:{ ...mixed, min_mixed_species_fraction:profiles.review_one.min_mixed_species_fraction },
+    };
+  }
+
+  // Explain the caller's decision in execution order without classifying the row again.
+  function explainRow(r, leader, floor, profile, tests, labels, number, percent) {
+    const n = number(r.n_unique_kmers);
+    if (!r.n_hits)
+      return ["No matches", "No panel markers matched. Changing a reporting threshold cannot create matches."];
+    if (!r.passed) {
+      const gaps = r.failed.map(k => k === "relative"
+        ? `Separation from the next name failed the fixed rule (gap ${number(profile.min_unique_kmer_margin)}, ratio ${number(profile.min_unique_kmer_ratio)}).`
+        : `${labels[k]} · ${number(r[k])} observed, ${number(profile[tests[k]])} required.`);
+      return ["Initial minimum", gaps.join(" ") + " Later rules were skipped."];
+    }
+    if (r.raw === "neighbour_lineage_evidence")
+      return ["Sample minimum", `${n} distinct markers. At ${percent(profile.min_mixed_species_fraction)} of the leading count (${leader.name}, ${number(leader.n_unique_kmers)}), at least ${number(floor)} were required. Genus review was skipped.`];
+    if (r.raw === "ambiguous_conflicting_signal")
+      return ["Conflicting evidence", `Competing names account for ${percent(r.conflict)} of support. The limit is ${percent(profile.max_conflict_ratio)} with mixed calls off.`];
+    if (r.layer === "background_candidate")
+      return ["Background list", "This name passed the evidence checks. The supplied background list excludes it from the consolidated report."];
+    if (r.primary) {
+      const top = r.primary.n_unique_kmers;
+      const contrast = `${r.primary.name} has ${number(top)} distinct markers and this row has ${n}.`;
+      if (r.reason === "below_same_genus_reportable_fraction")
+        return ["Genus minimum", contrast + ` Its share of the leader is ${percent(r.n_unique_kmers / top)}. The genus minimum is ${percent(profile.same_genus_reportable_min_fraction)}. A dominance warning cannot override this limit.`];
+      if (r.reason === "dominated_same_genus_neighbour" ||
+          r.reason === "same_genus_dominance_flagged") {
+        const gap = number(top - r.n_unique_kmers), ratio = number(top / r.n_unique_kmers);
+        const limits = ` The difference of ${gap} markers and the ${ratio}× ratio meet both dominance limits (${number(profile.dominant_species_min_margin)} markers and ${number(profile.dominant_species_min_ratio)}×).`;
+        return [r.report ? "Reported with warning" : "Genus dominance",
+          contrast + limits + (r.report ? " Retained for review." :
+            " Withheld despite passing both evidence and percentage checks.")];
+      }
+    }
+    if (!r.report) return ["Withheld", "See the original decision and all checks below."];
+    if (r.n_unique_kmers < floor)
+      return ["Reported by name", "Another passing row with this name met the sample minimum."];
+    if (r.primary) return ["Reported together", `The genus comparison with ${r.primary.name} allowed both names.`];
+    if (r.reason === "primary_species_for_sample_genus")
+      return ["Reported", "This name leads its genus among eligible names."];
+    return ["Reported", "This row passed all active reporting checks."];
+  }
+</script>
+<script>
+  let activeView, viewProfiles, viewSample, viewCounts;
+  function wireInterpretation() {
+    viewProfiles = reportingViews(reference, profiles);
+    if (reference.min_unique_kmer_margin || reference.min_unique_kmer_ratio)
+      text("fixedView", "The original alternative-name separation rule also applies.");
+    $("reportViews").onclick = event => {
+      const button = event.target.closest("[data-view-rule]");
+      if (!button) return;
+      p = { ...viewProfiles[button.dataset.viewRule] };
+      page = 0;
+      refresh();
+    };
+    $("showHeld").onclick = () => {
+      $("filter").value = "held";
+      $("search").value = "";
+      page = 0;
+      pane = "why";
+      table();
+      if (visible.length) pick(visible[0].i);
+      $("labels").scrollIntoView({block:"start"});
+      $("filter").focus({preventScroll:true});
+    };
+  }
+
+  function updateBreadth() {
+    const plan = data.views.panel?.[samples.indexOf(s)];
+    const ready = plan && !plan.missing;
+    $("breadthOpen").hidden = !ready;
+    if (!ready) {
+      text("breadthStatus", plan
+        ? "Review unavailable. Missing panel counts for " + fmt(plan.missing) + " eligible rows."
+        : "Review unavailable. Add matching panel counts or a linked panel companion. The live report is unchanged.");
+      $("breadthSave").onclick = null;
+      $("breadthOpen").open = false;
+      html("breadthTable", "");
+      return;
+    }
+    const live = new Set(result.rows.filter(r => r.report).map(r => r.species));
+    const kept = new Set(plan.reported), alerts = new Set(plan.warnings);
+    const added = [...kept].filter(n => !live.has(n)).length;
+    const lost = [...live].filter(n => !kept.has(n)).length;
+    text("breadthStatus", "Qualifying rows " + fmt(plan.reportRows) + " · labels " +
+      fmt(plan.reportLabels) + " · distinct names " + fmt(kept.size) + " · warning only " +
+      fmt(alerts.size) + " · " + fmt(added) + " gained and " +
+      fmt(lost) + " lost against live settings");
+    const [n, d] = plan.breadthLeader;
+    text("breadthLeaders", "Largest count " + fmt(plan.countLeader) +
+      " · count minimum " + fmt(plan.countFloor) + " · highest breadth " +
+      pct(n / d) + " · minimum breadth " + pct(n / (4 * d)));
+    const labels = {reported:"Reported", warning:"Dominance warning", sample:"Below both cut-offs",
+      initial:"Below initial minimum", no_match:"No match", genus:"Below genus minimum",
+      background:"Background list"};
+    const table = $("breadthTable");
+    const drawPanel = () => {
+      if (!$("breadthOpen").open) return;
+      const filter = $("breadthFilter").value;
+      const rows = plan.decisions.map((q, i) => ({q, r:s.rows[i]}))
+        .filter(({q}) => filter === "all" || (filter === "hits" ? q.count :
+          q.state === "warning" || live.has(q.species) !== kept.has(q.species)))
+        .sort((a,b) => b.q.count - a.q.count || rankOrder(a.r,b.r));
+      table.innerHTML = "<thead><tr><th>Species and source</th><th>Observed / available</th>" +
+        "<th>Breadth</th><th>Needed via breadth</th><th>Row decision</th><th>Panel species</th>" +
+        "<th>Live species</th></tr></thead><tbody>" + rows.slice(0,200).map(({q,r}) => {
+          const pctValue = q.total ? pct(q.count/q.total) : "Unknown";
+          const detail = q.rival ? q.rival + " · " + fmt(q.rivalCount) :
+            q.state === "initial" ? q.failed.map(k => metrics[k]).join(", ") : "";
+          return '<tr><td><button class="plain" data-review-row="' + r.i + '">' +
+            esc(q.species) + '</button><small>' + esc((r.name === q.species ? "" : r.name + " · ") +
+            r.clade) + '</small></td><td>' + fmt(q.count) + " / " + (q.total ? fmt(q.total) : "—") +
+            '</td><td>' + pctValue + '<progress max="' + (q.total || 1) + '" value="' +
+            (q.total ? q.count : 0) + '" aria-label="Marker breadth"></progress></td><td>' +
+            (q.needed == null ? "—" : fmt(q.needed)) + '</td><td>' + labels[q.state] +
+            (q.route ? " · " + q.route : "") + '<small>' + esc(detail) +
+            '</small></td><td>' + (kept.has(q.species) ? "Yes" :
+            alerts.has(q.species) ? "Warning only" : "—") + '</td><td>' +
+            (live.has(q.species) ? "Yes" : "—") + "</td></tr>";
+        }).join("") + "</tbody>";
+      text("breadthNote", (rows.length ? "Showing " + fmt(Math.min(rows.length,200)) + " of " +
+        fmt(rows.length) + " rows. Select a name to inspect the original evidence." :
+        "No rows in this selection.") + " The TSV contains every label and clade.");
+    };
+    $("breadthFilter").onchange = drawPanel;
+    $("breadthOpen").ontoggle = drawPanel;
+    table.onclick = event => {
+      const btn = event.target.closest("[data-review-row]");
+      if (!btn) return;
+      $("filter").value = "all";
+      $("search").value = "";
+      pane = "why";
+      tableForReview(Number(btn.dataset.reviewRow));
+    };
+    $("breadthSave").onclick = () => {
+      const lines = [["sample_id","species_name","clade","identity","policy","marker_count",
+        "panel_markers","count_floor","breadth_floor_in_markers","row_state","route",
+        "failed_initial_checks","rival","rival_count","panel_report","warning_only",
+        "live_report","source_sha256"]];
+      plan.decisions.forEach((q,i) => {
+        const r = s.rows[i];
+        lines.push([s.id,r.name,r.clade,q.species,plan.policy,q.count,q.total ?? "",plan.countFloor,
+          q.needed ?? "",q.state,q.route,q.failed.join("|"),q.rival,q.rivalCount ?? "",
+          Number(kept.has(q.species)),Number(alerts.has(q.species)),Number(live.has(q.species)),
+          audit.sha256.evidence]);
+      });
+      save("panel_review.tsv",lines.map(line=>line.map(tsvCell).join("\t")).join("\n") +
+        "\n","text/tab-separated-values");
+    };
+    drawPanel();
+  }
+  function tableForReview(index) {
+    table();
+    pick(index);
+    $("inspector").scrollIntoView({block:"nearest"});
+  }
+
+  function updateInterpretation() {
+    updateBreadth();
+    if (viewSample !== s) {
+      viewSample = s;
+      viewCounts = {};
+      for (const [key, q] of Object.entries(viewProfiles)) {
+        const z = replay(initial(s.rows, q, checks), q);
+        const column = describeRules(key, key, q, z);
+        viewCounts[key] = `${fmt(column.reports.size)} reported · ${fmt(column.flags.size)} flagged`;
+      }
+    }
+    activeView = same(reference, p) ? "Starting rules" : "Custom settings";
+    for (const button of $("reportViews").querySelectorAll("[data-view-rule]")) {
+      const key = button.dataset.viewRule, selected = same(viewProfiles[key], p);
+      button.setAttribute("aria-pressed", String(selected));
+      button.querySelector("strong").textContent = viewCounts[key];
+      if (selected) activeView = button.querySelector("b").textContent;
+    }
+    text("viewName", activeView + (same(reference, p) ? " · original" : " · replay"));
+    const leader = result.rows.find(x => x.passed && x.n_unique_kmers === result.strongest);
+    const counts = new Map();
+    let held = 0;
+    for (const r of result.rows) {
+      [r.decisionStage, r.explanation] = explainRow(
+        r, leader, result.floor, p, checks, metrics, fmt, pct
+      );
+      if (!r.passed || r.report) continue;
+      held++;
+      counts.set(r.decisionStage, 1 + (counts.get(r.decisionStage) || 0));
+    }
+    text("showHeld", `Withheld after initial checks · ${fmt(held)}`);
+    $("showHeld").disabled = held === 0;
+    text("holdCounts", held ? [...counts].map(([k,v]) => k + " " + fmt(v)).join(" · ")
+      : "No passing rows were withheld. Check Below minimum for weaker matches.");
   }
 </script>

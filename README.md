@@ -280,11 +280,29 @@ can show unmatched flanks after the query file is removed. Read the
 positive-only `--pcr` cohort comparisons.
 
 New screens write **`evidence_explorer.html`** by default. Open this file locally.
-**Compare reporting rules** shows the starting rules, Strict, Lineage-aware,
-1% review, Conservative and your live settings side by side. Select a card to
-apply its settings, then use the sliders. Choose **Compare names** and **Show
-differences only** to inspect the evidence behind a change. **Reset** restores
-the starting decisions. The static report and the original tables stay unchanged.
+The three reporting options use the same evidence and lineage-aware initial
+checks. Each restores mixed calls, consolidation, a 5% genus minimum and
+dominance thresholds of twofold and 25 distinct markers. The original
+background list and fixed alternative-name separation test remain in force.
+
+| Option | Sample minimum | Dominance rule |
+| --- | ---: | --- |
+| Conservative | 25% of the strongest passing count | Withhold the dominated name |
+| Mixed-sample review | 25% | Report an otherwise eligible name with a warning |
+| Exploratory | 1% | Report with a warning, then adjust the sliders as needed |
+
+Opening a report or choosing **Reset** always uses its starting settings,
+which may differ from all three options. **No sample floor** identifies the
+older CLI `conservative` preset, whose sample minimum is zero. The comparison
+below the table retains the original presets, names and live settings.
+Choose **Compare names** and **Show differences only** to audit a change.
+
+**Withheld after initial checks** lists every passing panel row stopped by a
+later rule. Select a row for observed counts, the relevant limit and the
+reason. **Below minimum** and **No hits** are separate. Several labels may
+represent one species. A withheld name does not establish absence. The full
+TSV and Excel exports record the active option and each decision, and the
+print view explains the selected row. No file or original call is overwritten.
 
 **Evidence checks** adds three filters to the Explorer and columns to the
 full TSV and Excel exports. The original species calls stay unchanged.
@@ -318,13 +336,64 @@ For older reports, the optional `kmersutra-explore --panel-counts` TSV takes
 Use the digest of the complete input to `--evidence`. Only supply counts
 from that sample's panel. Partial tables are allowed. The digest binds the
 table to the input but cannot validate how the supplied counts were obtained.
-Breadth is descriptive. A small reference inventory can inflate this ratio,
-which measures neither genome coverage nor abundance.
+A small marker inventory can inflate this fraction. Marker breadth measures
+neither genome coverage nor abundance.
+
+### Panel-aware review (experimental)
+
+Expand **How much of each marker panel matched?** to compare the live report
+with a fixed alternative. The opening report, three live options and original
+call table remain available. Changing a slider changes the live side of this
+comparison. The fixed side uses the following procedure.
+
+1. Apply the `lineage_aware` initial minima to each label and clade independently.
+   Require 20 distinct markers, 20 exact hits, five supporting IDs at one
+   length, two positive lengths, longest k of at least 101 and signal score
+   of at least 0.50. That heuristic can saturate. It is not a probability.
+   Exclude supplied background candidates and their mapped aliases before
+   ranking. The legacy options preserve their original background behaviour.
+2. Let C be the largest passing distinct count and B the highest passing
+   fraction of retained markers observed. With M markers available on
+   the row, require at least `ceil(C / 4)` observed markers **or**
+   `ceil(B × M / 4)`. Different rows may lead the two comparisons. An
+   eligible row without a denominator disables this review for the sample.
+   An impossible denominator or a conflicting supplied count is an error.
+3. Compare with the strongest initially eligible row in the same genus by
+   observed count, including rivals below the sample minimum. Use the first
+   token of the mapped name as a genus proxy. Withhold below 5% of that leader.
+   If a different species has at least twice the count and 25 more markers,
+   record a warning. Warnings alone do not enter the reported set.
+4. Count each mapped species once if any row qualifies. Without an explicit
+   inventory the original labels define the identities. Never add overlapping
+   clade counts. The panel TSV and **Panel review** worksheet keep the source
+   rows, both cut-offs and rival. Small panels and related species can still
+   give misleading results. This policy needs evaluation on independent data.
+
+To review a saved table with a matching denominator file, choose a new output
+path and run
+
+```bash
+kmersutra-explore --evidence sample_species_kmer_evidence.tsv \
+  --panel-counts panel_counts.tsv --output panel_review.html
+```
+
+The Python entry point `kmersutra.panel_review.assess` expects validated
+evidence for one whole sample with a positive integer `panelMarkers` on each
+eligible row. Provide a complete `species_map` to group aliases. The returned
+`reported` and `warnings` lists are disjoint. Never convert unavailable
+decisions into negative results. Neither policy reads expected species.
+
+Competition diagnostics in the native caller use the largest count per
+other label. The lineage table distinguishes reportable rows, original
+labels and species. Pass a verified `species_map` to
+`interpret_lineage_evidence` when collapsing known aliases.
+
+### Additional live presets
 
 In a mixed sample, the percentages compare distinct markers to the strongest
 label passing the initial checks. The **1% review** uses Lineage-aware evidence
-minima and a 1% sample fraction. **Conservative** keeps the same minima and has
-no sample fraction. Both retain the starting within-genus settings. Strict also
+minima and a 1% sample fraction. The CLI **conservative** preset keeps the same minima and has
+no sample fraction. The Explorer labels this preset **No sample floor**. Both retain the starting within-genus settings. Strict also
 raises the absolute minima. When mixed calls, consolidation and same-genus
 review are enabled at the start, a separate card toggles the dominance rule
 alone. The warning and 1% views are exploratory. No rule uses the expected list

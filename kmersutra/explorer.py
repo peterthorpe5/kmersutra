@@ -24,6 +24,7 @@ from kmersutra.call_consolidation import (
 )
 from kmersutra.explorer_evidence import attach
 from kmersutra.explorer_capture import OPTIONAL_ERRORS, _load, enrich
+from kmersutra.panel_review import assess
 from kmersutra.screen_reads import KmerHit
 from kmersutra.summarise_hits import summarise_sample_species_evidence
 from kmersutra.thresholds import (
@@ -302,7 +303,10 @@ def _sample(
     )
     names = sorted({r["species_name"] for r in raw})
     order = {name: i for i, name in enumerate(names)}
-    by_name = {r["species_name"]: int(r["n_unique_kmers"]) for r in raw}
+    by_name = dict.fromkeys(names, 0)
+    for record in raw:
+        label = record["species_name"]
+        by_name[label] = max(by_name[label], int(record["n_unique_kmers"]))
     leaders = sorted(by_name.values(), reverse=True) + [0]
     if sum(int(r["n_unique_kmers"]) for r in raw) > MAX_INTEGER:
         raise ValueError("Marker total exceeds browser integer range")
@@ -632,6 +636,20 @@ def build(
         message = enrich(facts=facts, support=support, loci=panel_loci, hashes=hashes)
     if panel_counts is not None:
         _panel_counts(path=panel_counts, facts=facts, hashes=hashes)
+    if any("panelMarkers" in r for r in facts.values()):
+        # Keep the experimental decisions separate from the archived opening state.
+        views["panel"] = []
+        for sample in samples:
+            rows = sample["rows"]
+            views["panel"].append(
+                assess(
+                    rows=[
+                        dict(r, sample_id=sample["id"], species_name=r["name"]) for r in rows
+                    ],
+                    species_map={r["name"]: r["species"] for r in rows},
+                    background={r["name"] for r in rows if r["background"]},
+                )
+            )
     audit = dict(
         coordinates=message,
         version=__version__,

@@ -326,8 +326,10 @@ class CoordinateTests(unittest.TestCase):
             excel = self.folder / "book.xlsx"
             download.value.save_as(excel)
             book = load_workbook(excel)
-            self.assertEqual(book["Summary"]["B13"].value, "=1+1")
-            self.assertEqual(book["Summary"]["B13"].data_type, "s")
+            references = [row[1] for row in book["Summary"].rows if row[0].value == "Reference"]
+            self.assertEqual(len(references), 1)
+            self.assertEqual(references[0].value, "=1+1")
+            self.assertEqual(references[0].data_type, "s")
             self.assertEqual(book["Evidence"]["E4"].value, 3)
             self.assertEqual(book["Evidence"].freeze_panes, "A4")
             self.assertEqual(book["Markers"]["D6"].value, 1)

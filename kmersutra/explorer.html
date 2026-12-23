@@ -1049,6 +1049,34 @@
           width: 87px;
         }
       }
+      #interpretation { padding:15px 18px; min-width:0 }
+      #breadthCard { padding:15px 18px; min-width:0; border-left:4px solid #198779 }
+      #breadthOpen summary { cursor:pointer; color:#006957; font-size:14px; font-weight:650 }
+      #breadthOpen .between { margin-top:12px }
+      #breadthLeaders { padding:10px; border-radius:8px; background:#e7f5f2 }
+      #breadthTable { min-width:730px; width:100%; table-layout:auto; border-collapse:collapse }
+      #breadthTable :is(td,th) { padding:8px; font-size:12px; white-space:normal; text-align:left }
+      #breadthTable th { position:sticky; top:0; background:#edf3f6 }
+      #breadthTable button { padding:0; text-align:left; white-space:normal; height:auto }
+      #breadthTable progress { display:block; width:78px; height:7px; accent-color:#008775 }
+      #breadthTable small { display:block; font-size:11px; color:#536c7c }
+      #reportViews { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:10px 0 }
+      #reportViews button { display:block; white-space:normal; text-align:left; height:auto;
+        padding:12px; line-height:1.45; background:#f6f9fb; color:#18384b; min-width:0 }
+      #reportViews button[aria-pressed=true] { background:#e3f6f1; color:#005b54;
+        border-color:#007b70; box-shadow:inset 0 0 0 1px #007b70 }
+      #reportViews b { font-size:14px; display:block }
+      #reportViews small { display:block; font-size:12px; font-weight:450; margin:3px 0 6px }
+      #reportViews strong { font-size:12px }
+      #viewName { color:#006957; font-weight:700; font-size:13px }
+      #showHeld { white-space:normal; text-align:left }
+      #holdSummary { margin-top:10px; justify-content:flex-start }
+      .decisionText { overflow-wrap:anywhere }
+      @media(max-width:760px) {
+        #reportViews { grid-template-columns:1fr; gap:6px }
+        #reportViews button { padding:8px 11px }
+        #reportViews small { margin:2px 0 }
+      }
     </style>
   </head>
   <body>
@@ -1129,6 +1157,69 @@
           </label>
         </div>
         <div id="warn" class="note alert" hidden></div>
+        <section id="interpretation" class="card" aria-labelledby="viewTitle">
+          <div class="between">
+            <h2 id="viewTitle">How should the evidence be reported?</h2>
+            <span id="viewName" aria-live="polite"></span>
+          </div>
+          <div id="reportViews" role="group" aria-label="Reporting options">
+            <button type="button" data-view-rule="conservative">
+              <b>Conservative</b><small>Require 25% of the sample leader. Withhold dominated names within a genus.</small>
+              <strong></strong>
+            </button>
+            <button type="button" data-view-rule="mixed">
+              <b>Mixed-sample review</b><small>Keep the 25% minimum. Flag dominance instead of withholding an eligible name.</small>
+              <strong></strong>
+            </button>
+            <button type="button" data-view-rule="explore">
+              <b>Exploratory</b><small>Try a 1% sample minimum with dominance warnings. Adjust the sliders to investigate.</small>
+              <strong></strong>
+            </button>
+          </div>
+          <div class="note">All three use lineage-aware initial checks, mixed calls, consolidation
+            and a 5% genus minimum. Dominance requires at least twice as many distinct markers and
+            at least 25 more. Percentages compare marker counts, not abundance.
+            Reset returns to the original settings. <span id="fixedView"></span></div>
+          <div id="holdSummary" class="between">
+            <button type="button" id="showHeld"></button>
+            <span id="holdCounts" class="note" aria-live="polite"></span>
+          </div>
+        </section>
+        <section id="breadthCard" class="card" aria-labelledby="breadthTitle">
+          <div class="between wrap">
+            <h2 id="breadthTitle">How much of each marker panel matched?</h2>
+            <span class="kicker">Panel-aware review · experimental</span>
+          </div>
+          <p id="breadthStatus" class="note" aria-live="polite"></p>
+          <details id="breadthOpen">
+            <summary>Compare species with the live report</summary>
+            <p class="note">This fixed comparison uses the lineage-aware initial checks. A row needs
+              at least a quarter of the largest distinct count <b>or</b> a quarter of the highest
+              fraction of available markers matched. Both cut-offs round up. Each row qualifies
+              independently. A small panel can fill quickly. Marker breadth measures neither
+              abundance nor genome coverage.</p>
+            <p class="note">A supplied background list excludes names before ranking. Every species
+              passing the initial checks can compete in its genus, even below the sample cut-off.
+              Below 5% of the genus leader, a row is withheld. A rival with at least twice the
+              count and 25 more markers triggers a warning. Warnings stay separate from calls.
+              Moving sliders updates only the live comparison.</p>
+            <div id="breadthLeaders" class="note"></div>
+            <div class="between wrap">
+              <label>Rows
+                <select id="breadthFilter">
+                  <option value="changes">Species differences and warnings</option>
+                  <option value="hits">All rows with hits</option>
+                  <option value="all">All rows</option>
+                </select>
+              </label>
+              <button type="button" id="breadthSave">Panel decisions · TSV ↓</button>
+            </div>
+            <div class="matrixScroll" role="region" aria-label="Panel review" tabindex="0">
+              <table id="breadthTable"></table>
+            </div>
+            <div id="breadthNote" class="note"></div>
+          </details>
+        </section>
         <div class="card stats" id="stats" aria-live="polite"></div>
         <section class="card ks-signals" aria-label="Evidence checks">
           <div class="between">
@@ -1153,7 +1244,6 @@
               ignore expected names. Select a row to inspect its evidence.</p>
           </details>
         </section>
-        __COMPARISON__
         <div id="deltaNote" aria-live="polite" hidden></div>
         <nav class="card between" id="navigation">
           <div id="tools" class="wrap">
@@ -1233,6 +1323,7 @@
             </div>
           </div>
         </section>
+        __COMPARISON__
         <footer>
           <p class="note">
             Exploratory replay · Marker support is not an abundance estimate. Filters affect the
@@ -1331,8 +1422,10 @@
           leaders = new Map();
         for (const r of passing) {
           if (!accepted.has(r.name)) continue;
-          total += r.n_unique_kmers;
-          support.set(r.name, (support.get(r.name) || 0) + r.n_unique_kmers);
+          const previous = support.get(r.name) || 0;
+          const next = Math.max(previous, r.n_unique_kmers);
+          total += next - previous;
+          support.set(r.name, next);
         }
         const rows = input.map((r) => {
           const rivals = total - (support.get(r.name) || 0);
@@ -1436,7 +1529,7 @@
       const presetNames = {
         lineage_aware: "Lineage-aware",
         review_one: "1% review · exploratory",
-        conservative: "Conservative",
+        conservative: "No sample floor (CLI conservative)",
         strict: "Strict",
         legacy: "Legacy",
         raw_ont_sensitive: "Raw ONT sensitive",
@@ -1475,6 +1568,10 @@
         [
           "Dominance warning",
           "Usually a species is withheld when another in its genus has at least twice as many distinct markers and at least 25 more. This exploratory switch keeps an otherwise passing species in the report and marks it for review. Both percentage minimums and the background rule still apply. The gap and ratio are adjustable in Advanced rules. Requires mixed calls, consolidation and genus review.",
+        ],
+        [
+          "Sample minimum",
+          "This row passed the initial checks but fell below the live sample cut-off. The strongest name may belong to a different genus.",
         ],
         [
           "Neighbour",
@@ -1552,18 +1649,6 @@
         let body = `<p>${esc(definitions.get(name))}</p>`;
         if (r) {
           body += `<h3>${esc(r.name)}</h3><p class="note">${esc(s.id)} · ${esc(r.clade)} · ${fmt(r.n_unique_kmers)} different markers · ${fmt(r.n_positive_sequences)} positive sequences</p>`;
-          if (r.failed.length && r.n_hits)
-            body += r.failed
-              .map((key) =>
-                checks[key]
-                  ? `<div class="gate"><b>${esc(metrics[key])}</b><span>${fmt(r[key])} observed · ${fmt(p[checks[key]])} required</span></div>`
-                  : "<p>The signal was too close to the next name.</p>",
-              )
-              .join("");
-          if (name === "Neighbour" && !r.primary && result.gate) {
-            const best = result.rows.find((x) => x.passed && x.n_unique_kmers === result.strongest);
-            body += `<p>The strongest row, <i>${esc(best.name)}</i>, had ${fmt(result.strongest)} markers. With the slider at ${pct(p[globalKey])}, a name needs at least <b>${fmt(result.floor)}</b>. This row had ${fmt(r.n_unique_kmers)}.</p>`;
-          }
           body += why(r);
         } else if (name === "Below minimum") {
           body += `<p>The first checks currently require at least ${fmt(p.min_unique_kmers)} distinct markers and ${fmt(p.min_positive_sequences)} positive sequences, among other checks.</p>`;
@@ -1573,7 +1658,8 @@
       document.addEventListener("click", showDecision, true);
       const tone = (r) => colours[category(r)][1];
       const badge = (r) => {
-        const [label, , wash, ink] = colours[category(r)];
+        const [baseLabel, , wash, ink] = colours[category(r)];
+        const label = r.raw === "neighbour_lineage_evidence" ? "Sample minimum" : baseLabel;
         if (r.reason === "same_genus_dominance_flagged")
           return `<span style="white-space:nowrap"><span class="tag" style="--wash:#fff0d6;--text:#874600">Reported ⚑</span>${decisionHelp("Dominance warning", r.i)}</span>`;
         return `<span style="white-space:nowrap"><span class="tag" style="--wash:${wash};--text:${ink}">${label}</span>${decisionHelp(label, r.i)}</span>`;
@@ -2213,6 +2299,7 @@
         maxMarkers = maxOf(s.rows, "n_unique_kmers");
         const filters = {
           hits: "With hits",
+          held: "Withheld after initial checks",
           reviewOnly: "Review only",
           rivals: "Same-genus alternatives",
           sparse: "Few repeated markers",
@@ -2221,7 +2308,7 @@
           changed: "Added or removed",
           added: "Added",
           removed: "Removed",
-          context: "Neighbour",
+          context: "Sample or genus minimum",
           weak: "Below minimum",
           none: "No hits",
         };
@@ -2252,7 +2339,7 @@
           );
         if (s.rows.some((r) => r.species !== r.name))
           warnings.push(
-            "Several labels may map to one species. Species totals use the archive inventory.",
+            "The live options compare original labels before grouping. The panel review groups mapped aliases before checking genus rivals.",
           );
         if (audit.query_bases) warnings.push("Query bases are embedded. Review before sharing.");
         if (audit.read_ids)
@@ -2378,6 +2465,7 @@
         result = replay(initial(s.rows, p, checks), p);
         for (const r of result.rows) r.share = r.n_unique_kmers / (maxMarkers || 1);
         reviewSignals(result, p);
+        updateInterpretation();
         signalSummary();
         summary();
         ruleBoard();
@@ -2792,33 +2880,7 @@
         $("tooltip").hidden = true;
       }
       function why(r) {
-        const { floor, strongest, gate } = result;
-        const reasons = {
-          reported:
-            r.reason === "same_genus_dominance_flagged"
-              ? `Dominance warning. The genus leader has ${fmt(r.primary.n_unique_kmers / r.n_unique_kmers)}× the support and ${fmt(r.primary.n_unique_kmers - r.n_unique_kmers)} more distinct markers. This species passed the other checks. The standard dominance rule would withhold it.`
-              : gate && r.n_unique_kmers < floor
-              ? "Another passing row with this species name clears the sample minimum. The caller groups passing rows by name."
-              : r.primary
-                ? "Remains reportable alongside its genus leader."
-                : p.consolidate && p.demote_same_genus_neighbours
-                  ? "Leads its genus among eligible names."
-                  : "Passes the active reporting rules.",
-          none: "No diagnostic markers matched in this screen.",
-          weak:
-            "Below the required minimum for " +
-            r.failed
-              .map((k) => metrics[k]?.toLowerCase() || "separation from the next name")
-              .join(", ") +
-            ".",
-          ambiguous: `Competing support is ${pct(r.conflict)}. The limit is ${pct(p.max_conflict_ratio)}.`,
-          background: "The screen flagged this name as an empirical background candidate.",
-          context: r.primary
-            ? r.reason.startsWith("below_same")
-              ? `Below ${pct(p[genusKey])} of the genus leader.`
-              : `The genus leader exceeds this row by ${fmt(r.primary.n_unique_kmers - r.n_unique_kmers)} markers and has ${fmt(r.primary.n_unique_kmers / r.n_unique_kmers)}× its support.`
-            : `Below the sample-wide minimum of ${fmt(floor)} distinct markers.`,
-        };
+        const { strongest, gate } = result;
         const stage = (name, value, good) =>
           `<div class="gate"><span>${name}</span><span class="${good == null ? "" : good ? "ok" : "fail"}">${esc(value)}</span></div>`;
         const count =
@@ -2829,7 +2891,7 @@
           : "";
         const report = r.report ? "Reported" : colours[category(r)][0];
         return (
-          `<div class="reason"><b>${r.change === "unchanged" ? "Why this call?" : r.change === "added" ? "Added to the report" : "Removed from the report"}</b>${esc(reasons[category(r)])}</div>` +
+          `<div class="reason decisionText"><b>${esc(r.decisionStage)}</b>${esc(r.explanation)}</div>` +
           stage("Initial checks", `${count - r.failed.length} / ${count} met`, r.passed) +
           stage(
             "Sample support",
@@ -2968,6 +3030,7 @@
               return false;
             if (["reviewOnly", "rivals", "sparse"].includes(filter)) return !!r[filter];
             if (filter === "hits") return r.n_hits > 0;
+            if (filter === "held") return r.passed && !r.report;
             if (filter === "changed") return r.change !== "unchanged";
             if (filter === "expected") return expected.has(r.species);
             if (filter === "missed") return expected.has(r.species) && !observed.has(r.species);
@@ -3008,6 +3071,7 @@
                 r,
               ) => `<tr data-i="${r.i}" class="${r.i === focus ? "selected" : ""}"><td><button>${esc(r.name)}</button><small>${esc(r.clade)}${expected ? (expected.has(r.species) ? " · Expected" : " · Other") : ""}</small></td>
         <td class="left">${badge(r)}
+        ${!r.report && r.n_hits ? "<small>" + esc(r.decisionStage) + "</small>" : ""}
         ${r.reviewOnly ? "<small>Review only</small>" : ""}${r.rivals ? "<small>Same genus · " + fmt(r.rivals) + " other</small>" : ""}
         ${r.sparse ? "<small>Few repeats</small>" : ""}</td><td>${r.change === "added" ? '<b class="ok">+ Added</b>' : r.change === "removed" ? '<b class="fail">− Removed</b>' : "—"}</td>
         <td><span class="tiny"><i style="width:${pct(r.n_unique_kmers / (maxMarkers || 1))};background:${tone(r)}"></i></span>${fmt(r.n_unique_kmers)}</td><td>${maxMarkers ? pct(r.share) : "—"}</td>
@@ -3082,6 +3146,7 @@
             "input_sha256",
             "version",
             ...Object.keys(p),
+            "reporting_view", "decision_stage", "explanation",
           ],
         ];
         for (const r of result.rows)
@@ -3111,6 +3176,7 @@
             audit.sha256.evidence,
             audit.version,
             ...Object.values(p),
+            activeView, r.decisionStage, r.explanation,
           ]);
         save(
           "exploratory.tsv",
@@ -3257,12 +3323,15 @@
         save(view + ".svg", full, "image/svg+xml");
       }
       function wire() {
+        wireInterpretation();
         wireCoordinates();
         wireExports();
         $("guide").onclick = () =>
           modal(
             "How to read this report",
             `
+      <h3>Choose a reporting option</h3><p>Conservative applies the standard 25% sample minimum and enforces dominance. Mixed-sample review changes dominance to a warning. Exploratory also lowers the sample minimum to 1%. They all apply the 5% genus minimum. Settings apply across samples. The original screen may have used different rules. Reset always restores those rules. The older CLI preset called conservative removes the sample minimum and is labelled No sample floor here.</p>
+      <h3>Why was a name withheld?</h3><p>Withheld after initial checks includes every passing row stopped by a later rule. Review only is a narrower shortlist. Choose Below minimum for failed initial checks or No hits for rows with no matches. A withheld label is not evidence of biological absence. Several labels can refer to the same species.</p>
       <h3>Start with a label</h3><p>Choose a bar, a dot or a table row. The decision panel separates initial evidence, support relative to the sample leader and review within a genus. The Across samples view compares matching names and clades. The table percentage uses the maximum distinct marker count over all rows, including those failing checks. Switch to By k or Read positions for any saved details.</p>
       <h3>See which rules matter</h3><p>Threshold map shows each biological species once. Select a tile to apply its sample threshold. Rule breakdown shows exclusions at each stage and which checks a row fails. Extend the count sliders to test the range in the active sample. The number boxes allow precise values. The PCR comparison, when present, updates every library from the same settings.</p>
       <h3>Test a reporting rule</h3><p>Adjust a slider or type a precise value. The sensitivity plot tests the sample-wide fraction in one percentage point steps. Select a point to apply it. Choose Added or removed in the table to find affected rows. Reset restores the starting rules.</p>
@@ -3339,7 +3408,10 @@
         };
         $("rows").onclick = (e) => {
           const row = e.target.closest("[data-i]");
-          if (row) pick(Number(row.dataset.i), true);
+          if (row) {
+            if ($("filter").value === "held") pane = "why";
+            pick(Number(row.dataset.i), true);
+          }
         };
         $("cols").onclick = (e) => {
           const key = e.target.dataset.sort;
